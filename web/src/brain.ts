@@ -32,14 +32,13 @@ export function think(
   seed: number,
   outOfTime: () => boolean,
 ): MoveDetails & { readonly move: Move } {
-  if (bot === 'analyst-closer') return search(game, { depth: CLOSER_DEPTH, shouldStop: outOfTime });
-  if (bot === 'analyst') {
-    const { move, depth, score, line } = search(game, {
-      depth: ANALYST_DEPTH,
-      shouldStop: outOfTime,
-    });
-    const { score: shallow } = search(game, { depth: ANALYST_DEPTH - 1, shouldStop: outOfTime });
-    return { move, depth, score, shallow, line };
+  if (bot === 'analyst' || bot === 'analyst-closer') {
+    let cut = false;
+    const shouldStop = (): boolean => (cut ||= outOfTime());
+    const depth = bot === 'analyst' ? ANALYST_DEPTH : CLOSER_DEPTH;
+    const { move, score, line, depth: reached } = search(game, { depth, shouldStop });
+    const { score: shallow } = search(game, { depth: ANALYST_DEPTH - 1, shouldStop });
+    return { move, score, line, depth: reached, shallow, cut };
   }
   const random = randomFor(game, seed);
   if (bot === 'random') return { move: randomMove(game, random) };

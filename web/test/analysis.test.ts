@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   GameState,
   WIN_SCORE,
@@ -6,6 +6,7 @@ import {
   parseFen,
   parseIccsMove,
   parseSquare,
+  toGameRecord,
 } from '@xiangqi/engine';
 import { Analyst, type Found, judge, positionsOf } from '../src/analysis.js';
 import type { ChooseMove } from '../src/bots.js';
@@ -104,6 +105,27 @@ describe('judge', () => {
     expect(last(100, WIN_SCORE - 2)).toMatchObject({ missedWin: false, allowedWin: true });
   });
 
+  it('says what a move cost in full, but weighs leads beyond ten soldiers as ten', () => {
+    const plies = judge(all, [null, null, found('h0g2', 2500), found('a9b9', -800)]);
+    expect(plies[3]!.mistake).toMatchObject({ cost: 1700, weight: 200 });
+  });
+
+  it('does not judge a move when time ran out on either side of it', () => {
+    const last = (cutBest: boolean, cutAfter: boolean) =>
+      judge(all, [
+        null,
+        null,
+        { ...found('h0g2', 100), cut: cutBest },
+        { ...found('a9b9', 900), cut: cutAfter },
+      ])[3]!;
+    expect(last(false, false).mistake).not.toBe(null);
+    expect(last(true, false)).toEqual({ lead: -900, mistake: null, doubt: false });
+    expect(last(false, true)).toEqual({ lead: -900, mistake: null, doubt: false });
+    const doubtful = [null, null, found('h0g2', 100), found('a9b9', 350, -100)];
+    const closer = [null, null, { ...found('h0g2', 90), cut: true }];
+    expect(judge(all, doubtful, closer)[3]!).toMatchObject({ mistake: null, doubt: false });
+  });
+
   it('marks the three worst mistakes of each side', () => {
     const long = positions(gameOf('a0a1 a9a8 b0c2 b9c7 i0i1 i9i8 h0g2 h9g7 a3a4 a6a5'));
     // Every move costs its side something, later ones more.
@@ -154,6 +176,16 @@ describe('judge, with the real search', () => {
   it('counts a draw as even', () => {
     const SHUFFLE = 'b0c2 b9c7 c2b0 c7b9';
     expect(analyze(gameOf(`${SHUFFLE} ${SHUFFLE}`)).at(-1)!.lead).toBe(0);
+  });
+});
+
+describe('think, for the analyst', () => {
+  it('says whether it had the time to look as far as it should', () => {
+    const start = GameState.start();
+    for (const bot of ['analyst', 'analyst-closer'] as const) {
+      expect(think(bot, start, 0, () => false).cut).toBe(false);
+      expect(think(bot, start, 0, () => true).cut).toBe(true);
+    }
   });
 });
 
@@ -231,6 +263,29 @@ describe('Analyst', () => {
     expect(asked.map(({ ply, bot }) => `${bot} ${ply}`).slice(3)).toEqual(['analyst-closer 1']);
     expect(analyst.view()).toMatchObject({ state: 'done' });
     expect(analyst.view()!.plies[2]!.mistake).toMatchObject({ cost: 400 });
+  });
+
+  it('does not search where there was only one move', async () => {
+    const game = gameOf('i0i9 f9f8 i9i7', '5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1').resign('black');
+    const session = JSON.stringify({
+      version: 2,
+      flipped: false,
+      opponent: null,
+      record: toGameRecord(game, {}),
+    });
+    const controller = new Controller({ getItem: () => session, setItem: () => undefined });
+    const plies: number[] = [];
+    const analyst = new Analyst(controller, (request) => {
+      plies.push(request.game.moves.length);
+      return Promise.resolve({
+        id: request.id,
+        ...think(request.bot, request.game, 0, () => false),
+      });
+    });
+    analyst.start();
+    await vi.waitFor(() => expect(analyst.view()!.state).toBe('done'));
+    expect(plies.slice(0, 3)).toEqual([3, 2, 0]);
+    expect(analyst.view()!.plies.every((ply) => ply.lead !== null)).toBe(true);
   });
 
   it('stops when closed, and goes on from there when opened again', async () => {

@@ -159,6 +159,7 @@ describe('App', () => {
     const html = app(over, true);
     expect(html).toContain('1. Black h9g7</b>');
     expect(html).toContain('Black wins: Red resigned</p>');
+    expect(html).toMatch(/Black<\/b><small>won<.*Red<\/b><small>lost</);
     expect(html).toContain('Analyzing: 0 of 3 positions');
     expect(html).toContain('aria-valuemax="2" aria-valuenow="2" aria-valuetext="1. Black h9g7"');
   });
@@ -223,7 +224,13 @@ describe('NewGame', () => {
   it('explains the chosen bot, with a joke in italics', () => {
     for (const bot of BOT_IDS) {
       const html = dialog({ ...session, opponent: { bot, color: 'black', seed: 1 } });
-      expect(html).toContain(`<p>${BOTS[bot].about}</p><p><em>${BOTS[bot].quip}</em></p>`);
+      expect(html).toContain(
+        `about chosen"><p>${BOTS[bot].about}</p><p><em>${BOTS[bot].quip}</em></p>`,
+      );
+      // For screen readers, with the name.
+      expect(html).toContain(
+        `role="status">${BOTS[bot].name}: ${BOTS[bot].about} ${BOTS[bot].quip}</p>`,
+      );
     }
     expect(dialog(session)).toContain('<em>Unpredictable.');
   });
@@ -315,14 +322,19 @@ describe('the words of the analysis', () => {
   it('says what a mistake cost', () => {
     const mistake = {
       cost: 450,
+      weight: 450,
       better: parseIccsMove('h0g2'),
       missedWin: false,
       allowedWin: false,
+      lost: false,
       marked: true,
     };
     expect(mistakeText(mistake)).toBe('This cost about 4.5 soldiers. Better: h0g2');
     expect(mistakeText({ ...mistake, missedWin: true })).toContain('missed a forced win');
-    expect(mistakeText({ ...mistake, allowedWin: true })).toContain('This move allowed it');
+    expect(mistakeText({ ...mistake, allowedWin: true })).toContain('This move allowed it.');
+    const both = { ...mistake, missedWin: true, allowedWin: true };
+    expect(mistakeText(both)).toContain('This move allowed it, and missed a forced win.');
+    expect(mistakeText({ ...mistake, allowedWin: true, lost: true })).toContain('lost the game');
   });
 });
 
@@ -360,15 +372,13 @@ describe('the players', () => {
       '1.8 s',
     ]);
     expect(both(moved, opponent, { state: 'thinking', tookMs: null })).toEqual(['', 'thinking…']);
-    expect(both(moved, opponent, { state: 'failed', tookMs: null })).toEqual([
-      '',
-      'ran into a problem',
-    ]);
-    expect(both(at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1', 'i0i9'), null)).toEqual([
-      '',
-      'to move, in check',
-    ]);
+    expect(both(moved, opponent, { state: 'failed', tookMs: null })).toEqual(['', 'stopped']);
+    expect(both(at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1', 'i0i9'), null)).toEqual(['', 'in check']);
     expect(both(start.resign('red'), opponent)).toEqual(['lost', 'won']);
+    expect(both(start.resign('red'), opponent, { state: 'waiting', tookMs: 1849 })).toEqual([
+      'lost',
+      'won · 1.8 s',
+    ]);
     expect(both(start.agreeDraw(), null)).toEqual(['draw', 'draw']);
   });
 

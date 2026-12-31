@@ -99,7 +99,9 @@ export function workerBots(create: () => WorkerLike): ChooseMove {
             finish();
             // It may still die while it waits for the next request.
             current.onmessage = null;
-            current.onerror = current.onmessageerror = () => drop(current);
+            current.onerror = current.onmessageerror = () => {
+              if (idle === current) drop(current);
+            };
             idle = current;
             const { tookMs } = data;
             resolve(tookMs === undefined ? data : { ...data, tookMs: before + tookMs });

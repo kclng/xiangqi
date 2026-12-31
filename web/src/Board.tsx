@@ -57,8 +57,8 @@ export function Board({ game, selected, targets, flipped, onTap }: BoardProps) {
       <svg viewBox={`${-EDGE} 0 ${FILES * CELL + EDGE} ${RANKS * CELL + EDGE}`} aria-hidden="true">
         <Lines />
         <Coordinates flipped={flipped} />
-        {last && <Corners at={center(last.from, flipped)} />}
         {last && <Arrow from={center(last.from, flipped)} to={center(last.to, flipped)} />}
+        {last && <Corners at={center(last.from, flipped)} />}
         {position.pieces().map(({ square, piece }) => (
           <Disc key={square} piece={piece} at={center(square, flipped)} />
         ))}

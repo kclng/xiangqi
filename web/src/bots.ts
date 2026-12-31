@@ -74,6 +74,8 @@ export interface MoveDetails {
   readonly score?: number;
   /** The analyst only: the score when looking one move less far. */
   readonly shallow?: number;
+  /** The analyst only: whether time ran out before it had looked as far as it should. */
+  readonly cut?: boolean;
   /** The play it expects, starting with its move. */
   readonly line?: readonly Move[];
 }

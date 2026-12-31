@@ -198,7 +198,8 @@ mistakes with the better move, and games between two people too. Soft-ratified b
 2. **Leads are shown in soldiers**, for example "Red is ahead by 1.5 soldiers". A chance of
    winning has to wait for the network, since the search knows none.
 3. **A mistake costs at least 2 soldiers**, and the graph marks the three worst of each side.
-   Beyond a lead of 10 soldiers nothing counts as a mistake, because the game is decided.
+   Leads beyond 10 soldiers count as 10. So falling from 25 ahead to 12 ahead is no mistake,
+   but falling to 8 ahead is one.
 4. **The analysis is not saved.** It takes seconds, and is made again when asked for.
 5. **The players are shown above and below the board** (Kevin): picture, name, turn and
    captured pieces. The player is called "user" next to a bot. The side to move is lit up.

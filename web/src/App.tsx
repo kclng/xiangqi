@@ -95,6 +95,7 @@ export function App({ controller, bots, analyst }: Props) {
           game={game}
           opponent={opponent}
           flipped={session.flipped}
+          unsaved={unsaved}
           onFlip={() => dispatch({ type: 'flip' })}
           onRetry={() => analyst.retry()}
           onClose={() => {

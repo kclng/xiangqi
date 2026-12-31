@@ -122,4 +122,5 @@ are light discs and Black pieces dark ones, so the sides differ without color.
 - **Both moves must be seen equally far**, or a move would be blamed for harm that had
   already been done. So the played move is compared at one ply less, from the position after
   it. If the lead drops only on a further look, all moves are searched again at 4 plies.
+  If time runs out for a position, the moves next to it are not judged.
 - **It is as good as the search**, no better: a deep plan can look like a mistake to it.

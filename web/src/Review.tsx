@@ -10,7 +10,8 @@ import type { Color, GameState } from '@xiangqi/engine';
 import { type AnalysisView, DECIDED, type Ply } from './analysis.js';
 import { Board } from './Board.js';
 import { Player } from './Players.js';
-import { leadText, mistakeText, moveText, statusText } from './text.js';
+import { leadText, mistakeText, moveText, playerText, statusText } from './text.js';
+import type { BotView } from './bot-player.js';
 import type { Opponent } from './session.js';
 
 interface Props {
@@ -19,14 +20,18 @@ interface Props {
   readonly game: GameState;
   readonly opponent: Opponent | null;
   readonly flipped: boolean;
+  /** Why the game is not being saved, or null. */
+  readonly unsaved: string | null;
   readonly onFlip: () => void;
   readonly onRetry: () => void;
   readonly onClose: () => void;
 }
 
+const IDLE: BotView = { state: 'waiting', tookMs: null };
+
 /** A finished game, move by move, with what the computer thinks of each position. */
 export function Review(props: Props) {
-  const { analysis, game, opponent, flipped, onFlip, onRetry, onClose } = props;
+  const { analysis, game, opponent, flipped, unsaved, onFlip, onRetry, onClose } = props;
   const { positions, plies, state } = analysis;
   const last = positions.length - 1;
   const [at, setAt] = useState(last);
@@ -50,7 +55,13 @@ export function Review(props: Props) {
   const shown = instead ? positions[at - 1]!.applyMove(instead) : positions[at]!;
   // Whose turn it was matters less here than what was just played, so nobody is lit up.
   const player = (side: Color) => (
-    <Player side={side} opponent={opponent} game={shown} active={false} text="" />
+    <Player
+      side={side}
+      opponent={opponent}
+      game={shown}
+      active={false}
+      text={at === last && !instead ? playerText(game, side, opponent, IDLE) : ''}
+    />
   );
 
   return (
@@ -92,24 +103,36 @@ export function Review(props: Props) {
             Done
           </button>
         </div>
-        <Graph plies={plies} at={at} onGo={go} text={moveText(positions, at)}>
-          {state === 'working' && (
-            <span className="progress">
-              {scored < plies.length
-                ? `Analyzing: ${scored} of ${plies.length} positions`
-                : 'Analyzing: a closer look at some moves'}
-            </span>
-          )}
-        </Graph>
+        {/* In place of the graph: a small screen has no room for both. */}
+        {state === 'failed' ? (
+          <button type="button" className="retry" onClick={onRetry}>
+            The analysis stopped. Try again
+          </button>
+        ) : (
+          <Graph
+            plies={plies}
+            at={at}
+            onGo={go}
+            text={(ply) => moveText(positions, ply)}
+            // They may still change until then.
+            marked={state === 'done'}
+          >
+            {state === 'working' && (
+              <span className="progress">
+                {scored < plies.length
+                  ? `Analyzing: ${scored} of ${plies.length} positions`
+                  : 'Analyzing: a closer look at some moves'}
+              </span>
+            )}
+          </Graph>
+        )}
+        <p className="warning" role="status">
+          {unsaved}
+        </p>
         <p className="verdict" role="status">
           <b className="which">{moveText(positions, at, instead)}</b>
           {verdict && ` · ${verdict}`}
         </p>
-        {state === 'failed' && (
-          <button type="button" className="retry" onClick={onRetry}>
-            The analysis stopped. Try again
-          </button>
-        )}
       </div>
     </>
   );
@@ -119,7 +142,9 @@ interface GraphProps {
   readonly plies: readonly Ply[];
   readonly at: number;
   readonly onGo: (ply: number) => void;
-  readonly text: string;
+  readonly text: (ply: number) => string;
+  /** Whether to mark the worst mistakes. */
+  readonly marked: boolean;
   readonly children: ReactNode;
 }
 
@@ -127,11 +152,18 @@ interface GraphProps {
 const HEIGHT = 100;
 /** How close, in pixels, a tap has to be to a marked mistake to mean it. */
 const NEAR = 14;
+/** How far, in pixels, a finger has to go to drag. One that only taps moves a little too. */
+const DRAG = 4;
 
-/** Who was ahead over the whole game: Red above the middle, Black below. A slider. */
-function Graph({ plies, at, onGo, text, children }: GraphProps) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.focus(), []);
+/**
+ * Who was ahead over the whole game: Red above the middle, Black below. A slider, with a
+ * button for each marked mistake. Taps and drags work anywhere on it.
+ */
+function Graph({ plies, at, onGo, text, marked, children }: GraphProps) {
+  const slider = useRef<HTMLDivElement>(null);
+  useEffect(() => slider.current?.focus(), []);
+  /** The finger or mouse button that is down, and where it went down. */
+  const pointer = useRef<{ id: number; x: number; dragging: boolean } | null>(null);
   const last = plies.length - 1;
   const y = (lead: number): number =>
     (-Math.max(-DECIDED, Math.min(DECIDED, lead)) / DECIDED) * HEIGHT;
@@ -139,15 +171,31 @@ function Graph({ plies, at, onGo, text, children }: GraphProps) {
   const first = plies.findIndex((ply) => ply.lead !== null);
   const known = first < 0 ? [] : plies.slice(first);
   const line = known.map((ply, i) => `${(first + i) * 100},${y(ply.lead ?? 0)}`).join(' ');
+  const marks = marked ? plies.flatMap((ply, i) => (ply.mistake?.marked ? [i] : [])) : [];
 
   const point = (event: PointerEvent, snap: boolean): void => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     const x = event.clientX - left;
-    const to = Math.round((x / width) * last);
     const distance = (ply: number): number => Math.abs((ply / last) * width - x);
-    const marks = plies.flatMap((ply, i) => (ply.mistake?.marked ? [i] : []));
-    const [mark] = marks.sort((a, b) => distance(a) - distance(b));
-    onGo(snap && mark !== undefined && distance(mark) <= NEAR ? mark : to);
+    const [mark] = [...marks].sort((a, b) => distance(a) - distance(b));
+    const near = snap && mark !== undefined && distance(mark) <= NEAR;
+    onGo(near ? mark : Math.round((x / width) * last));
+  };
+  const onPointerDown = (event: PointerEvent): void => {
+    if (pointer.current || event.button !== 0) return;
+    pointer.current = { id: event.pointerId, x: event.clientX, dragging: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    point(event, true);
+  };
+  const onPointerMove = (event: PointerEvent): void => {
+    const down = pointer.current;
+    if (down?.id !== event.pointerId) return;
+    // From where it went down, not from the last event: a slow drag has many tiny steps.
+    down.dragging ||= Math.abs(event.clientX - down.x) >= DRAG;
+    if (down.dragging) point(event, false);
+  };
+  const onPointerEnd = (event: PointerEvent): void => {
+    if (pointer.current?.id === event.pointerId) pointer.current = null;
   };
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -168,54 +216,52 @@ function Graph({ plies, at, onGo, text, children }: GraphProps) {
 
   return (
     <div
-      ref={box}
       className="graph"
-      role="slider"
-      tabIndex={0}
-      aria-label="Move"
-      aria-valuemin={0}
-      aria-valuemax={last}
-      aria-valuenow={at}
-      aria-valuetext={text}
       onKeyDown={onKeyDown}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        point(event, true);
-      }}
-      onPointerMove={(event) => {
-        // A finger that only taps still moves a little.
-        const far = Math.abs(event.movementX) + Math.abs(event.movementY) > 1;
-        if (event.buttons > 0 && far) point(event, false);
-      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onLostPointerCapture={onPointerEnd}
     >
-      <svg
-        viewBox={`0 ${-HEIGHT} ${last * 100} ${2 * HEIGHT}`}
-        preserveAspectRatio="none"
-        aria-hidden="true"
+      <div
+        ref={slider}
+        className="slider"
+        role="slider"
+        tabIndex={0}
+        aria-label="Move"
+        aria-valuemin={0}
+        aria-valuemax={last}
+        aria-valuenow={at}
+        aria-valuetext={text(at)}
       >
-        {known.length > 0 && (
-          <polygon className="area" points={`${first * 100},0 ${line} ${last * 100},0`} />
-        )}
-        <line className="even" x1={0} x2={last * 100} y1={0} y2={0} />
-        <polyline className="lead" points={line} />
-        <line className="now" x1={at * 100} x2={at * 100} y1={-HEIGHT} y2={HEIGHT} />
-      </svg>
-      <span className="who">Red</span>
-      <span className="who below">Black</span>
+        <svg
+          viewBox={`0 ${-HEIGHT} ${last * 100} ${2 * HEIGHT}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {known.length > 0 && (
+            <polygon className="area" points={`${first * 100},0 ${line} ${last * 100},0`} />
+          )}
+          <line className="even" x1={0} x2={last * 100} y1={0} y2={0} />
+          <polyline className="lead" points={line} />
+          <line className="now" x1={at * 100} x2={at * 100} y1={-HEIGHT} y2={HEIGHT} />
+        </svg>
+        <span className="who">Red</span>
+        <span className="who below">Black</span>
+      </div>
       {children}
-      {plies.map(
-        (ply, i) =>
-          ply.mistake?.marked && (
-            <i
-              key={i}
-              className="mark"
-              style={{
-                left: `${(i / last) * 100}%`,
-                top: `${((y(ply.lead ?? 0) + HEIGHT) / (2 * HEIGHT)) * 100}%`,
-              }}
-            />
-          ),
-      )}
+      {marks.map((ply) => (
+        <button
+          key={ply}
+          type="button"
+          className="mark"
+          aria-label={`Mistake: ${text(ply)}`}
+          onClick={() => onGo(ply)}
+          style={{
+            left: `${(ply / last) * 100}%`,
+            top: `${((y(plies[ply]!.lead ?? 0) + HEIGHT) / (2 * HEIGHT)) * 100}%`,
+          }}
+        />
+      ))}
     </div>
   );
 }

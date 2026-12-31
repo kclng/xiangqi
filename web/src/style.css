@@ -63,7 +63,8 @@ main {
   justify-content: center;
   gap: 6px;
   height: 100dvh;
-  grid-template-rows: 32px auto 32px minmax(116px, 1fr);
+  /* The players' rows only grow with very large text. */
+  grid-template-rows: minmax(32px, auto) auto minmax(32px, auto) minmax(116px, 1fr);
   padding: max(10px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   /* Scrolling only. A page zoomed by accident cannot be zoomed back from the board. */
@@ -137,7 +138,7 @@ main.reviewing {
 .name {
   flex: none;
   font-size: 0.875rem;
-  line-height: 15px;
+  line-height: 1.08;
 }
 
 .name b,
@@ -147,6 +148,7 @@ main.reviewing {
 
 .name small {
   font-size: 0.75rem;
+  line-height: 1.25;
 }
 
 .name small:empty {
@@ -415,7 +417,8 @@ main.reviewing {
 .retry:focus-visible,
 .answers button:focus-visible,
 .foot a:focus-visible,
-.graph:focus-visible,
+.graph .slider:focus-visible,
+.graph .mark:focus-visible,
 .moves:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -668,10 +671,17 @@ main.reviewing {
 }
 
 /* Marks at the very top or bottom stick out, and have to be easy to hit as well. */
-.graph::after {
+.graph .slider::after {
   position: absolute;
-  inset: -8px;
+  inset: -6px;
   content: '';
+}
+
+/* Over the area around it, so that a screen reader finds it. */
+.graph .slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
 }
 
 .graph svg {
@@ -725,22 +735,20 @@ main.reviewing {
   width: 12px;
   height: 12px;
   margin: -6px;
+  padding: 0;
   border: 2px solid var(--control);
   border-radius: 50%;
   background: var(--warning);
-  pointer-events: none;
+  pointer-events: none; /* the graph takes the taps, and picks the nearest mark */
 }
 
 .verdict {
   flex: none;
+  min-height: 3.9em; /* three lines, so that the graph keeps its size */
   margin: 6px 0 0;
   font-size: 0.9375rem;
   line-height: 1.3;
   text-align: center;
-}
-
-.verdict {
-  min-height: 3.9em; /* three lines, so that the graph keeps its size */
 }
 
 .graph .progress {
@@ -793,7 +801,10 @@ main.reviewing {
   main {
     --board: max(var(--smallest), min(var(--free) * 0.9, 100vw - 300px, 720px));
 
-    grid-template: 32px minmax(0, 1fr) 32px / var(--board) minmax(0, 300px);
+    grid-template: minmax(32px, auto) minmax(0, 1fr) minmax(32px, auto) / var(--board) minmax(
+        0,
+        300px
+      );
     column-gap: 20px;
   }
 

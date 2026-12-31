@@ -95,17 +95,20 @@ export function playerText(
   bot: BotView,
 ): string {
   const { result } = game;
-  if (result === 'draw') return 'draw';
-  if (result !== 'ongoing') return (result === 'red_win') === (side === 'red') ? 'won' : 'lost';
   const isBot = side === opponent?.color;
-  if (side !== game.position.sideToMove) {
-    // Not worth mentioning when it rounds to nothing.
-    const { tookMs } = bot;
-    return isBot && tookMs !== null && tookMs >= 50 ? `${(tookMs / 1000).toFixed(1)} s` : '';
+  // Not worth mentioning when it rounds to nothing.
+  const { tookMs } = bot;
+  const time = isBot && tookMs !== null && tookMs >= 50 ? `${(tookMs / 1000).toFixed(1)} s` : '';
+  if (result !== 'ongoing') {
+    if (result === 'draw') return 'draw';
+    const won = (result === 'red_win') === (side === 'red');
+    return [won ? 'won' : 'lost', time].filter(Boolean).join(' · ');
   }
-  if (isBot) return bot.state === 'failed' ? 'ran into a problem' : 'thinking…';
-  const turn = opponent ? 'your move' : 'to move';
-  return game.inCheck ? `${turn}, in check` : turn;
+  if (side !== game.position.sideToMove) return time;
+  // Short, to leave room for the captured pieces. The bar is lit up as well.
+  if (isBot) return bot.state === 'failed' ? 'stopped' : 'thinking…';
+  if (game.inCheck) return 'in check';
+  return opponent ? 'your move' : 'to move';
 }
 
 /** For screen readers. */
@@ -155,12 +158,12 @@ export function leadText(lead: number): string {
 }
 
 /** Follows `leadText`, which has said who can force a win. */
-export function mistakeText({ cost, better, missedWin, allowedWin }: Mistake): string {
-  const what = missedWin
-    ? 'This missed a forced win'
-    : allowedWin
-      ? 'This move allowed it'
-      : `This cost about ${soldiers(cost)}`;
+export function mistakeText(mistake: Mistake): string {
+  const { cost, better, missedWin, allowedWin, lost } = mistake;
+  let what = `This cost about ${soldiers(cost)}`;
+  if (allowedWin) what = lost ? 'This move lost the game' : 'This move allowed it';
+  if (missedWin)
+    what = allowedWin ? `${what}, and missed a forced win` : 'This missed a forced win';
   return `${what}. Better: ${formatIccsMove(better)}`;
 }
 

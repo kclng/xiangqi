@@ -31,7 +31,7 @@ const browser = await chromium.launch(CHROME ? { executablePath: CHROME } : { ch
 
 console.log(`browser ${browser.version()}`);
 
-/** Runs in the page before the app: lets a test hold back what the worker says. */
+/** Runs in the page before the app: lets a test hold back what the worker says, or break it. */
 function holdWorker() {
   let held = null;
   window.hold = () => (held = []);
@@ -42,6 +42,10 @@ function holdWorker() {
   };
   const Native = window.Worker;
   window.Worker = class extends Native {
+    constructor(...args) {
+      if (window.broken) throw new Error('no worker, for a test');
+      super(...args);
+    }
     get onmessage() {
       return super.onmessage;
     }
@@ -196,11 +200,44 @@ const tests = {
     const mark = await app.tab.locator('.mark').last().boundingBox();
     await app.tab.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
     await app.verdict('2. Red a0a1');
+    // A slow drag back to the start, one pixel at a time, with a second finger in the way.
+    const { x, y, width } = await graph.boundingBox();
+    const devtools = await app.tab.context().newCDPSession(app.tab);
+    const touch = (type, ...points) =>
+      devtools.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: points.map(([dx, id]) => ({ x: x + dx, y: y + height / 2, id })),
+      });
+    await touch('touchStart', [width - 1, 0]);
+    for (let dx = width - 2; dx > width / 2; dx--) await touch('touchMove', [dx, 0]);
+    await touch('touchStart', [width / 2, 0], [width - 5, 1]);
+    for (let dx = width / 2; dx > 1; dx--) await touch('touchMove', [dx, 0], [width - 5, 1]);
+    await app.verdict('Start of the game');
+    await touch('touchEnd');
     await app.button('Done').tap();
     await app.status('Red wins: Black resigned');
     const taken = app.tab.locator('.player', { hasText: 'won' }).locator('.captured i');
     assert.deepEqual(await taken.allInnerTexts(), ['马']);
     assert.deepEqual(await app.moves(), ['h2h9', 'b9c7', 'a0a1']);
+    return app;
+  },
+
+  async 'an analysis that fails says so, fits the screen, and can go on'() {
+    const app = await open();
+    await app.tab.setViewportSize({ width: 375, height: 553 });
+    for (const move of ['h2h9', 'b9c7', 'a0a1']) await app.tap(move.slice(0, 2), move.slice(2));
+    await app.button('Resign').tap();
+    await app.tab.evaluate(() => (window.broken = true));
+    await app.button('Analyze').tap();
+    const retry = app.button('The analysis stopped. Try again');
+    await retry.waitFor();
+    const below = await app.tab.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+    assert.equal(below, 0);
+    await app.tab.evaluate(() => (window.broken = false));
+    await retry.tap();
+    await app.tab.getByText('Better: h9h8').waitFor();
     return app;
   },
 

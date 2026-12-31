@@ -66,6 +66,8 @@ From Milestone 2, PR 1:
 
 ## Ideas, not scheduled
 
+- **Known limits of the analysis:** resigning a won game is not pointed out. At 320×454
+  (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
 - **International chess as a second game** (Kevin, 2026-12-31, out of curiosity). A rough

@@ -30,16 +30,19 @@ export interface Ply {
 export interface Mistake {
   /** How much worse the move is than the best one, in hundredths of a soldier. */
   readonly cost: number;
+  /** The same, with leads beyond `DECIDED` counted as that. Decides what is a mistake. */
+  readonly weight: number;
   readonly better: Move;
-  /** It gave up a forced win, or allowed one to the other side. */
+  /** It gave up a forced win, allowed one to the other side, or lost on the spot. */
   readonly missedWin: boolean;
   readonly allowedWin: boolean;
+  readonly lost: boolean;
   /** One of the worst of its side. */
   readonly marked: boolean;
 }
 
 /** The part of the bot's answer that is used here. */
-export type Found = Pick<MoveResult, 'move' | 'score' | 'shallow'>;
+export type Found = Pick<MoveResult, 'move' | 'score' | 'shallow' | 'cut'>;
 
 /** The game after 0, 1, 2, ... moves. Leaves out the resignation, which moves nothing. */
 export function positionsOf({ states }: Session): readonly GameState[] {
@@ -50,6 +53,8 @@ export function positionsOf({ states }: Session): readonly GameState[] {
 interface Scores {
   readonly deep: number;
   readonly shallow: number;
+  /** Time ran out, so the search did not see as far as it should. */
+  readonly cut: boolean;
 }
 
 const clamp = (score: number): number => Math.max(-DECIDED, Math.min(DECIDED, score));
@@ -61,14 +66,15 @@ const before = (score: number): number => (isForced(score) ? Math.sign(score) - 
 function scoresOf(game: GameState, answer: Found | null, after: Scores | null): Scores | null {
   if (game.isOver) {
     const score = resultFor(game, game.position.sideToMove);
-    return { deep: score, shallow: score };
+    return { deep: score, shallow: score, cut: false };
   }
   // The search does not look far when there is no choice. The next position knows more.
   if (after && game.legalMoves().length === 1) {
-    return { deep: before(after.deep), shallow: before(after.shallow) };
+    return { ...after, deep: before(after.deep), shallow: before(after.shallow) };
   }
   if (answer?.score === undefined) return null;
-  return { deep: answer.score, shallow: answer.shallow ?? answer.score };
+  const { score, shallow = score, cut = false } = answer;
+  return { deep: score, shallow, cut };
 }
 
 /**
@@ -96,6 +102,8 @@ export function judge(
     const [best, after, answer] = [scores[i - 1], scores[i], found[i - 1]];
     const played = positions[i]!.moves[i - 1];
     if (!best || !after || !answer || !played) return { mistake: null, doubt: false };
+    // Not seen equally far, so any difference proves nothing.
+    if (best.cut || after.cut) return { mistake: null, doubt: false };
     const seen = before(after.deep);
     // The search of the best move saw the played one just as far as `shallow` does, so these
     // two compare fairly. If a further look likes the move better, believe that.
@@ -106,18 +114,21 @@ export function judge(
     if (clamp(best.deep) - clamp(seen) < MISTAKE) return { mistake: null, doubt: false };
     const second = closer[i - 1];
     if (second?.score === undefined) return { mistake: null, doubt: true };
-    return { mistake: compare(played, second, second.score, seen), doubt: false };
+    const again = second.cut ? null : compare(played, second, second.score, seen);
+    return { mistake: again, doubt: false };
   }
 }
 
 function compare(played: Move, { move }: Found, best: number, after: number): Mistake | null {
-  const cost = clamp(best) - clamp(after);
-  if (cost < MISTAKE || (played.from === move.from && played.to === move.to)) return null;
+  const weight = clamp(best) - clamp(after);
+  if (weight < MISTAKE || (played.from === move.from && played.to === move.to)) return null;
   return {
-    cost,
+    cost: best - after,
+    weight,
     better: move,
     missedWin: isForced(best) && best > 0,
     allowedWin: isForced(after) && after < 0,
+    lost: after === before(WIN_SCORE),
     marked: false,
   };
 }
@@ -132,7 +143,7 @@ function markWorst(positions: readonly GameState[], plies: readonly Ply[]): read
   for (const side of ['red', 'black'] as const) {
     plies
       .filter((ply, i) => ply.mistake && positions[i - 1]!.position.sideToMove === side)
-      .sort((a, b) => b.mistake!.cost - a.mistake!.cost)
+      .sort((a, b) => b.mistake!.weight - a.mistake!.weight)
       .slice(0, MARKED)
       .forEach((ply) => marked.add(ply));
   }
@@ -217,7 +228,11 @@ export class Analyst {
     try {
       // From the end, where the player is looking. Each move is judged by what came after.
       for (let i = positions.length - 1; i >= 0; i--) {
-        if (!found[i] && !positions[i]!.isOver) await ask('analyst', i, found);
+        const game = positions[i]!;
+        if (found[i] || game.isOver) continue;
+        // With only one move, the score is that of the next position.
+        if (i < positions.length - 1 && game.legalMoves().length === 1) continue;
+        await ask('analyst', i, found);
       }
       for (let i = positions.length - 1; i > 0; i--) {
         if (this.#view?.plies[i]!.doubt) await ask('analyst-closer', i - 1, this.#closer);
