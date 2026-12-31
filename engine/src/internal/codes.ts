@@ -57,8 +57,11 @@ export function codeFromPiece(piece: Piece): number {
   return piece.color === 'red' ? type : -type;
 }
 
+/** Throws RangeError for anything but the two colors (plain JavaScript callers). */
 export function sideFromColor(color: Color): Side {
-  return color === 'red' ? RED : BLACK;
+  if (color === 'red') return RED;
+  if (color === 'black') return BLACK;
+  throw new RangeError(`invalid color: ${String(color)}`);
 }
 
 export function colorFromSide(side: Side): Color {

@@ -16,14 +16,14 @@ The rules contract shared by all implementations is
 
 ## Layout
 
-| Folder             | What it holds                                       | Status          |
-| ------------------ | --------------------------------------------------- | --------------- |
-| `engine/`          | TypeScript rules core (npm workspace package)       | move generation |
-| `web/`             | Vite + React static app for GitHub Pages            | Milestone 2     |
-| `training/`        | Python + PyTorch training, self-play and evaluation | Milestone 3     |
-| `shared/fixtures/` | Versioned JSON test cases shared across languages   | in progress     |
-| `models/`          | `manifest.json` and exported checkpoints            | Milestone 4     |
-| `docs/`            | Spec, rules contract, decisions and milestone notes |                 |
+| Folder             | What it holds                                       | Status         |
+| ------------------ | --------------------------------------------------- | -------------- |
+| `engine/`          | TypeScript rules core (npm workspace package)       | rules complete |
+| `web/`             | Vite + React static app for GitHub Pages            | Milestone 2    |
+| `training/`        | Python + PyTorch training, self-play and evaluation | Milestone 3    |
+| `shared/fixtures/` | Versioned JSON test cases shared across languages   | rules complete |
+| `models/`          | `manifest.json` and exported checkpoints            | Milestone 4    |
+| `docs/`            | Spec, rules contract, decisions and milestone notes |                |
 
 ## Development
 
@@ -45,10 +45,10 @@ CI runs the same commands on every pull request and on `main`.
 
 ## Milestones
 
-- [ ] **1. Scaffold and rules engine**
+- [x] **1. Scaffold and rules engine**
   - [x] PR 1: scaffold, tooling, CI, docs, contract v0
-  - [ ] PR 2a: board, FEN, move generation, check, transforms, perft
-  - [ ] PR 2b: game state, adjudication, game records, game fixtures
+  - [x] PR 2a: board, FEN, move generation, check, transforms, perft
+  - [x] PR 2b: game state, adjudication, game records, game fixtures
 - [ ] **2. Playable web app against baseline bots** (random, greedy,
       alpha-beta), deployed to GitHub Pages
 - [ ] **3. Training skeleton**: Python rules implementation, NN encoding

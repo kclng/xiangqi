@@ -53,3 +53,22 @@ finding argues for it.
    now runs the same checks as permissive FEN (one general per side, the
    general, advisor and elephant zones, the side not to move not in check), so
    no `Position` can have undefined movement, however it was built.
+
+## Milestone 1, PR 2b — proposed, not yet ratified
+
+Choices made while implementing; none changes contract v0.
+
+1. **Repetition compares exact keys, not Zobrist hashes.** `positionKey` is the
+   first two fields of the canonical FEN. A hash collision could end a game
+   wrongly, and the exact key is easy to reproduce in Python.
+2. **`GameState` is immutable and search uses an internal make/unmake `Track`.**
+   Both run the same adjudication code. `Track` is exported in Milestone 2, with
+   the bot that needs it.
+3. **Either side may resign on either turn**, including the side not to move.
+   Contract §4 fixes the winner but not the timing.
+4. **A Black move at fullmove 999,999 stays refused** (PR 2a decision 1), so a
+   game record that contains one is rejected, although contract §6 does not
+   mention it. This is the one case where `GameState.legalMoves` can list a move
+   that `applyMove` refuses. It takes a loaded FEN with such a number.
+5. **`GameRecordError.field`** names the field at fault. Like `FenError.code`, it
+   is an engine convenience and not part of the contract.

@@ -3,12 +3,12 @@
  *
  * A Position is the board, the side to move and the two FEN counters. It knows
  * the movement rules, check and legality, but not game adjudication: repetition,
- * the no-capture draw and the ply cap belong to the game state (Milestone 1,
- * PR 2b), which keeps the move history those rules need.
+ * the no-capture draw and the ply cap belong to GameState (game.ts), which
+ * keeps the move history those rules need.
  *
  * So the functions here are **board-legal**: `legalMoves` and `isLegalMove`
  * answer "does this move follow the rules of movement and check?", not "may
- * this move be played in the game right now?". The game state is the API the
+ * this move be played in the game right now?". GameState is the API the
  * web app and bots should use for the latter.
  *
  * Every Position passes the "playable" checks of contract §3.2 (one general per
@@ -20,7 +20,14 @@ import type { Move, Square } from './coords.js';
 import { SQUARES, fileOf, isSquare, rankOf, formatIccsMove } from './coords.js';
 import type { Color, Piece } from './pieces.js';
 import { Board, moveFrom, moveTo, packMove } from './internal/board.js';
-import { codeFromPiece, colorFromSide, pieceFromCode, sideFromColor } from './internal/codes.js';
+import {
+  codeFromPiece,
+  colorFromSide,
+  pieceFromCode,
+  sideFromColor,
+  sideIndex,
+} from './internal/codes.js';
+import { placementKey } from './internal/placement.js';
 import { positionProblem } from './internal/validate.js';
 
 /** Largest halfmove counter a position may hold (contract §5.2). */
@@ -57,9 +64,7 @@ export class Position {
     halfmove = 0,
     fullmove = 1,
   ): Position {
-    if (sideToMove !== 'red' && sideToMove !== 'black') {
-      throw new RangeError(`invalid color: ${String(sideToMove)}`);
-    }
+    const side = sideFromColor(sideToMove);
     const squares = new Int8Array(SQUARES);
     for (const { square, piece } of pieces) {
       if (!isSquare(square)) throw new RangeError(`square out of range: ${square}`);
@@ -67,7 +72,7 @@ export class Position {
       squares[square] = codeFromPiece(piece);
     }
     checkCounters(halfmove, fullmove);
-    const board = new Board(squares, sideFromColor(sideToMove), halfmove, fullmove);
+    const board = new Board(squares, side, halfmove, fullmove);
     const problem = positionProblem(board, 'playable');
     if (problem) throw new RangeError(problem.message);
     return new Position(board);
@@ -105,13 +110,13 @@ export class Position {
 
   /** Square of the given side's general (every Position has exactly one). */
   generalSquare(color: Color): Square {
-    return this.#board.generals[color === 'red' ? 0 : 1];
+    return this.#board.generals[sideIndex(sideFromColor(color))];
   }
 
   /**
    * Full equality: same board, side to move **and counters**. This is not
-   * repetition identity, which ignores the counters (contract §5.1); the game
-   * state provides that separately.
+   * repetition identity, which ignores the counters: use `positionKey` for
+   * that.
    */
   equals(other: Position): boolean {
     const a = this.#board;
@@ -124,6 +129,16 @@ export class Position {
     }
     return true;
   }
+}
+
+/**
+ * Position identity for repetition (contract §5.1): the board and side to move,
+ * without the counters. Two positions are the same for repetition exactly when
+ * their keys are equal. The key is the first two fields of the canonical FEN,
+ * so it is exact (not a hash) and the same in every implementation.
+ */
+export function positionKey(position: Position): string {
+  return placementKey(unwrap(position));
 }
 
 /**
@@ -154,8 +169,13 @@ export function legalMoves(position: Position): Move[] {
 const iccsKey = (m: Move): number =>
   ((fileOf(m.from) * 10 + rankOf(m.from)) * 9 + fileOf(m.to)) * 10 + rankOf(m.to);
 
-/** Sort moves into canonical order: by ICCS text (from square, then to square). */
+/**
+ * Sort moves in place into canonical order: by ICCS text (from square, then to
+ * square). Throws RangeError, leaving the array as it was, if a move has an
+ * invalid square or identical from and to squares.
+ */
 export function sortMoves(moves: Move[]): Move[] {
+  for (const move of moves) formatIccsMove(move); // validates the move
   return moves.sort((a, b) => iccsKey(a) - iccsKey(b));
 }
 
@@ -166,7 +186,7 @@ export function sortMoves(moves: Move[]): Move[] {
  * for a move that `playMove` refuses, namely when the halfmove counter is
  * already 120 (or for a Black move at fullmove 999,999). That is deliberate.
  * Board legality and "may this move be played in the game now" are separate
- * questions: the first belongs here, the second to the game state (PR 2b),
+ * questions: the first belongs here, the second to GameState (game.ts),
  * which is the only API the web app and bots should use to play moves.
  */
 export function isLegalMove(position: Position, move: Move): boolean {
@@ -186,8 +206,8 @@ export function playMove(position: Position, move: Move): Position {
   // Intended behavior (docs/decisions.md, PR 2a decision 1): these two checks
   // run even for a board-legal move, so `isLegalMove` may be true here while
   // this throws. A Position only refuses what no FEN could represent (halfmove
-  // 121, fullmove 1,000,000). Ending the game at halfmove 120 is the game
-  // state's job (PR 2b); its own move list is empty once the game is over.
+  // 121, fullmove 1,000,000). Ending the game at halfmove 120 is
+  // GameState's job; its own move list is empty once the game is over.
   if (position.halfmove >= MAX_HALFMOVE) {
     throw new RangeError('no move can follow a halfmove counter of 120');
   }

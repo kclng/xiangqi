@@ -61,37 +61,81 @@ export interface TransformsFixture extends Header {
   moves: { move: string; mirror: string; color_swap: string; provenance: Provenance }[];
 }
 
+export interface GameFixture extends Header {
+  cases: {
+    id: string;
+    initial_fen: string;
+    fen_mode?: 'strict' | 'permissive';
+    ply_cap: number | null;
+    moves_iccs: string[];
+    note: string;
+    fens: string[];
+    result: string;
+    reason: string | null;
+    in_check: boolean;
+    occurrences: number;
+    provenance: Provenance;
+  }[];
+}
+
+export interface RecordFixture extends Header {
+  cases: {
+    id: string;
+    expect: 'accept' | 'reject';
+    /** Rejected cases only: the field at fault, or null if the record is not an object. */
+    field?: string | null;
+    note: string;
+    record: unknown;
+    provenance: Provenance;
+  }[];
+}
+
+/** The case lists each schema must have. */
+const LISTS: Readonly<Record<string, readonly string[]>> = {
+  'xiangqi-fixtures/perft': ['cases'],
+  'xiangqi-fixtures/movegen': ['cases'],
+  'xiangqi-fixtures/fen': ['cases'],
+  'xiangqi-fixtures/transforms': ['positions', 'moves'],
+  'xiangqi-fixtures/game': ['cases'],
+  'xiangqi-fixtures/record': ['cases'],
+};
 const KINDS = new Set(['published', 'handcrafted', 'generated']);
 
-/**
- * Load a fixture file and check its header, that every case has a provenance
- * with a known kind and a source, and that case ids are unique. A malformed
- * file fails here, with its name, rather than as a confusing test failure.
- */
+/** Load a fixture file and check it with `checkFixture`. */
 export function loadFixture<T extends Header>(name: string, schema: string): T {
-  const data = JSON.parse(readFileSync(new URL(`${name}.json`, DIR), 'utf8')) as T;
+  const data: unknown = JSON.parse(readFileSync(new URL(`${name}.json`, DIR), 'utf8'));
+  checkFixture(data, name, schema);
+  return data as T;
+}
+
+/**
+ * Check a fixture file's header, that it has the non-empty case lists its schema
+ * needs, that case ids are unique, and that every case has a provenance with a
+ * known kind and a non-empty source. A malformed file fails here, with its
+ * name, rather than as a confusing test failure (or as tests that never run).
+ */
+export function checkFixture(data: unknown, name: string, schema: string): void {
   const fail = (why: string): never => {
     throw new Error(`shared/fixtures/${name}.json: ${why}`);
   };
-  if (data.schema !== schema || data.fixture_schema_version !== 1 || data.contract_version !== 0) {
+  const file = data as Record<string, unknown>;
+  if (file.schema !== schema || file.fixture_schema_version !== 1 || file.contract_version !== 0) {
     fail('unexpected header');
   }
-  const record = data as unknown as Record<string, unknown>;
-  for (const list of ['cases', 'positions', 'moves']) {
-    const items = record[list];
-    if (items === undefined) continue;
-    if (!Array.isArray(items)) fail(`${list} is not an array`);
+  for (const list of LISTS[schema] ?? fail(`unknown schema ${schema}`)) {
+    const items = file[list];
+    if (!Array.isArray(items) || items.length === 0) fail(`${list} is missing or empty`);
     const ids = new Set<string>();
     (items as Record<string, unknown>[]).forEach((item, i) => {
-      const id = (item.id ?? item.move) as unknown;
-      if (typeof id !== 'string') fail(`${list}[${i}] has no id`);
-      if (ids.has(id as string)) fail(`duplicate id ${String(id)} in ${list}`);
-      ids.add(id as string);
+      const id = item.id ?? item.move;
+      if (typeof id !== 'string') return fail(`${list}[${i}] has no id`);
+      if (ids.has(id)) fail(`duplicate id ${id} in ${list}`);
+      ids.add(id);
       const prov = item.provenance as Partial<Provenance> | undefined;
-      if (!prov || !KINDS.has(prov.kind ?? '') || typeof prov.source !== 'string') {
-        fail(`${list}[${i}] (${String(id)}) has no valid provenance`);
+      const source = prov?.source;
+      if (!KINDS.has(prov?.kind ?? '') || typeof source !== 'string' || source.trim() === '') {
+        fail(`${list}[${i}] (${id}) has no valid provenance`);
       }
     });
   }
-  return data;
 }

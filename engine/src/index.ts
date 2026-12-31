@@ -11,6 +11,7 @@ export {
   isSquareAttacked,
   legalMoves,
   playMove,
+  positionKey,
   sortMoves,
 } from './position.js';
 export type {
@@ -21,5 +22,11 @@ export type {
   NormalizationKind,
 } from './fen.js';
 export { FenError, INITIAL_FEN, formatFen, initialPosition, parseFen } from './fen.js';
+export type { GameReason, GameResult, GameStatus, DrawReason, WinReason } from './status.js';
+export { RULESET } from './status.js';
+export type { GameOptions } from './game.js';
+export { GameState } from './game.js';
+export type { GameRecord } from './record.js';
+export { CONTRACT_VERSION, GameRecordError, readGameRecord, toGameRecord } from './record.js';
 export { colorSwapMove, colorSwapPosition, mirrorMove, mirrorPosition } from './transforms.js';
 export { perft, perftDivide } from './perft.js';

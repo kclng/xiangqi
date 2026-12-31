@@ -1,0 +1,1291 @@
+{
+  "schema": "xiangqi-fixtures/game",
+  "fixture_schema_version": 1,
+  "contract_version": 0,
+  "description": "Games under ruleset house-v1: a starting FEN, the moves, the FEN after each ply, and the status after the last ply. The status before every earlier ply is ongoing.",
+  "cases": [
+    {
+      "id": "repetition-second-occurrence-is-ongoing",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9"
+      ],
+      "note": "the initial position counts as occurrence 1, so this is the second",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 1 1",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 2 2",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 3 2",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 4 3"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 2,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "repetition-one-ply-before-third",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9",
+        "b0c2",
+        "b9c7",
+        "c2b0"
+      ],
+      "note": "one ply short of the third occurrence",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 1 1",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 2 2",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 3 2",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 4 3",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 5 3",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 6 4",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 7 4"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 2,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "repetition-draw-from-initial",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9",
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9"
+      ],
+      "note": "third occurrence of the initial position; nobody gave check",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 1 1",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 2 2",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 3 2",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 4 3",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 5 3",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 6 4",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 7 4",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 8 5"
+      ],
+      "result": "draw",
+      "reason": "repetition",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "repetition-draw-of-a-later-position",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "h2e2",
+        "h7e7",
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9",
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9"
+      ],
+      "note": "the repeated position first occurs after ply 2, not at the start",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b - - 1 1",
+        "rnbakabnr/9/1c2c4/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+        "rnbakabnr/9/1c2c4/p1p1p1p1p/9/9/P1P1P1P1P/1CN1C4/9/R1BAKABNR b - - 3 2",
+        "r1bakabnr/9/1cn1c4/p1p1p1p1p/9/9/P1P1P1P1P/1CN1C4/9/R1BAKABNR w - - 4 3",
+        "r1bakabnr/9/1cn1c4/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b - - 5 3",
+        "rnbakabnr/9/1c2c4/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 6 4",
+        "rnbakabnr/9/1c2c4/p1p1p1p1p/9/9/P1P1P1P1P/1CN1C4/9/R1BAKABNR b - - 7 4",
+        "r1bakabnr/9/1cn1c4/p1p1p1p1p/9/9/P1P1P1P1P/1CN1C4/9/R1BAKABNR w - - 8 5",
+        "r1bakabnr/9/1cn1c4/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b - - 9 5",
+        "rnbakabnr/9/1c2c4/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 10 6"
+      ],
+      "result": "draw",
+      "reason": "repetition",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "repetition-side-to-move-is-part-of-identity",
+      "initial_fen": "r4k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "i0i2",
+        "a9a8",
+        "i2i1",
+        "a8a9",
+        "i1i0",
+        "a9a7",
+        "i0i1",
+        "a7a8",
+        "i1i0",
+        "a8a9",
+        "i0i2",
+        "a9a8",
+        "i2i1",
+        "a8a9",
+        "i1i0"
+      ],
+      "note": "the starting board stands for the fourth time, but only twice with each side to move",
+      "fens": [
+        "r4k3/9/9/9/9/9/9/8R/9/3K5 b - - 1 1",
+        "5k3/r8/9/9/9/9/9/8R/9/3K5 w - - 2 2",
+        "5k3/r8/9/9/9/9/9/9/8R/3K5 b - - 3 2",
+        "r4k3/9/9/9/9/9/9/9/8R/3K5 w - - 4 3",
+        "r4k3/9/9/9/9/9/9/9/9/3K4R b - - 5 3",
+        "5k3/9/r8/9/9/9/9/9/9/3K4R w - - 6 4",
+        "5k3/9/r8/9/9/9/9/9/8R/3K5 b - - 7 4",
+        "5k3/r8/9/9/9/9/9/9/8R/3K5 w - - 8 5",
+        "5k3/r8/9/9/9/9/9/9/9/3K4R b - - 9 5",
+        "r4k3/9/9/9/9/9/9/9/9/3K4R w - - 10 6",
+        "r4k3/9/9/9/9/9/9/8R/9/3K5 b - - 11 6",
+        "5k3/r8/9/9/9/9/9/8R/9/3K5 w - - 12 7",
+        "5k3/r8/9/9/9/9/9/9/8R/3K5 b - - 13 7",
+        "r4k3/9/9/9/9/9/9/9/8R/3K5 w - - 14 8",
+        "r4k3/9/9/9/9/9/9/9/9/3K4R b - - 15 8"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 2,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "repetition-third-with-same-side-to-move",
+      "initial_fen": "r4k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "i0i2",
+        "a9a8",
+        "i2i1",
+        "a8a9",
+        "i1i0",
+        "a9a7",
+        "i0i1",
+        "a7a8",
+        "i1i0",
+        "a8a9",
+        "i0i2",
+        "a9a8",
+        "i2i1",
+        "a8a9",
+        "i1i0",
+        "a9a7",
+        "i0i1",
+        "a7a8",
+        "i1i0",
+        "a8a9"
+      ],
+      "note": "the previous case continued until the starting position occurs a third time with Red to move",
+      "fens": [
+        "r4k3/9/9/9/9/9/9/8R/9/3K5 b - - 1 1",
+        "5k3/r8/9/9/9/9/9/8R/9/3K5 w - - 2 2",
+        "5k3/r8/9/9/9/9/9/9/8R/3K5 b - - 3 2",
+        "r4k3/9/9/9/9/9/9/9/8R/3K5 w - - 4 3",
+        "r4k3/9/9/9/9/9/9/9/9/3K4R b - - 5 3",
+        "5k3/9/r8/9/9/9/9/9/9/3K4R w - - 6 4",
+        "5k3/9/r8/9/9/9/9/9/8R/3K5 b - - 7 4",
+        "5k3/r8/9/9/9/9/9/9/8R/3K5 w - - 8 5",
+        "5k3/r8/9/9/9/9/9/9/9/3K4R b - - 9 5",
+        "r4k3/9/9/9/9/9/9/9/9/3K4R w - - 10 6",
+        "r4k3/9/9/9/9/9/9/8R/9/3K5 b - - 11 6",
+        "5k3/r8/9/9/9/9/9/8R/9/3K5 w - - 12 7",
+        "5k3/r8/9/9/9/9/9/9/8R/3K5 b - - 13 7",
+        "r4k3/9/9/9/9/9/9/9/8R/3K5 w - - 14 8",
+        "r4k3/9/9/9/9/9/9/9/9/3K4R b - - 15 8",
+        "5k3/9/r8/9/9/9/9/9/9/3K4R w - - 16 9",
+        "5k3/9/r8/9/9/9/9/9/8R/3K5 b - - 17 9",
+        "5k3/r8/9/9/9/9/9/9/8R/3K5 w - - 18 10",
+        "5k3/r8/9/9/9/9/9/9/9/3K4R b - - 19 10",
+        "r4k3/9/9/9/9/9/9/9/9/3K4R w - - 20 11"
+      ],
+      "result": "draw",
+      "reason": "repetition",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "repetition-restarts-after-capture",
+      "initial_fen": "5k2r/9/9/9/9/9/9/p8/9/R2K5 w - - 10 30",
+      "ply_cap": null,
+      "moves_iccs": [
+        "a0a1",
+        "i9i8",
+        "a1a0",
+        "i8i9",
+        "a0a2",
+        "i9i8",
+        "a2a1",
+        "i8i9",
+        "a1a2",
+        "i9i8"
+      ],
+      "note": "nothing from before the capture can recur; the position after it has occurred twice since",
+      "fens": [
+        "5k2r/9/9/9/9/9/9/p8/R8/3K5 b - - 11 30",
+        "5k3/8r/9/9/9/9/9/p8/R8/3K5 w - - 12 31",
+        "5k3/8r/9/9/9/9/9/p8/9/R2K5 b - - 13 31",
+        "5k2r/9/9/9/9/9/9/p8/9/R2K5 w - - 14 32",
+        "5k2r/9/9/9/9/9/9/R8/9/3K5 b - - 0 32",
+        "5k3/8r/9/9/9/9/9/R8/9/3K5 w - - 1 33",
+        "5k3/8r/9/9/9/9/9/9/R8/3K5 b - - 2 33",
+        "5k2r/9/9/9/9/9/9/9/R8/3K5 w - - 3 34",
+        "5k2r/9/9/9/9/9/9/R8/9/3K5 b - - 4 34",
+        "5k3/8r/9/9/9/9/9/R8/9/3K5 w - - 5 35"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 2,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "perpetual-check-by-red",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9",
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9"
+      ],
+      "note": "Red checks on all 4 plies it plays; the third occurrence is completed by Black, the checked side",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 1 1",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 2 2",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 3 2",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 4 3",
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 5 3",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 6 4",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 7 4",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 8 5"
+      ],
+      "result": "black_win",
+      "reason": "perpetual_check",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "perpetual-check-completed-by-the-checking-move",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "f9e9",
+        "f1e1",
+        "e9f9",
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9",
+        "e1f1"
+      ],
+      "note": "the third occurrence is completed by the checking side, so the game ends with Black in check",
+      "fens": [
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 1 2",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 2 2",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 3 3",
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 4 3",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 5 4",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 6 4",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 7 5",
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 8 5"
+      ],
+      "result": "black_win",
+      "reason": "perpetual_check",
+      "in_check": true,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "perpetual-check-by-black",
+      "initial_fen": "3k5/4r4/9/9/9/9/9/9/9/5K3 b - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "e8f8",
+        "f0e0",
+        "f8e8",
+        "e0f0",
+        "e8f8",
+        "f0e0",
+        "f8e8",
+        "e0f0"
+      ],
+      "note": "Black checks on every move and loses",
+      "fens": [
+        "3k5/5r3/9/9/9/9/9/9/9/5K3 w - - 1 2",
+        "3k5/5r3/9/9/9/9/9/9/9/4K4 b - - 2 2",
+        "3k5/4r4/9/9/9/9/9/9/9/4K4 w - - 3 3",
+        "3k5/4r4/9/9/9/9/9/9/9/5K3 b - - 4 3",
+        "3k5/5r3/9/9/9/9/9/9/9/5K3 w - - 5 4",
+        "3k5/5r3/9/9/9/9/9/9/9/4K4 b - - 6 4",
+        "3k5/4r4/9/9/9/9/9/9/9/4K4 w - - 7 5",
+        "3k5/4r4/9/9/9/9/9/9/9/5K3 b - - 8 5"
+      ],
+      "result": "red_win",
+      "reason": "perpetual_check",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "perpetual-check-second-occurrence-is-ongoing",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9"
+      ],
+      "note": "perpetual check is judged only at the third occurrence",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 1 1",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 2 2",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 3 2",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 4 3"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 2,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "perpetual-check-only-in-last-stretch",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "e1h1",
+        "f9f8",
+        "h1e1",
+        "f8f9",
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9"
+      ],
+      "note": "only the moves after the second occurrence count: the quiet first cycle does not save Red",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/7R1/3K5 b - - 1 1",
+        "9/5k3/9/9/9/9/9/9/7R1/3K5 w - - 2 2",
+        "9/5k3/9/9/9/9/9/9/4R4/3K5 b - - 3 2",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 4 3",
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 5 3",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 6 4",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 7 4",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 8 5"
+      ],
+      "result": "black_win",
+      "reason": "perpetual_check",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "perpetual-check-only-in-first-stretch",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9",
+        "e1h1",
+        "f9f8",
+        "h1e1",
+        "f8f9"
+      ],
+      "note": "the checks came before the second occurrence, so they do not count",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 1 1",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 2 2",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 3 2",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 4 3",
+        "5k3/9/9/9/9/9/9/9/7R1/3K5 b - - 5 3",
+        "9/5k3/9/9/9/9/9/9/7R1/3K5 w - - 6 4",
+        "9/5k3/9/9/9/9/9/9/4R4/3K5 b - - 7 4",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 8 5"
+      ],
+      "result": "draw",
+      "reason": "repetition",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "perpetual-check-broken-by-quiet-move",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/6R2/3K5 w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "g1f1",
+        "f9e9",
+        "f1g1",
+        "e9f9",
+        "g1f1",
+        "f9e9",
+        "f1g1",
+        "e9f9"
+      ],
+      "note": "Red checks on every other move only, so it is not perpetual check",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 1 1",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 2 2",
+        "4k4/9/9/9/9/9/9/9/6R2/3K5 b - - 3 2",
+        "5k3/9/9/9/9/9/9/9/6R2/3K5 w - - 4 3",
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 5 3",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 6 4",
+        "4k4/9/9/9/9/9/9/9/6R2/3K5 b - - 7 4",
+        "5k3/9/9/9/9/9/9/9/6R2/3K5 w - - 8 5"
+      ],
+      "result": "draw",
+      "reason": "repetition",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "perpetual-check-by-both-sides-is-a-draw",
+      "initial_fen": "3k5/9/4r4/3c5/9/3R5/9/9/4K4/3C5 w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "d4e4",
+        "d6e6",
+        "e4d4",
+        "e6d6",
+        "d4e4",
+        "d6e6",
+        "e4d4",
+        "e6d6"
+      ],
+      "note": "every move by both sides gives check (blocks with discovered or cannon checks), so not exactly one side did",
+      "fens": [
+        "3k5/9/4r4/3c5/9/4R4/9/9/4K4/3C5 b - - 1 1",
+        "3k5/9/4r4/4c4/9/4R4/9/9/4K4/3C5 w - - 2 2",
+        "3k5/9/4r4/4c4/9/3R5/9/9/4K4/3C5 b - - 3 2",
+        "3k5/9/4r4/3c5/9/3R5/9/9/4K4/3C5 w - - 4 3",
+        "3k5/9/4r4/3c5/9/4R4/9/9/4K4/3C5 b - - 5 3",
+        "3k5/9/4r4/4c4/9/4R4/9/9/4K4/3C5 w - - 6 4",
+        "3k5/9/4r4/4c4/9/3R5/9/9/4K4/3C5 b - - 7 4",
+        "3k5/9/4r4/3c5/9/3R5/9/9/4K4/3C5 w - - 8 5"
+      ],
+      "result": "draw",
+      "reason": "repetition",
+      "in_check": true,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "position found by a computer search, then checked by hand against contract v0 §5.1; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "perpetual-check-with-some-checks-in-reply",
+      "initial_fen": "3k5/3c5/9/9/4C4/3R5/9/3K5/9/9 w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "e5d5",
+        "d8e8",
+        "d5e5",
+        "e8d8",
+        "e5d5",
+        "d8e8",
+        "d5e5",
+        "e8d8"
+      ],
+      "note": "Red checks on every move and Black on every other move only, so Red alone gave perpetual check",
+      "fens": [
+        "3k5/3c5/9/9/3C5/3R5/9/3K5/9/9 b - - 1 1",
+        "3k5/4c4/9/9/3C5/3R5/9/3K5/9/9 w - - 2 2",
+        "3k5/4c4/9/9/4C4/3R5/9/3K5/9/9 b - - 3 2",
+        "3k5/3c5/9/9/4C4/3R5/9/3K5/9/9 w - - 4 3",
+        "3k5/3c5/9/9/3C5/3R5/9/3K5/9/9 b - - 5 3",
+        "3k5/4c4/9/9/3C5/3R5/9/3K5/9/9 w - - 6 4",
+        "3k5/4c4/9/9/4C4/3R5/9/3K5/9/9 b - - 7 4",
+        "3k5/3c5/9/9/4C4/3R5/9/3K5/9/9 w - - 8 5"
+      ],
+      "result": "black_win",
+      "reason": "perpetual_check",
+      "in_check": true,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "position found by a computer search, then checked by hand against contract v0 §5.1; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "no-capture-119-is-ongoing",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 118 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "i0i1"
+      ],
+      "note": "119 plies without a capture",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/8R/3K5 b - - 119 90"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "no-capture-120-is-a-draw",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 118 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "i0i1",
+        "f9f8"
+      ],
+      "note": "the counter carries on from the FEN and reaches 120",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/8R/3K5 b - - 119 90",
+        "9/5k3/9/9/9/9/9/9/8R/3K5 w - - 120 91"
+      ],
+      "result": "draw",
+      "reason": "no_capture",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "no-capture-soldier-move-does-not-reset",
+      "initial_fen": "5k3/9/9/9/9/9/P8/9/9/3K5 w - - 119 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "a3a4"
+      ],
+      "note": "a soldier move is not a capture",
+      "fens": [
+        "5k3/9/9/9/9/P8/9/9/9/3K5 b - - 120 90"
+      ],
+      "result": "draw",
+      "reason": "no_capture",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "no-capture-capture-resets",
+      "initial_fen": "5k3/9/9/9/9/9/9/p8/9/R2K5 w - - 119 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "a0a2"
+      ],
+      "note": "a capture on what would be ply 120 resets the counter to 0",
+      "fens": [
+        "5k3/9/9/9/9/9/9/R8/9/3K5 b - - 0 90"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "no-capture-check-is-still-a-draw",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 119 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "i0i9"
+      ],
+      "note": "the move that reaches 120 gives check but not mate",
+      "fens": [
+        "5k2R/9/9/9/9/9/9/9/9/3K5 b - - 120 90"
+      ],
+      "result": "draw",
+      "reason": "no_capture",
+      "in_check": true,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "no-capture-checkmate-at-120-wins",
+      "initial_fen": "4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 119 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "b7b9"
+      ],
+      "note": "mate on the move that reaches 120 stands",
+      "fens": [
+        "1R2k4/R8/9/9/9/9/9/9/9/3K5 b - - 120 90"
+      ],
+      "result": "red_win",
+      "reason": "checkmate",
+      "in_check": true,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "no-capture-stalemate-at-120-wins",
+      "initial_fen": "3k5/9/8R/9/9/9/9/9/9/4K4 w - - 119 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "i7i8"
+      ],
+      "note": "stalemate on the move that reaches 120 stands",
+      "fens": [
+        "3k5/8R/9/9/9/9/9/9/9/4K4 b - - 120 90"
+      ],
+      "result": "red_win",
+      "reason": "stalemate",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "no-capture-repetition-at-120",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 112 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9",
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9"
+      ],
+      "note": "third occurrence and 120 on the same move: the reason is repetition",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 113 90",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 114 91",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 115 91",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 116 92",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 117 92",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 118 93",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 119 93",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 120 94"
+      ],
+      "result": "draw",
+      "reason": "repetition",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "no-capture-perpetual-check-at-120",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 112 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9",
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9"
+      ],
+      "note": "the no-capture draw does not save the side giving perpetual check",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 113 90",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 114 91",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 115 91",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 116 92",
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 117 92",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 118 93",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 119 93",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 120 94"
+      ],
+      "result": "black_win",
+      "reason": "perpetual_check",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "checkmate-by-red",
+      "initial_fen": "4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "b7b9"
+      ],
+      "note": "two chariots mate on the back rank",
+      "fens": [
+        "1R2k4/R8/9/9/9/9/9/9/9/3K5 b - - 1 90"
+      ],
+      "result": "red_win",
+      "reason": "checkmate",
+      "in_check": true,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "checkmate-by-black",
+      "initial_fen": "3k5/9/9/9/9/9/9/1r7/r8/4K4 b - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [
+        "b2b0"
+      ],
+      "note": "the same mate by Black",
+      "fens": [
+        "3k5/9/9/9/9/9/9/9/r8/1r2K4 w - - 1 2"
+      ],
+      "result": "black_win",
+      "reason": "checkmate",
+      "in_check": true,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "stalemate-loses",
+      "initial_fen": "3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90",
+      "ply_cap": null,
+      "moves_iccs": [
+        "i7i8"
+      ],
+      "note": "Black is not in check but has no legal move (e9 would face the Red general), and loses",
+      "fens": [
+        "3k5/8R/9/9/9/9/9/9/9/4K4 b - - 1 90"
+      ],
+      "result": "red_win",
+      "reason": "stalemate",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-ongoing",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "the initial position is occurrence 1",
+      "fens": [],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-in-check",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K1R3 b - - 7 12",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "in check with legal moves is ongoing",
+      "fens": [],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": true,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-checkmate",
+      "initial_fen": "1R2k4/R8/9/9/9/9/9/9/9/3K5 b - - 3 40",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "the side to move is mated",
+      "fens": [],
+      "result": "red_win",
+      "reason": "checkmate",
+      "in_check": true,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-stalemate",
+      "initial_fen": "3k5/8R/9/9/9/9/9/9/9/4K4 b - - 3 40",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "the side to move has no legal move and is not in check",
+      "fens": [],
+      "result": "red_win",
+      "reason": "stalemate",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-stalemate-of-red",
+      "initial_fen": "4k4/9/9/9/9/9/9/9/8r/3K5 w - - 3 40",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "Red to move has no legal move",
+      "fens": [],
+      "result": "black_win",
+      "reason": "stalemate",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-halfmove-119",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 119 90",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "119 is not yet a draw",
+      "fens": [],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-halfmove-120",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 120 90",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "a FEN with counter 120 is a finished game",
+      "fens": [],
+      "result": "draw",
+      "reason": "no_capture",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-halfmove-120-in-check",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K1R3 b - - 120 90",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "in check but not mated: still a draw",
+      "fens": [],
+      "result": "draw",
+      "reason": "no_capture",
+      "in_check": true,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-checkmate-at-120",
+      "initial_fen": "1R2k4/R8/9/9/9/9/9/9/9/3K5 b - - 120 90",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "checkmate outranks the no-capture draw on load",
+      "fens": [],
+      "result": "red_win",
+      "reason": "checkmate",
+      "in_check": true,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-stalemate-at-120",
+      "initial_fen": "3k5/8R/9/9/9/9/9/9/9/4K4 b - - 120 90",
+      "ply_cap": null,
+      "moves_iccs": [],
+      "note": "stalemate outranks the no-capture draw on load",
+      "fens": [],
+      "result": "red_win",
+      "reason": "stalemate",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "load-permissive-position",
+      "initial_fen": "5k3/9/9/9/9/9/9/P8/9/3K1RRR1 b - - 0 1",
+      "fen_mode": "permissive",
+      "ply_cap": null,
+      "moves_iccs": [
+        "f9e9"
+      ],
+      "note": "three chariots and a soldier on a2: only permissive parsing accepts it, and it plays normally",
+      "fens": [
+        "4k4/9/9/9/9/9/9/P8/9/3K1RRR1 w - - 1 2"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-not-reached",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": 2,
+      "moves_iccs": [
+        "h2e2"
+      ],
+      "note": "one ply short of the cap",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b - - 1 1"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-reached",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": 2,
+      "moves_iccs": [
+        "h2e2",
+        "h9g7"
+      ],
+      "note": "the cap counts plies played",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b - - 1 1",
+        "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2"
+      ],
+      "result": "draw",
+      "reason": "ply_cap",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-of-one",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": 1,
+      "moves_iccs": [
+        "h2e2"
+      ],
+      "note": "the smallest cap",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b - - 1 1"
+      ],
+      "result": "draw",
+      "reason": "ply_cap",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-never-on-load",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": 1,
+      "moves_iccs": [],
+      "note": "0 plies played is below any cap",
+      "fens": [],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-ignores-fullmove-number",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 20 400",
+      "ply_cap": 2,
+      "moves_iccs": [
+        "i0i1"
+      ],
+      "note": "fullmove 400 does not count towards the cap",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/8R/3K5 b - - 21 400"
+      ],
+      "result": "ongoing",
+      "reason": null,
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-checkmate-wins",
+      "initial_fen": "4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90",
+      "ply_cap": 1,
+      "moves_iccs": [
+        "b7b9"
+      ],
+      "note": "mate on the capped ply stands",
+      "fens": [
+        "1R2k4/R8/9/9/9/9/9/9/9/3K5 b - - 1 90"
+      ],
+      "result": "red_win",
+      "reason": "checkmate",
+      "in_check": true,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-stalemate-wins",
+      "initial_fen": "3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90",
+      "ply_cap": 1,
+      "moves_iccs": [
+        "i7i8"
+      ],
+      "note": "stalemate on the capped ply stands",
+      "fens": [
+        "3k5/8R/9/9/9/9/9/9/9/4K4 b - - 1 90"
+      ],
+      "result": "red_win",
+      "reason": "stalemate",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-repetition-first",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "ply_cap": 8,
+      "moves_iccs": [
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9",
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9"
+      ],
+      "note": "repetition outranks the cap",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 1 1",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 2 2",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 3 2",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 4 3",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 5 3",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 6 4",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 7 4",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 8 5"
+      ],
+      "result": "draw",
+      "reason": "repetition",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-perpetual-check-first",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1",
+      "ply_cap": 8,
+      "moves_iccs": [
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9",
+        "e1f1",
+        "f9e9",
+        "f1e1",
+        "e9f9"
+      ],
+      "note": "perpetual check outranks the cap",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 1 1",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 2 2",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 3 2",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 4 3",
+        "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 5 3",
+        "4k4/9/9/9/9/9/9/9/5R3/3K5 w - - 6 4",
+        "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 7 4",
+        "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 8 5"
+      ],
+      "result": "black_win",
+      "reason": "perpetual_check",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "ply-cap-no-capture-first",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 119 90",
+      "ply_cap": 1,
+      "moves_iccs": [
+        "i0i1"
+      ],
+      "note": "the no-capture draw outranks the cap",
+      "fens": [
+        "5k3/9/9/9/9/9/9/9/8R/3K5 b - - 120 90"
+      ],
+      "result": "draw",
+      "reason": "no_capture",
+      "in_check": false,
+      "occurrences": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    },
+    {
+      "id": "all-draws-coincide",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 112 90",
+      "ply_cap": 8,
+      "moves_iccs": [
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9",
+        "b0c2",
+        "b9c7",
+        "c2b0",
+        "c7b9"
+      ],
+      "note": "third occurrence, 120 and the cap on one move: repetition comes first",
+      "fens": [
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 113 90",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 114 91",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 115 91",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 116 92",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR b - - 117 92",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN4C1/9/R1BAKABNR w - - 118 93",
+        "r1bakabnr/9/1cn4c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 119 93",
+        "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 120 94"
+      ],
+      "result": "draw",
+      "reason": "repetition",
+      "in_check": false,
+      "occurrences": 3,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "composed by hand from contract v0 §4–§5; FENs after each ply filled in by a script that only moves pieces"
+      }
+    }
+  ]
+}

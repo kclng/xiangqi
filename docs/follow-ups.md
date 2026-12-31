@@ -4,34 +4,17 @@ Review notes and deferred items, by the PR or milestone that should pick them
 up. Each is either folded into that PR or deferred again there, with the
 reason. Remove an item once it is done.
 
-## Milestone 1, PR 2b (game state and adjudication)
-
-From Muse's follow-up review of PR 2a (#2, at `9cec13a`). None block anything.
-
-1. **`sortMoves` no longer validates its input.** Since it switched to a
-   numeric sort key, invalid or identical squares sort silently instead of
-   throwing `RangeError`. Restore the validation or document that it takes
-   moves as given (its in-place sort is already documented).
-2. **Unknown colors become Black** in `isInCheck(color)`,
-   `isSquareAttacked(by)` and `generalSquare(color)`, through `sideFromColor`.
-   This only happens from plain JavaScript, but is inconsistent with the
-   stricter `Position.fromPieces`. One guard in `sideFromColor` covers all
-   three.
-3. **ESLint gaps.** `no-restricted-imports` does not catch dynamic `import()`
-   or `require`; the bare built-in list omits `buffer`, `stream`, `util`,
-   `assert`, `events`, `http` and others; and the `process` and `Buffer`
-   globals in `engine/src` are not caught. The build config's `types: []` is
-   the backstop today. Cheap hardening.
-4. **Fixture loader edges.** An empty `provenance.source` passes (only its type
-   is checked), and a fixture file with no `cases` list passes the loader and
-   fails later in the tests.
-5. **Search-facing API.** Decide what the Milestone 2 bot worker calls per
-   search node before it is built on `legalMoves`/`playMove`: the game state
-   sits on the internal packed make/unmake.
-6. **Repetition identity.** Add an identity/hash API (Zobrist) for repetition,
-   so nobody repurposes `Position.equals`, which includes the counters.
-
 ## Milestone 2 (web app)
+
+From PR 2b:
+
+- **Search API for the bot worker.** Decided in PR 2b: search drives one mutable
+  `Track` (`engine/src/internal/track.ts`, make/unmake with full adjudication),
+  not `GameState` or `legalMoves`/`playMove`. `Track` is internal for now. Export
+  a thin wrapper together with the alpha-beta bot that uses it, so its shape
+  (move ordering, when to skip the mate test at leaves) comes from a real caller.
+- **Zobrist hash**, only if alpha-beta gets a transposition table. Repetition does
+  not need one: it uses the exact `positionKey`.
 
 From the PR 1 review, deferred at the time:
 
