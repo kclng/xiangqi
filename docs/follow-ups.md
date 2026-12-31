@@ -59,6 +59,23 @@ From Milestone 2, PR 1:
   the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
+## Ideas, not scheduled
+
+- **Analyze a finished game in the app** (Kevin, 2026-12-31). Step through the moves of a
+  played game and see what the computer thinks the score was after each one. Notes for
+  whoever picks it up:
+  - Most of it exists: the saved game holds every move, and `search` returns a score and
+    the line it expects. It would run in the worker, one position after another.
+  - Only once the game is over. During a game it would be a hint (decision 5 of Milestone 2,
+    PR 4).
+  - Scores are for the side to move, so turn them all to one side, and show forced wins
+    (`isForced`) as such rather than as a number.
+  - To decide: how deep to search, since a long game has over a hundred positions; whether
+    to draw a graph, point out the biggest mistakes, or show the better move; and whether
+    it works for games between two people as well.
+  - Later the network could give a chance of winning, which says more than hundredths of a
+    soldier.
+
 ## Milestone 3 and later (training)
 
 - **No learned resignation** (Kevin, `docs/decisions.md`, PR 2b decision 3). Keep

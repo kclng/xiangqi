@@ -161,7 +161,7 @@ Added at Kevin's request:
 
 ## Milestone 2, PR 4
 
-Proposed, not yet ratified:
+Soft-ratified by Kevin.
 
 1. **Five bots:** Random, Greedy, and the search at depth 2 (Easy), 3 (Medium) and 5
    (Hard), with temperature 25 at Easy and 5 at the others. Hard's depth waits for
