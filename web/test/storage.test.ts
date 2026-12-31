@@ -1,43 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { GameState, formatFen, parseFen, parseSquare } from '@xiangqi/engine';
 import { type Session, currentGame, newSession, reduce } from '../src/session.js';
-import { type Store, loadChange, loadSession, saveSession } from '../src/storage.js';
-
-const KEY = 'xiangqi.game';
-const UNREADABLE_KEY = 'xiangqi.game.unreadable';
-
-class FakeStore implements Store {
-  readonly items = new Map<string, string>();
-  getItem(key: string): string | null {
-    return this.items.get(key) ?? null;
-  }
-  setItem(key: string, value: string): void {
-    this.items.set(key, value);
-  }
-}
+import { formatSession, parseSession, sameGame } from '../src/storage.js';
 
 const tap = (session: Session, ...squares: string[]): Session =>
   squares.reduce((s, name) => reduce(s, { type: 'tap', square: parseSquare(name) }), session);
 const undo = (session: Session): Session => reduce(session, { type: 'undo' });
+const reload = (session: Session): Session => parseSession(formatSession(session));
 
 /** Every state's position and status: what undo and the rules depend on. */
 const history = (session: Session): string[] =>
   session.states.map((game) => `${formatFen(game.position)} ${game.result} ${game.reason}`);
 
-const reload = (session: Session): Session => {
-  const store = new FakeStore();
-  saveSession(store, session);
-  const loaded = loadSession(store);
-  expect(loaded.unreadable).toBe(false);
-  return loaded.session!;
-};
-
 const SHUFFLE = ['b0', 'c2', 'b9', 'c7', 'c2', 'b0', 'c7', 'b9'];
+const played = tap(newSession(), 'h2', 'e2', 'h9', 'g7');
 
-describe('saving and loading', () => {
+describe('the saved form of a session', () => {
   const black = parseFen('5k3/9/9/9/9/9/9/9/9/3K4R b - - 7 31').position;
   const mate = parseFen('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90').position;
-  const played = tap(newSession(), 'h2', 'e2', 'h9', 'g7');
   it.each<[string, Session]>([
     ['a new game', newSession()],
     ['a game in progress', played],
@@ -63,70 +43,19 @@ describe('saving and loading', () => {
     expect(currentGame(back).isOver).toBe(false);
     expect(currentGame(tap(back, 'c7', 'b9')).reason).toBe('repetition');
   });
-});
 
-describe('another tab', () => {
-  const played = tap(newSession(), 'h2', 'e2');
-  const further = tap(played, 'h9', 'g7');
-
-  it('is noticed when it changed the game, and only then', () => {
-    const store = new FakeStore();
-    const mine = saveSession(store, played);
-    expect(loadChange(store, mine)).toBe(null);
-    saveSession(store, further);
-    expect(history(loadChange(store, mine)!)).toEqual(history(further));
-  });
-
-  it('does not replace a game that could not be saved here, nor with something unreadable', () => {
-    const store = new FakeStore();
-    const mine = saveSession(store, played);
-    saveSession(store, further);
-    expect(loadChange(store, null)).toBe(null);
-    store.setItem(KEY, '{oops');
-    expect(loadChange(store, mine)).toBe(null);
+  it('keeps the provenance through moves and undo, but not into a new game', () => {
+    const provenance = { black: 'bot-1' };
+    const back = reload(undo(tap(reload({ ...played, provenance }), 'h0', 'g2')));
+    expect(back.provenance).toEqual(provenance);
+    expect(reduce(back, { type: 'new' }).provenance).toEqual({});
   });
 });
 
-describe('recovery', () => {
-  const good = (): Record<string, unknown> => {
-    const store = new FakeStore();
-    saveSession(store, tap(newSession(), 'h2', 'e2'));
-    return JSON.parse(store.getItem(KEY)!) as Record<string, unknown>;
-  };
-
-  it('finds nothing in an empty store', () => {
-    expect(loadSession(new FakeStore())).toEqual({ session: null, unreadable: false });
-  });
-
-  it.each([
-    ['text that is not JSON', '{"version":1,'],
-    ['an empty string', ''],
-    ['null', 'null'],
-    ['a newer version', JSON.stringify({ ...good(), version: 2 })],
-    ['no record', JSON.stringify({ version: 1, flipped: false })],
-    [
-      'an illegal move',
-      JSON.stringify({ ...good(), record: { ...(good().record as object), moves_iccs: ['a0a9'] } }),
-    ],
-  ])('starts without the saved game, and keeps a copy, given %s', (_, text) => {
-    const store = new FakeStore();
-    store.setItem(KEY, text);
-    expect(loadSession(store)).toEqual({ session: null, unreadable: true });
-    expect(store.getItem(UNREADABLE_KEY)).toBe(text);
-  });
-
-  it('works without storage, and when storage throws', () => {
-    const broken: Store = {
-      getItem: () => {
-        throw new Error('blocked');
-      },
-      setItem: () => {
-        throw new Error('full');
-      },
-    };
-    for (const store of [null, broken]) {
-      expect(loadSession(store)).toEqual({ session: null, unreadable: false });
-      expect(saveSession(store, newSession())).toBe(null);
-    }
+describe('sameGame', () => {
+  it('compares the moves and the result, not the way the board is turned', () => {
+    expect(sameGame(played, reduce(played, { type: 'flip' }))).toBe(true);
+    expect(sameGame(played, undo(played))).toBe(false);
+    expect(sameGame(played, reduce(played, { type: 'resign', color: 'red' }))).toBe(false);
   });
 });

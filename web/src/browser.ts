@@ -1,9 +1,16 @@
 /** Small helpers around browser APIs. */
 
-/** Drop a position link from the address bar, so reloading does not open it again. */
-export function clearHash(): void {
+import type { Controller } from './controller.js';
+
+/**
+ * Open the position link in the address bar, if there is one. Then drop it from
+ * there, so that reloading does not open it again.
+ */
+export function openAddress(controller: Controller): void {
   const { pathname, search, hash } = window.location;
-  if (hash) window.history.replaceState(null, '', pathname + search);
+  if (controller.openLink(hash, (question) => window.confirm(question))) {
+    window.history.replaceState(null, '', pathname + search);
+  }
 }
 
 /** Offer a link through the share sheet, or copy it. Returns a message to show, or null. */

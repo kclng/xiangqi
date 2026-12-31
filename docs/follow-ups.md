@@ -30,7 +30,8 @@ From Milestone 2, PR 1:
   Decide with the bots, whose cancellation and worker behavior unit tests cannot
   cover, whether a committed browser test is worth the dependency and CI time.
   Gaps today: cancelling the confirm dialogs, moving around the board by keyboard,
-  sharing, opening a link while the app is running, and keeping two tabs in step.
+  and the browser events that open links and keep tabs in step (what they call is
+  tested).
 - **To check in Safari on the iPhone,** once PR 2 is deployed. So far only Chromium
   was tested.
   - Pinch and double-tap on the board, the status line and a long move list. Then
@@ -47,6 +48,8 @@ From Milestone 2, PR 1:
   every own piece would mislead for blocked ones.
 - **Bots PR:** consider drag to move and stronger tap feedback. Selection is the only
   confirmation of a tap today.
+- **Android home screen:** no `maskable` icon, so the launcher may trim the disc's rim, and
+  the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
 ## Milestone 3 and later (training)

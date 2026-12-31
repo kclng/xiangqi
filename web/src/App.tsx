@@ -1,64 +1,40 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { type GameState, formatIccsMove } from '@xiangqi/engine';
 import { Board } from './Board.js';
-import { clearHash, shareLink } from './browser.js';
-import { openLink, positionLink } from './link.js';
-import { type Action, type Session, currentGame, reduce, targets } from './session.js';
-import { type Store, loadChange, saveSession } from './storage.js';
+import { openAddress, shareLink } from './browser.js';
+import type { Controller } from './controller.js';
+import { positionLink } from './link.js';
+import { type Action, currentGame, targets } from './session.js';
 import { colorName, moveRows, selectionText, statusText } from './text.js';
 
-export interface AppProps {
-  readonly initial: Session;
-  readonly initialNotice?: string | null;
-  /** Where to save the game after every change; null when the browser has no storage. */
-  readonly store?: Store | null;
-}
+export function App({ controller }: { controller: Controller }) {
+  const { session, notice } = useSyncExternalStore(
+    controller.subscribe,
+    controller.view,
+    controller.view,
+  );
+  const dispatch = (action: Action): void => controller.dispatch(action);
 
-export function App({ initial, initialNotice = null, store = null }: AppProps) {
-  const [session, update] = useReducer(reduce, initial);
-  const [notice, setNotice] = useState<string | null>(null);
-  // After the first render, because screen readers announce changes only.
-  useEffect(() => setNotice(initialNotice), [initialNotice]);
-  const dispatch = (action: Action): void => {
-    setNotice(null);
-    update(action);
-  };
+  // Show notices only after the first render: screen readers announce changes only.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  // Save after every change to the game, but not after selecting a piece.
-  const { states, flipped } = session;
-  const lastSaved = useRef<string | null>(null);
   useEffect(() => {
-    lastSaved.current = saveSession(store, { states, flipped, selected: null });
-  }, [store, states, flipped]);
-
-  // All tabs share one saved game. Pick up another tab's moves, or this tab would
-  // overwrite them. A phone freezes background tabs, so look again on coming back.
-  useEffect(() => {
-    const sync = (): void => {
-      const changed = loadChange(store, lastSaved.current);
-      if (changed) update({ type: 'load', session: changed });
-    };
+    // Another tab saved. A phone freezes background tabs, so look again on coming back.
+    const sync = (): void => void controller.sync();
+    // A position link opened while the app is already showing.
+    const open = (): void => openAddress(controller);
     window.addEventListener('storage', sync);
     window.addEventListener('pageshow', sync);
     document.addEventListener('visibilitychange', sync);
+    window.addEventListener('hashchange', open);
     return () => {
       window.removeEventListener('storage', sync);
       window.removeEventListener('pageshow', sync);
       document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('hashchange', open);
     };
-  }, [store]);
-
-  // A position link opened while the app is already showing.
-  useEffect(() => {
-    const open = (): void => {
-      const opened = openLink(window.location.hash, session, (text) => window.confirm(text));
-      clearHash();
-      if (opened.session !== session) update({ type: 'load', session: opened.session });
-      setNotice(opened.notice);
-    };
-    window.addEventListener('hashchange', open);
-    return () => window.removeEventListener('hashchange', open);
-  }, [session]);
+  }, [controller]);
 
   const game = currentGame(session);
   const toMove = game.position.sideToMove;
@@ -76,6 +52,12 @@ export function App({ initial, initialNotice = null, store = null }: AppProps) {
     if (!losesGame || window.confirm('Leave this game and start a new one?')) {
       dispatch({ type: 'new' });
     }
+  };
+
+  const share = async (): Promise<void> => {
+    const message = await shareLink(positionLink(game.position, window.location.href));
+    // Too late to mention if play has gone on in the meantime.
+    if (message && controller.view().session === session) controller.notify(message);
   };
 
   return (
@@ -113,25 +95,29 @@ export function App({ initial, initialNotice = null, store = null }: AppProps) {
           <button type="button" onClick={startOver}>
             New game
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              void shareLink(positionLink(game.position, window.location.href)).then(setNotice);
-            }}
-          >
+          <button type="button" onClick={() => void share()}>
             Share
           </button>
         </div>
         <MoveList game={game} />
+        {/* A new tab: the home-screen app has no back button. */}
+        <a
+          className={game.moves.length > 0 ? 'licenses playing' : 'licenses'}
+          href="./licenses.txt"
+          target="_blank"
+          rel="noopener"
+        >
+          Licenses
+        </a>
       </div>
       <div className="notices" role="status">
-        {notice && (
+        {mounted && notice && (
           <p className="notice">
             {notice}
             <button
               type="button"
               onClick={() => {
-                setNotice(null);
+                controller.notify(null);
                 // This button goes away, so give keyboard focus back to the board.
                 document.querySelector<HTMLElement>('.hits [tabindex="0"]')?.focus();
               }}
@@ -156,17 +142,9 @@ function MoveList({ game }: { game: GameState }) {
   }, [count]);
 
   if (count === 0) {
-    return (
-      <div className="hint">
-        {!game.isOver && (
-          <p>{colorName(game.position.sideToMove)} moves first. Tap a piece to start.</p>
-        )}
-        {/* A new tab: the home-screen app has no back button. */}
-        <a href="./licenses.txt" target="_blank">
-          Licenses
-        </a>
-      </div>
-    );
+    if (game.isOver) return null;
+    const side = colorName(game.position.sideToMove);
+    return <p className="hint">{side} moves first. Tap a piece to start.</p>;
   }
   return (
     <ol className="moves" ref={list} start={first} aria-label="Moves" tabIndex={0}>

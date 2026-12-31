@@ -19,6 +19,9 @@ jobs:
     timeout-minutes: 15
     outputs:
       page-hash: ${{ steps.page.outputs.hash }}
+      # One name per attempt, or "Re-run all jobs" would leave two and fail to deploy.
+      # Passed on, because re-running only `deploy` uses an earlier attempt's artifact.
+      artifact: ${{ steps.page.outputs.artifact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,11 +33,14 @@ jobs:
       - run: npm ci
       - run: npm run check
       - id: page
-        run: echo "hash=$(sha256sum < web/dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "hash=$(sha256sum < web/dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "artifact=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       # Deploy exactly the build that was just checked.
       - if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          name: ${{ steps.page.outputs.artifact }}
           path: web/dist
 
   deploy:
@@ -51,6 +57,8 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.check.outputs.artifact }}
       - name: Check that the new page is live, with all its files
         env:
           PAGE: ${{ steps.deployment.outputs.page_url }}
@@ -58,13 +66,13 @@ jobs:
         run: |
           # The old page can stay cached for a while. A new query string avoids that.
           for try in 1 2 3 4 5 6 7 8 9 10; do
-            curl -fsS "$PAGE?$GITHUB_SHA-$try" -o index.html || true
+            curl -fsS --max-time 20 "$PAGE?$GITHUB_SHA-$try" -o index.html || true
             if echo "$HASH  index.html" | sha256sum --check --status; then break; fi
-            if [ "$try" = 10 ]; then echo 'the new page is not live'; exit 1; fi
+            if [ "$try" = 10 ]; then echo 'Deployed, but the new page did not show up in time. Look at it before re-running.'; exit 1; fi
             sleep 10
           done
           files=$(grep -oE '(src|href)="\./[^"]+"' index.html | cut -d'"' -f2)
           for file in $files icon-512.png licenses.txt; do
-            curl -fsS --retry 5 --retry-all-errors "$PAGE$file" -o /dev/null
+            curl -fsS --max-time 20 --retry 5 --retry-all-errors "$PAGE$file" -o /dev/null
             echo "ok $file"
           done

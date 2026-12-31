@@ -21,12 +21,13 @@ npm run build -w @xiangqi/web && npm run preview -w @xiangqi/web
 - `src/Board.tsx`: one SVG drawing (hidden from screen readers) under a grid of 90
   invisible buttons, one full cell each, which take every tap and key. Flipping
   changes only where squares are drawn, never their coordinates.
-- `src/storage.ts`: saves the game to `localStorage` after every change, as an engine
-  game record in a versioned wrapper. A saved game that cannot be read is moved to
-  another key, and the app starts a new one. Open tabs pick up each other's moves.
-  Safari deletes a site's storage after
-  seven days of use without a visit, except for apps on the home screen, which keep
-  their own separate storage.
+- `src/controller.ts`: owns what is on screen and keeps it in step with the saved game,
+  which all tabs share. It checks storage right before every change, so that an old tab
+  cannot overwrite a newer game, and saves at once. No React or DOM, so two tabs are
+  two controllers in a test. The check and the write are not one atomic step; that
+  would only matter for moves made in two tabs within the same few milliseconds.
+- `src/storage.ts`: the saved form of a game, an engine game record in a versioned
+  wrapper.
 - `src/link.ts`: links to a position, `#fen=` and the FEN with `_` for spaces.
   `src/browser.ts`: the share sheet and the address bar.
 - `src/App.tsx`: status line, controls and move list. `src/text.ts`: all wording.
@@ -38,6 +39,12 @@ npm run build -w @xiangqi/web && npm run preview -w @xiangqi/web
 The app imports the engine's TypeScript source through an alias (in
 `vite.config.ts` and `tsconfig.json`), so it can never run against a stale build.
 `npm run smoke` covers the built engine package.
+
+## Saved games in Safari
+
+If you use Safari for seven days without opening the app, Safari may delete its saved
+game. An app added to the home screen is exempt, but has its own saved game, separate
+from Safari's.
 
 ## Deployment
 

@@ -10,7 +10,9 @@ import {
 } from '@xiangqi/engine';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
-import { newSession, reduce } from '../src/session.js';
+import { Controller } from '../src/controller.js';
+import { type Session, newSession, reduce } from '../src/session.js';
+import { formatSession } from '../src/storage.js';
 import { glyph, moveRows, selectionText, statusText } from '../src/text.js';
 
 const at = (fen: string, ...moves: string[]): GameState =>
@@ -76,7 +78,17 @@ describe('Coordinates', () => {
 });
 
 describe('App', () => {
-  const app = (initial = newSession()): string => renderToStaticMarkup(<App initial={initial} />);
+  /** A controller as it is after loading `session`, plus a selection if there is one. */
+  const showing = (session: Session): Controller => {
+    const controller = new Controller({
+      getItem: () => formatSession(session),
+      setItem: () => undefined,
+    });
+    if (session.selected !== null) controller.dispatch({ type: 'tap', square: session.selected });
+    return controller;
+  };
+  const app = (initial = newSession()): string =>
+    renderToStaticMarkup(<App controller={showing(initial)} />);
 
   it('renders a new game', () => {
     const html = app();
@@ -109,6 +121,7 @@ describe('App', () => {
   it('does not ask for a move when the position it starts from is already over', () => {
     const html = app(newSession(at('R3k4/1R7/9/9/9/9/9/9/9/3K5 b - - 0 1')));
     expect(html).not.toContain('moves first');
+    expect(html).toContain('Licenses');
   });
 
   it('has a live region for notices from the start', () => {

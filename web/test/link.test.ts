@@ -27,6 +27,13 @@ describe('position links', () => {
     expect(positionLink(parseFen(FEN).position, `${PAGE}?x=1#fen=old`)).toBe(PAGE + HASH);
   });
 
+  it('stop counting moves at the limit, so the app never refuses its own links', () => {
+    const at = (n: number) => parseFen(FEN.replace('31', String(n))).position;
+    for (const n of [9999, 10_000, 999_999]) {
+      expect(read(new URL(positionLink(at(n), PAGE)).hash)).toBe(FEN.replace('31', '9999'));
+    }
+  });
+
   it('read back as the same position', () => {
     for (const fen of [FEN, INITIAL_FEN]) {
       const link = positionLink(parseFen(fen).position, PAGE);
@@ -46,12 +53,19 @@ describe('position links', () => {
     expect(read('#top')).toBe(null);
   });
 
-  it.each(['#fen=', '#fen=nonsense', '#fen=%E0%A4%A', `${HASH.slice(0, -2)}10000`, UNREACHABLE])(
-    'throw when broken: %s',
-    (hash) => {
-      expect(() => readPositionLink(hash)).toThrow();
-    },
-  );
+  it.each([
+    ['nothing', '#fen='],
+    ['nonsense', '#fen=nonsense'],
+    ['a broken escape', '#fen=%E0%A4%A'],
+    ['a move number over the limit', `${HASH.slice(0, -2)}10000`],
+    ['a soldier where none can be', UNREACHABLE],
+    ['the board only, as in a link cut short', HASH.slice(0, HASH.indexOf('_'))],
+    ['no move numbers', HASH.slice(0, HASH.indexOf('_') + 2)],
+    ['another name for the side', HASH.replace('_b_', '_r_')],
+    ['doubled spaces', HASH.replace('_b_', '__b_')],
+  ])('throw when broken: %s', (_, hash) => {
+    expect(() => readPositionLink(hash)).toThrow();
+  });
 });
 
 it('a very long link is refused at once', () => {
@@ -90,6 +104,11 @@ describe('openLink', () => {
     const { session } = openLink(HASH, playing, answer(true));
     expect(formatFen(currentGame(session).position)).toBe(FEN);
     expect(asked).toHaveLength(2);
+  });
+
+  it('opens a position that is already checkmate as a finished game', () => {
+    const { session } = openLink('#fen=R3k4/1R7/9/9/9/9/9/9/9/3K5_b_-_-_0_60', playing, () => true);
+    expect(currentGame(session).status).toEqual({ result: 'red_win', reason: 'checkmate' });
   });
 
   it('does not ask when the game is over', () => {
