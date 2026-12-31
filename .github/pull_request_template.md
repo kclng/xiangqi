@@ -2,6 +2,10 @@
 
 <!-- What this PR does and which milestone / sub-part it belongs to. -->
 
+## Files changed
+
+<!-- Main files or folders touched, one line each on why. -->
+
 ## Screenshots / preview
 
 <!-- UI changes only: screenshots or a preview link. Otherwise "n/a". -->
@@ -17,6 +21,11 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+## Perft results
+
+<!-- Engine changes: depths run, counts and time, e.g. "depth 1–4: 44 / 1,920 /
+79,666 / 3,290,240 (all match)". Otherwise "n/a". -->
 
 ## Decisions needing ratification
 

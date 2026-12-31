@@ -7,3 +7,33 @@ coverage/
 __pycache__/
 *.pyc
 .venv/
+
+# Secrets: never commit (public repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.npmrc
+
+# Training outputs. Checkpoints are committed only under models/, by hand,
+# within the size caps in spec §3.4; everything else stays out of git.
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+!models/**/*.onnx
+*.npz
+*.npy
+*.parquet
+*.h5
+runs/
+wandb/
+data/
+datasets/
+replay/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/

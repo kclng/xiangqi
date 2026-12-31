@@ -25,8 +25,9 @@ The rules contract shared by all implementations is
 
 ## Development
 
-Requires Node.js 26 (the version in [`.nvmrc`](.nvmrc); `nvm use` picks it
-up).
+Requires Node.js 26.x, the current Active LTS (see [`.nvmrc`](.nvmrc); `nvm use`
+picks it up). CI uses the latest 26.x release, so security patches arrive
+without a commit; moving to a new major is a deliberate PR.
 
 ```sh
 npm ci                # install dependencies

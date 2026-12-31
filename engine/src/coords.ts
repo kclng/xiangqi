@@ -1,6 +1,10 @@
 /**
  * Board coordinates, per docs/contract.md §2 (contract v0).
  *
+ * Errors: invalid input throws a built-in error. Malformed text, including an
+ * ICCS move whose from and to are the same, throws SyntaxError; a numeric
+ * argument out of range throws RangeError. See engine/README.md.
+ *
  * Files a–i = 0..8 from Red's left to right (Red at the bottom).
  * Ranks 0..9 from Red's back rank to Black's back rank.
  * Square index sq = rank * 9 + file, so a0 = 0, i0 = 8, a9 = 81, i9 = 89.
@@ -84,7 +88,11 @@ export function parseIccsMove(text: string): Move {
   return { from, to };
 }
 
+/** Format a move as ICCS. Throws if from === to or either square is invalid. */
 export function formatIccsMove(move: Move): string {
+  if (move.from === move.to) {
+    throw new RangeError(`move has identical from/to: ${move.from}`);
+  }
   return squareName(move.from) + squareName(move.to);
 }
 

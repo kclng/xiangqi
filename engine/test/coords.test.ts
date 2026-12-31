@@ -69,6 +69,21 @@ describe('ICCS moves (contract §2.2)', () => {
     expect(formatIccsMove(move)).toBe('h2e2');
   });
 
+  it('refuses to format a move that could not be parsed back', () => {
+    expect(() => formatIccsMove({ from: 4, to: 4 })).toThrow(RangeError);
+    expect(() => formatIccsMove({ from: 4, to: 90 })).toThrow(RangeError);
+    expect(() => formatIccsMove({ from: -1, to: 4 })).toThrow(RangeError);
+  });
+
+  it('round-trips every from/to pair through ICCS', () => {
+    for (let from = 0; from < SQUARES; from++) {
+      for (let to = 0; to < SQUARES; to++) {
+        if (from === to) continue;
+        expect(parseIccsMove(formatIccsMove({ from, to }))).toEqual({ from, to });
+      }
+    }
+  });
+
   it('rejects malformed moves', () => {
     for (const bad of ['', 'h2e', 'h2e2 ', 'H2E2', 'h2-e2', 'e2e2', 'j2e2']) {
       expect(() => parseIccsMove(bad)).toThrow(SyntaxError);
