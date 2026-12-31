@@ -51,6 +51,7 @@ To undo a move, keep the earlier `GameState`, or replay fewer moves.
 ```ts
 const { move, score, line } = search(game, { depth: 4 });
 search(game, { depth: 6, shouldStop: () => performance.now() > deadline });
+search(game, { depth: 4, temperature: 5, random: randomFor(game, seed) });
 ```
 
 | Function                               | What it does                                                       |
@@ -61,8 +62,15 @@ search(game, { depth: 6, shouldStop: () => performance.now() > deadline });
 
 - **Scores** are for the side to move, in hundredths of a soldier. A forced win in n
   plies is `WIN_SCORE - n`, a forced loss `n - WIN_SCORE`, a draw 0.
-- **Deterministic.** Without a stop, the same game and depth give the same result on any
-  device. `greedyMove` and `randomMove` take their random numbers from the caller.
+- **Repeatable.** Without a stop, the same game and depth give the same result on any
+  device. All randomness comes from the caller. `randomFor(game, seed)` gives numbers that
+  depend only on the seed and the ply, so a game can be replayed, or resumed after a
+  reload or an undo, with the same choices.
+- **Temperature** makes the search vary its moves. At the default 0 it plays the best move.
+  Above that, a move is chosen with a probability proportional to
+  `exp(score / temperature)`: at 5, a move that is 5 hundredths of a soldier worse is
+  chosen about a third as often. A forced win is never passed up, and a forced loss is
+  chosen only when nothing else is left. `score` is always the chosen move's real score.
 - **The game so far counts.** A search from a `GameState` sees repetition, perpetual check
   and the no-capture draw coming, with the same code that decides real games.
 - **Stopping.** `search` blocks until it is done, so the web app runs it in a worker.
@@ -80,6 +88,20 @@ only captures are followed.
 There is no transposition table, so no Zobrist hash either. On the development server,
 with several searches running, depth 5 took 0.1 to 0.3 s for a median move (1.6 s at most), and
 depth 6 took 2 s (13 s at most) over 35 positions from games.
+
+A temperature costs no extra time: every first move gets a random bonus from the Gumbel
+distribution, scaled by the temperature, and one search finds the highest sum. That chooses
+exactly as described above. What it costs in strength, at depth 3 against the same bot at
+temperature 0, over about 60 games each (so give or take 6 points):
+
+| Temperature | Points won | Different first 6 plies, from 40 seeds |
+| ----------- | ---------- | -------------------------------------- |
+| 0           | 50%        | 1                                      |
+| 3           | 53%        | 24                                     |
+| 5           | 55%        | 29                                     |
+| 10          | 35%        | 39                                     |
+| 25          | 13%        | 40                                     |
+| 60          | 3%         | 40                                     |
 
 ## Positions
 

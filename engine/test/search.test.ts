@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GameState,
   INITIAL_FEN,
+  MAX_TEMPERATURE,
   type Move,
   WIN_SCORE,
   colorSwapPosition,
@@ -10,6 +11,7 @@ import {
   mirrorPosition,
   parseFen,
   parseIccsMove,
+  randomFor,
   randomMove,
   search,
 } from '../src/index.js';
@@ -201,6 +203,96 @@ describe('search', () => {
     for (const depth of [0, -1, 1.5, 65, NaN]) {
       expect(() => search(GameState.start(), { depth })).toThrow(RangeError);
     }
+  });
+});
+
+describe('temperature', () => {
+  const choose = (game: GameState, depth: number, temperature: number, seed: number) =>
+    search(game, { depth, temperature, random: randomFor(game, seed) });
+
+  it('chooses each move as often as exp(score / temperature) says', () => {
+    const game = start('3k5/9/9/9/9/9/9/9/2p6/R4K3 w - - 0 1');
+    const temperature = 60;
+    const scores = new Map(
+      game
+        .legalMoves()
+        .map((move) => [formatIccsMove(move), 0 - minimax(game.applyMove(move), 1, 1)] as const),
+    );
+    const weight = (score: number): number => Math.exp(score / temperature);
+    const total = [...scores.values()].reduce((sum, score) => sum + weight(score), 0);
+    const samples = 4000;
+    const counts = new Map<string, number>();
+    for (let seed = 0; seed < samples; seed++) {
+      const { move, score } = choose(game, 2, temperature, seed);
+      const name = formatIccsMove(move);
+      expect(score).toBe(scores.get(name)); // the real score, without the random part
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    expect(counts.size).toBeGreaterThan(5);
+    for (const [name, score] of scores) {
+      const expected = weight(score) / total;
+      const slack = 4 * Math.sqrt((expected * (1 - expected)) / samples) + 0.005;
+      expect(Math.abs((counts.get(name) ?? 0) / samples - expected)).toBeLessThan(slack);
+    }
+  });
+
+  it('repeats itself for the same seed, and varies between seeds', () => {
+    const game = GameState.start();
+    const moves = [];
+    for (let seed = 0; seed < 20; seed++) {
+      const result = choose(game, 3, 20, seed);
+      expect(choose(game, 3, 20, seed)).toEqual(result);
+      moves.push(iccs([result.move]));
+    }
+    expect(new Set(moves).size).toBeGreaterThan(3);
+  });
+
+  it('never passes up a forced win or walks into a forced loss, however high', () => {
+    const win = start('4k4/9/R8/1R7/9/9/9/9/9/3K5 w - - 0 90');
+    const danger = start('4k4/9/R8/1R7/9/9/r8/9/4A4/3K5 b - - 0 90'); // a7a8 is threatened
+    const safe = danger
+      .legalMoves()
+      .filter((move) => search(danger.applyMove(move), { depth: 3 }).score < 90_000)
+      .map(formatIccsMove);
+    // Every move loses here, and only e9f9 holds out for more than one move.
+    const lost = start('4k4/R8/1R7/4c4/9/9/9/9/9/3AKA3 b - - 0 90');
+    expect(safe.length).toBeGreaterThan(0);
+    expect(safe.length).toBeLessThan(danger.legalMoves().length / 2);
+    for (let seed = 0; seed < 50; seed++) {
+      expect(choose(win, 3, MAX_TEMPERATURE, seed).score).toBe(WIN_SCORE - 3);
+      expect(iccs([choose(lost, 4, MAX_TEMPERATURE, seed).move])).toBe('e9f9');
+      expect(safe).toContain(iccs([choose(danger, 4, MAX_TEMPERATURE, seed).move]));
+    }
+  });
+
+  it('at 0 changes nothing, and needs no random numbers', () => {
+    const game = start(INITIAL_FEN, 'h2e2');
+    expect(choose(game, 3, 0, 1)).toEqual(search(game, { depth: 3 }));
+  });
+
+  it('refuses bad temperatures, seeds and missing random numbers', () => {
+    const game = GameState.start();
+    for (const temperature of [-1, NaN, Infinity, MAX_TEMPERATURE + 1]) {
+      expect(() => choose(game, 1, temperature, 1)).toThrow(RangeError);
+    }
+    for (const seed of [-1, 0.5, NaN, 2 ** 32]) {
+      expect(() => randomFor(game, seed)).toThrow(RangeError);
+    }
+    expect(() => search(game, { depth: 1, temperature: 10 })).toThrow(RangeError);
+  });
+});
+
+describe('randomFor', () => {
+  it('depends on the seed and the ply, and is spread evenly', () => {
+    const game = GameState.start();
+    const later = game.applyMove(parseIccsMove('h2e2'));
+    const first = (g: GameState, seed: number): number => randomFor(g, seed)();
+    expect(first(game, 1)).toBe(first(game, 1));
+    expect(first(game, 1)).not.toBe(first(game, 2));
+    expect(first(game, 1)).not.toBe(first(later, 1));
+    const buckets = new Array<number>(10).fill(0);
+    for (let seed = 0; seed < 10_000; seed++) buckets[Math.floor(first(game, seed) * 10)]!++;
+    for (const count of buckets) expect(Math.abs(count - 1000)).toBeLessThan(150);
   });
 });
 

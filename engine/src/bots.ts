@@ -7,9 +7,7 @@ import type { Move } from './coords.js';
 import type { GameState } from './game.js';
 import { MATERIAL } from './internal/evaluate.js';
 import { codeFromPiece } from './internal/codes.js';
-
-/** Numbers from 0 (included) to 1 (excluded), like `Math.random`. */
-export type Random = () => number;
+import type { Random } from './random.js';
 
 /** Any legal move, all equally likely. Throws RangeError if the game is over. */
 export function randomMove(game: GameState, random: Random): Move {

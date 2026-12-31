@@ -2,7 +2,7 @@
  * Alpha-beta search on a Track, with iterative deepening. Internal: `search.ts`
  * is the public side.
  *
- * Deterministic: the same game and depth always give the same move and score.
+ * Deterministic: the same game, depth and bonuses always give the same move and score.
  */
 
 import { moveFrom, moveTo } from './board.js';
@@ -30,6 +30,7 @@ export class AlphaBeta {
   nodes = 0;
   readonly #track: Track;
   readonly #shouldStop: () => boolean;
+  readonly #bonus: ReadonlyMap<number, number>;
   /** Per ply from the root: two quiet moves that recently refuted a sibling position. */
   readonly #killers: [number, number][] = [];
   /** By packed move: how often a quiet move cut the search short, weighted by depth. */
@@ -38,10 +39,19 @@ export class AlphaBeta {
   #previous: readonly number[] = [];
   #polling = false;
 
-  /** `track` is played on and restored, except after a stop: then throw it away. */
-  constructor(track: Track, shouldStop: () => boolean) {
+  /**
+   * `track` is played on and restored, except after a stop: then throw it away.
+   * `bonus` is added to the scores of the first moves when choosing between them, by
+   * packed move. It does not affect forced wins and losses, or the score returned.
+   */
+  constructor(
+    track: Track,
+    shouldStop: () => boolean,
+    bonus: ReadonlyMap<number, number> = new Map(),
+  ) {
     this.#track = track;
     this.#shouldStop = shouldStop;
+    this.#bonus = bonus;
   }
 
   /** Search `depth` plies. Null if stopped, which cannot happen at depth 1. */
@@ -49,13 +59,45 @@ export class AlphaBeta {
     this.#polling = depth > 1;
     const moves: number[] = [];
     try {
-      const score = this.#visit(depth, 0, -WIN, WIN, evaluate(this.#track.board), moves, true);
+      const score = this.#root(depth, moves);
       this.#previous = moves;
       return { score, moves };
     } catch (error) {
       if (error === STOPPED) return null;
       throw error;
     }
+  }
+
+  /** The score of the best first move, bonus included in the choice but not in the score. */
+  #root(depth: number, line: number[]): number {
+    this.nodes++;
+    const { board } = this.#track;
+    const { side } = board;
+    const standing = evaluate(board);
+    const first = this.#previous[0] ?? 0;
+    const moves: number[] = [];
+    board.pseudoLegal(moves);
+    const order = this.#order(moves, 0, first, false);
+    const rest: number[] = [];
+    let best = -WIN;
+    let bestWithBonus = -Infinity;
+    for (let i = 0; i < moves.length; i++) {
+      const m = pick(moves, order, i);
+      const next = standing + gain(board, side, moveFrom(m), moveTo(m));
+      if (!this.#track.tryMake(m)) continue;
+      const bonus = this.#bonus.get(m) ?? 0;
+      // Lower scores than this cannot win the choice, so they need not be exact.
+      const alpha = Math.max(-WIN, bestWithBonus - Math.max(bonus, 0));
+      const score = -this.#visit(depth - 1, 1, -WIN, -alpha, -next, rest, m === first);
+      this.#track.unmake();
+      const withBonus = Math.abs(score) >= FORCED ? score : score + bonus;
+      if (withBonus <= bestWithBonus) continue;
+      best = score;
+      bestWithBonus = withBonus;
+      line.length = 0;
+      line.push(m, ...rest);
+    }
+    return best;
   }
 
   /**
@@ -81,13 +123,11 @@ export class AlphaBeta {
     const { board, inCheck } = track;
     line.length = 0;
 
-    if (ply > 0) {
-      const { result } = track.judgeHistory();
-      if (result !== 'ongoing' && board.hasLegalMove()) {
-        if (result === 'draw') return 0;
-        const won = sideFromColor(result === 'red_win' ? 'red' : 'black') === board.side;
-        return won ? WIN - ply : ply - WIN;
-      }
+    const { result } = track.judgeHistory();
+    if (result !== 'ongoing' && board.hasLegalMove()) {
+      if (result === 'draw') return 0;
+      const won = sideFromColor(result === 'red_win' ? 'red' : 'black') === board.side;
+      return won ? WIN - ply : ply - WIN;
     }
 
     const quiescent = depth <= 0;

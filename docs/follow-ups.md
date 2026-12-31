@@ -20,9 +20,9 @@ From Milestone 2, PR 3:
 
 - **Measure the search on the iPhone** before fixing the depth of each level. Aim for a few
   seconds for a typical move at the hardest one, far below the 60 s cap.
-- **Always the same games.** `search` is deterministic, so a player who beats it once can
-  win again the same way. Decide in the bots PR whether the levels need some variety, for
-  example a random choice among nearly equal moves, and keep it off for evaluation.
+- **Choose each level's temperature**, and give every game against a bot its own seed, saved
+  with the game. About 5 varies the openings at no measurable cost in strength. Keep it at
+  0, or use fixed seeds, when measuring.
 
 From Milestone 2, PR 1:
 
