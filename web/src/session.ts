@@ -16,10 +16,20 @@ export type Action =
   | { readonly type: 'undo' }
   | { readonly type: 'resign'; readonly color: Color }
   | { readonly type: 'new' }
-  | { readonly type: 'flip' };
+  | { readonly type: 'flip' }
+  | { readonly type: 'load'; readonly session: Session };
 
-export function newSession(game: GameState = GameState.start()): Session {
-  return { states: [game], selected: null, flipped: false };
+export function newSession(game: GameState = GameState.start(), flipped = false): Session {
+  return { states: [game], selected: null, flipped };
+}
+
+/** A session at the end of `game`, with every earlier state back for undo. */
+export function sessionOf(game: GameState, flipped: boolean): Session {
+  const states = [GameState.start(game.initialPosition, { plyCap: game.plyCap })];
+  for (const move of game.moves) states.push(states.at(-1)!.applyMove(move));
+  // A resignation or an agreed draw is one more state, after the last move.
+  if (states.at(-1)!.result !== game.result) states.push(game);
+  return { states, selected: null, flipped };
 }
 
 export function currentGame(session: Session): GameState {
@@ -47,9 +57,11 @@ export function reduce(session: Session, action: Action): Session {
     case 'resign':
       return game.isOver ? session : push(session, game.resign(action.color));
     case 'new':
-      return { ...newSession(), flipped: session.flipped };
+      return newSession(GameState.start(), session.flipped);
     case 'flip':
       return { ...session, flipped: !session.flipped };
+    case 'load':
+      return action.session;
   }
 }
 

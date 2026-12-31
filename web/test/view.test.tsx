@@ -10,6 +10,7 @@ import {
 } from '@xiangqi/engine';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
+import { newSession, reduce } from '../src/session.js';
 import { glyph, moveRows, selectionText, statusText } from '../src/text.js';
 
 const at = (fen: string, ...moves: string[]): GameState =>
@@ -48,13 +49,70 @@ describe('Board', () => {
   });
 });
 
+describe('Coordinates', () => {
+  const drawn = (flipped: boolean): string => {
+    const html = renderToStaticMarkup(
+      <Board
+        game={GameState.start()}
+        selected={null}
+        targets={[]}
+        flipped={flipped}
+        onTap={() => undefined}
+      />,
+    );
+    const group = /<g class="coordinates">(.*?)<\/g>/.exec(html)![1]!;
+    const texts = [...group.matchAll(/x="(-?\d+)" y="(-?\d+)"[^>]*>(.)</g)].map(
+      ([, x, y, text]) => ({ x: Number(x), y: Number(y), text: text! }),
+    );
+    const files = texts.filter((t) => /[a-i]/.test(t.text)).sort((a, b) => a.x - b.x);
+    const ranks = texts.filter((t) => /[0-9]/.test(t.text)).sort((a, b) => a.y - b.y);
+    return [files, ranks].map((group) => group.map((t) => t.text).join('')).join(' ');
+  };
+
+  it('reads left to right and top to bottom, and turns with the board', () => {
+    expect(drawn(false)).toBe('abcdefghi 9876543210');
+    expect(drawn(true)).toBe('ihgfedcba 0123456789');
+  });
+});
+
 describe('App', () => {
+  const app = (initial = newSession()): string => renderToStaticMarkup(<App initial={initial} />);
+
   it('renders a new game', () => {
-    const html = renderToStaticMarkup(<App />);
+    const html = app();
     expect(html).toContain('Red to move');
     expect(html).toContain('New game');
+    expect(html).toContain('Red moves first.');
+    expect(html).toContain('href="./licenses.txt"');
     expect(html).toMatch(/aria-disabled="true"[^>]*>Undo/);
     expect(html).toMatch(/aria-disabled="false"[^>]*>Resign/);
+  });
+
+  it('announces the selection, and says that arrow keys work on the board', () => {
+    const picked = reduce(newSession(), { type: 'tap', square: parseSquare('a3') });
+    expect(app(picked)).toMatch(/role="status">Red soldier on a3 selected, 1 legal move</);
+    expect(app()).toContain('role="group" aria-label="Board. Arrow keys move between squares."');
+  });
+
+  it('shows whether the board is flipped', () => {
+    expect(app()).toMatch(/aria-pressed="false"[^>]*>Flip/);
+    expect(app(newSession(GameState.start(), true))).toMatch(/aria-pressed="true"[^>]*>Flip/);
+  });
+
+  it('numbers the move list from the starting position, with a gap when Black starts', () => {
+    const game = at(INITIAL_FEN.replace('w - - 0 1', 'b - - 3 12'), 'h9g7');
+    expect(app(newSession(game))).toMatch(
+      /<ol[^>]* start="12"[^>]*><li><span>…<\/span><span class="latest">h9g7</,
+    );
+  });
+
+  it('does not ask for a move when the position it starts from is already over', () => {
+    const html = app(newSession(at('R3k4/1R7/9/9/9/9/9/9/9/3K5 b - - 0 1')));
+    expect(html).not.toContain('moves first');
+  });
+
+  it('has a live region for notices from the start', () => {
+    expect(app()).toContain('<div class="notices" role="status"></div>');
   });
 });
 
@@ -99,8 +157,12 @@ describe('selectionText', () => {
   it('names the piece and counts its moves', () => {
     const game = GameState.start();
     expect(selectionText(game, null, [])).toBe('');
-    expect(selectionText(game, parseSquare('a3'), [36])).toBe('Red soldier selected, 1 legal move');
-    expect(selectionText(game, parseSquare('i0'), [])).toBe('Red chariot selected, 0 legal moves');
+    expect(selectionText(game, parseSquare('a3'), [36])).toBe(
+      'Red soldier on a3 selected, 1 legal move',
+    );
+    expect(selectionText(game, parseSquare('i0'), [])).toBe(
+      'Red chariot on i0 selected, 0 legal moves',
+    );
   });
 });
 

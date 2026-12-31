@@ -2,7 +2,7 @@
 //
 // 1. Imports the built engine package the way a consumer (the web app) will, and
 // checks that it works.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   GameState,
   INITIAL_FEN,
@@ -25,20 +25,38 @@ if (fen !== INITIAL_FEN || nodes !== 1920 || outcome !== 'red_win resignation 1'
 }
 console.log('dist smoke test passed: @xiangqi/engine imports and runs');
 
-// 2. The web build must ship the licenses of what it bundles (NOTICE.md), and
-// use relative URLs, since GitHub Pages serves it from /xiangqi/.
+// 2. The web build must ship the licenses of what it bundles (NOTICE.md). The page
+// must load only its own files, by relative URL, since GitHub Pages serves it from
+// /xiangqi/. This reads Vite's output, not any HTML: quoted attributes, no srcset.
 const web = new URL('../web/dist/', import.meta.url);
-const licenses = readFileSync(new URL('licenses.md', web), 'utf8');
-const missing = ['react', 'react-dom', 'scheduler'].filter((n) => !licenses.includes(`## ${n} - `));
-const html = readFileSync(new URL('index.html', web), 'utf8');
-const urls = [...html.matchAll(/(?:src|href)="([^"]*)"/g)].map((match) => match[1]);
-const assets = urls.filter((url) => url.startsWith('./assets/'));
-const absolute = urls.filter((url) => !url.startsWith('./') && !url.startsWith('data:'));
-if (missing.length > 0 || absolute.length > 0 || assets.length < 2) {
-  console.error(
-    `web build check failed: missing licenses [${missing}], URLs not relative [${absolute}], ` +
-      `${assets.length} assets`,
-  );
+const read = (name) => readFileSync(new URL(name, web), 'utf8');
+const problems = [];
+
+const sections = read('licenses.txt').split(/^## /m);
+for (const name of ['react', 'react-dom', 'scheduler']) {
+  const section = sections.find((text) => text.startsWith(`${name} - `));
+  if (!section?.includes('Permission is hereby granted')) problems.push(`no license for ${name}`);
+}
+
+const tags = read('index.html').match(/<(?:script|link|img)\b[^>]*>/g) ?? [];
+const urls = tags.flatMap((tag) =>
+  [...tag.matchAll(/\s(?:src|href)=(["'])(.*?)\1/g)].map((match) => match[2]),
+);
+for (const extension of ['.js', '.css', '.webmanifest']) {
+  if (!urls.some((url) => url.endsWith(extension))) problems.push(`no ${extension} file loaded`);
+}
+const manifest = JSON.parse(read('manifest.webmanifest'));
+urls.push(manifest.start_url, manifest.scope, ...manifest.icons.map((icon) => icon.src));
+const site = 'https://example.org/xiangqi/';
+for (const url of urls) {
+  const { href } = new URL(url, site);
+  if (/^(\w+:|\/)/.test(url) || !href.startsWith(site)) problems.push(`not a relative URL: ${url}`);
+  else if (!existsSync(new URL(href.slice(site.length), web)))
+    problems.push(`missing file: ${url}`);
+}
+
+if (problems.length > 0) {
+  console.error(`web build check failed:\n  ${problems.join('\n  ')}`);
   process.exit(1);
 }
-console.log('web build check passed: licenses included, URLs relative');
+console.log(`web build check passed: licenses included, ${urls.length} URLs found`);

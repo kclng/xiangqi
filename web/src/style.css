@@ -51,16 +51,18 @@ main {
    * The largest board that leaves room (190px) for the status, controls and some
    * moves, but never too small to play on: tiny windows scroll instead.
    */
-  --smallest: min(100vw - 12px, 220px);
-  --board: max(var(--smallest), min(100vw - 12px, (var(--free) - 190px) * 0.9, 640px));
+  --wide: calc(100vw - max(6px, env(safe-area-inset-left)) - max(6px, env(safe-area-inset-right)));
+  --smallest: min(var(--wide), 220px);
+  --board: max(var(--smallest), min(var(--wide), (var(--free) - 190px) * 0.9, 640px));
 
   display: grid;
-  grid-template-columns: max(var(--board), min(100vw - 12px, 300px));
+  grid-template-columns: max(var(--board), min(var(--wide), 360px));
   justify-content: center;
   gap: 10px;
   height: 100dvh;
   grid-template-rows: max-content auto minmax(120px, 1fr);
-  padding: max(10px, env(safe-area-inset-top)) 6px max(10px, env(safe-area-inset-bottom));
+  padding: max(10px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   /* Scrolling only. A page zoomed by accident cannot be zoomed back from the board. */
   touch-action: pan-x pan-y;
 }
@@ -113,7 +115,7 @@ main {
   position: relative;
   justify-self: center;
   width: var(--board);
-  aspect-ratio: 9 / 10;
+  aspect-ratio: 936 / 1036; /* 9 by 10 cells of 100, and 36 for the coordinates */
   border-radius: 6px;
   background: var(--wood);
   /* A drag that starts on the board must not scroll or zoom the page. */
@@ -131,7 +133,7 @@ main {
 
 .hits {
   position: absolute;
-  inset: 0;
+  inset: 0 0 calc(100% * 36 / 1036) calc(100% * 36 / 936);
   display: grid;
   grid-template: repeat(10, 1fr) / repeat(9, 1fr);
 }
@@ -170,6 +172,13 @@ main {
   font-size: 48px;
   letter-spacing: 0.4em;
   opacity: 0.6;
+}
+
+.coordinates text {
+  fill: #3d2609;
+  font-family: inherit;
+  font-size: 28px;
+  font-weight: 600;
 }
 
 .piece text {
@@ -262,7 +271,7 @@ main {
 .controls button {
   flex: 1 1 auto;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 4px; /* all five fit in one row on a 320px screen */
   border: 1px solid var(--edge);
   border-radius: 8px;
   background: var(--control);
@@ -281,15 +290,61 @@ main {
 }
 
 .controls button:focus-visible,
+.notice button:focus-visible,
 .moves:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 .hint {
-  margin: 12px 0 0;
   color: var(--muted);
   text-align: center;
+}
+
+.hint p {
+  margin: 12px 0 0;
+}
+
+.hint a {
+  display: inline-block;
+  padding: 12px;
+  color: inherit;
+  font-size: 0.875rem;
+}
+
+/* Over the move list, so that a message never moves the board. */
+.notices {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(10px, env(safe-area-inset-left));
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--control);
+}
+
+.notice button {
+  flex: none;
+  min-width: 52px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--focus);
+  color: var(--page);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .moves {
@@ -323,8 +378,6 @@ main {
 
     grid-template: auto minmax(0, 1fr) / var(--board) minmax(0, 300px);
     column-gap: 20px;
-    padding-right: max(6px, env(safe-area-inset-right));
-    padding-left: max(6px, env(safe-area-inset-left));
   }
 
   .board {
@@ -338,6 +391,13 @@ main {
   }
 
   .controls button {
-    flex-basis: 40%;
+    flex-basis: 30%;
+  }
+
+  /* Within the side column, clear of the board. */
+  .notices {
+    right: max(6px, env(safe-area-inset-right));
+    left: auto;
+    max-width: min(300px, var(--wide) - var(--board) - 20px);
   }
 }

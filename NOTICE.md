@@ -38,4 +38,5 @@ adds or removes one.
 
 The built web app contains code from some of these packages and from their own
 dependencies. The build writes the license text of everything it bundles to
-`licenses.md`, which is published next to the app.
+`licenses.txt`, which is published next to the app and linked from its opening
+screen.

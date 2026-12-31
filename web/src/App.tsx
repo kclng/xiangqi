@@ -1,11 +1,65 @@
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { type GameState, formatIccsMove } from '@xiangqi/engine';
 import { Board } from './Board.js';
-import { currentGame, newSession, reduce, targets } from './session.js';
+import { clearHash, shareLink } from './browser.js';
+import { openLink, positionLink } from './link.js';
+import { type Action, type Session, currentGame, reduce, targets } from './session.js';
+import { type Store, loadChange, saveSession } from './storage.js';
 import { colorName, moveRows, selectionText, statusText } from './text.js';
 
-export function App() {
-  const [session, dispatch] = useReducer(reduce, undefined, () => newSession());
+export interface AppProps {
+  readonly initial: Session;
+  readonly initialNotice?: string | null;
+  /** Where to save the game after every change; null when the browser has no storage. */
+  readonly store?: Store | null;
+}
+
+export function App({ initial, initialNotice = null, store = null }: AppProps) {
+  const [session, update] = useReducer(reduce, initial);
+  const [notice, setNotice] = useState<string | null>(null);
+  // After the first render, because screen readers announce changes only.
+  useEffect(() => setNotice(initialNotice), [initialNotice]);
+  const dispatch = (action: Action): void => {
+    setNotice(null);
+    update(action);
+  };
+
+  // Save after every change to the game, but not after selecting a piece.
+  const { states, flipped } = session;
+  const lastSaved = useRef<string | null>(null);
+  useEffect(() => {
+    lastSaved.current = saveSession(store, { states, flipped, selected: null });
+  }, [store, states, flipped]);
+
+  // All tabs share one saved game. Pick up another tab's moves, or this tab would
+  // overwrite them. A phone freezes background tabs, so look again on coming back.
+  useEffect(() => {
+    const sync = (): void => {
+      const changed = loadChange(store, lastSaved.current);
+      if (changed) update({ type: 'load', session: changed });
+    };
+    window.addEventListener('storage', sync);
+    window.addEventListener('pageshow', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('pageshow', sync);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [store]);
+
+  // A position link opened while the app is already showing.
+  useEffect(() => {
+    const open = (): void => {
+      const opened = openLink(window.location.hash, session, (text) => window.confirm(text));
+      clearHash();
+      if (opened.session !== session) update({ type: 'load', session: opened.session });
+      setNotice(opened.notice);
+    };
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, [session]);
+
   const game = currentGame(session);
   const toMove = game.position.sideToMove;
   const started = session.states.length > 1;
@@ -59,8 +113,33 @@ export function App() {
           <button type="button" onClick={startOver}>
             New game
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              void shareLink(positionLink(game.position, window.location.href)).then(setNotice);
+            }}
+          >
+            Share
+          </button>
         </div>
         <MoveList game={game} />
+      </div>
+      <div className="notices" role="status">
+        {notice && (
+          <p className="notice">
+            {notice}
+            <button
+              type="button"
+              onClick={() => {
+                setNotice(null);
+                // This button goes away, so give keyboard focus back to the board.
+                document.querySelector<HTMLElement>('.hits [tabindex="0"]')?.focus();
+              }}
+            >
+              OK
+            </button>
+          </p>
+        )}
       </div>
     </main>
   );
@@ -77,8 +156,17 @@ function MoveList({ game }: { game: GameState }) {
   }, [count]);
 
   if (count === 0) {
-    const side = colorName(game.position.sideToMove);
-    return <p className="hint">{side} moves first. Tap a piece to start.</p>;
+    return (
+      <div className="hint">
+        {!game.isOver && (
+          <p>{colorName(game.position.sideToMove)} moves first. Tap a piece to start.</p>
+        )}
+        {/* A new tab: the home-screen app has no back button. */}
+        <a href="./licenses.txt" target="_blank">
+          Licenses
+        </a>
+      </div>
+    );
   }
   return (
     <ol className="moves" ref={list} start={first} aria-label="Moves" tabIndex={0}>
