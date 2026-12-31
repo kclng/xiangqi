@@ -62,9 +62,9 @@ From Milestone 2, PR 1:
   the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
-## Ideas, not scheduled
+## Milestone 2, PR 5 (bot descriptions and small fixes)
 
-- **Introduce each bot in the app** (Kevin, 2026-12-31), so that a player does not have to
+- **Describe each bot in the app** (Kevin, 2026-12-31), so that a player does not have to
   guess from its name. Each gets a plain explanation of how it plays and a short, funny
   description in italics. Notes:
   - The new game dialog has one short line per bot now, and just fits a small phone. So
@@ -77,6 +77,22 @@ From Milestone 2, PR 1:
     - Medium: _Saw that coming. Did not see what came after._
     - Hard: _Knows what you are about to do, and is a little disappointed._
     - Person: _Unpredictable. May need snacks._
+- **Muse's notes from the re-review of PR 4,** none blocking:
+  1. If a silent worker is replaced, the thinking time shown counts only the last attempt.
+  2. In the browser test, letting go of held-back answers after an undo can bring a killed
+     worker back as the waiting one, so the next move waits 10 s. This cannot happen in a
+     real browser. Have `onmessage` in `worker-bots.ts` ignore a request that has ended.
+  3. In short landscape, the dialog's padding is 8 px but the sticky answers are offset by
+     the portrait value of 14 px, so they may sit 6 px off.
+  4. If a tab could not read a game in a newer format and then can, its own unsaved moves
+     are replaced, but the notice only says "updated in another tab". It should say that
+     the board was replaced, as the other notice does.
+  5. If storage stops being readable just while an unreadable game is set aside at the
+     start, the "not being saved" warning waits for the next sync.
+  6. A worker's answer of `{ id, alive: false }` counts as a sign of life. Check the value.
+
+## Milestone 2, PR 6 (game analysis)
+
 - **Analyze a finished game in the app** (Kevin, 2026-12-31). Step through the moves of a
   played game and see what the computer thinks the score was after each one. Notes for
   whoever picks it up:
