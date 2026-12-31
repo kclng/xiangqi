@@ -8,11 +8,11 @@ import {
   randomMove,
   search,
 } from '@xiangqi/engine';
-import type { BotId, MoveDetails } from './bots.js';
+import type { MoveDetails, Thinker } from './bots.js';
 
 /**
  * Fixed depths, not times, so that a level is equally strong on every device. The
- * temperature makes the games differ; at Easy it also makes the moves worse.
+ * temperature makes the games differ; at code-easy it also makes the moves worse.
  */
 const LEVELS = {
   easy: { depth: 2, temperature: 25 },
@@ -20,13 +20,26 @@ const LEVELS = {
   hard: { depth: 5, temperature: 5 },
 } as const;
 
+/** As far as code-medium looks, so that a long game takes seconds rather than minutes. */
+const ANALYST_DEPTH = 3;
+/** For the few moves where that leaves a doubt. */
+const CLOSER_DEPTH = 4;
+
 /** `outOfTime` is asked regularly during a search. */
 export function think(
-  bot: BotId,
+  bot: Thinker,
   game: GameState,
   seed: number,
   outOfTime: () => boolean,
 ): MoveDetails & { readonly move: Move } {
+  if (bot === 'analyst' || bot === 'analyst-closer') {
+    let cut = false;
+    const shouldStop = (): boolean => (cut ||= outOfTime());
+    const depth = bot === 'analyst' ? ANALYST_DEPTH : CLOSER_DEPTH;
+    const { move, score, line, depth: reached } = search(game, { depth, shouldStop });
+    const { score: shallow } = search(game, { depth: ANALYST_DEPTH - 1, shouldStop });
+    return { move, score, line, depth: reached, shallow, cut };
+  }
   const random = randomFor(game, seed);
   if (bot === 'random') return { move: randomMove(game, random) };
   if (bot === 'greedy') return { move: greedyMove(game, random) };

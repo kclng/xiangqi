@@ -4,7 +4,7 @@
  */
 
 import type { GameState } from '@xiangqi/engine';
-import { type ChooseMove, LIMIT_MS } from './bots.js';
+import { type ChooseMove, LIMIT_MS, nextId } from './bots.js';
 import type { Controller } from './controller.js';
 import { botToMove, currentGame } from './session.js';
 
@@ -27,7 +27,6 @@ export class BotPlayer {
   /** The state after the bot's last move. */
   #reply: GameState | null = null;
   #abort = new AbortController();
-  #requests = 0;
 
   constructor(controller: Controller, chooseMove: ChooseMove) {
     this.#controller = controller;
@@ -70,8 +69,7 @@ export class BotPlayer {
     try {
       const { bot, seed } = opponent;
       const pause = new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-      const id = ++this.#requests;
-      const request = { id, bot, game, seed, limitMs: LIMIT_MS };
+      const request = { id: nextId(), bot, game, seed, limitMs: LIMIT_MS };
       const { move, tookMs = null } = await this.#chooseMove(request, signal);
       await pause;
       if (signal.aborted) return;

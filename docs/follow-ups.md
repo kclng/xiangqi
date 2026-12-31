@@ -14,8 +14,9 @@ From PR 2b:
 
 From Milestone 2, PR 3:
 
-- **Measure code-hard on the iPhone.** The app shows how long each move took, below the moves
-  (on short screens, once the game is over). Depth 5 is a guess from the server. Choose by
+- **Measure code-hard on the iPhone.** Kevin's first test (2026-12-31): code-easy answers
+  without a noticeable wait. No times for code-medium and code-hard yet. The app shows how long each move took, next to
+  the bot's name. Depth 5 is a guess from the server. Choose by
   the slowest moves, not the typical ones. A level is only equally strong on every device if
   the 60 s cap never cuts it short. If the iPhone is 2 to 4 times slower than the server,
   depth 6 could take up to about 50 s, so depth 5 is the likelier top level.
@@ -38,6 +39,8 @@ From Milestone 2, PR 1:
   - Closing and reopening Safari keeps the game; so does the home-screen app.
   - A bot answers; the page stays usable while code-hard thinks. Lock the phone or switch apps
     while it thinks: it carries on afterwards.
+  - Dragging through the graph of the analysis, and tapping its marks, works and does not
+    scroll the page. Note how long the analysis of a long game takes.
   - The new game dialog fits in both orientations, and undo takes back a full round.
 - **Licenses of code in the worker** are missing from `licenses.txt`: Vite lists only what
   the page's own script bundles. Today the worker holds nothing but our engine. Solve it
@@ -62,29 +65,19 @@ From Milestone 2, PR 1:
   the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
-## Milestone 2, PR 6 (game analysis)
+## Ideas and later plans
 
-- **Analyze a finished game in the app** (Kevin, 2026-12-31). Step through the moves of a
-  played game and see what the computer thinks the score was after each one. Notes for
-  whoever picks it up:
-  - Most of it exists: the saved game holds every move, and `search` returns a score and
-    the line it expects. It would run in the worker, one position after another.
-  - Only once the game is over. During a game it would be a hint (decision 5 of Milestone 2,
-    PR 4).
-  - Scores are for the side to move, so turn them all to one side, and show forced wins
-    (`isForced`) as such rather than as a number.
-  - To decide: how deep to search, since a long game has over a hundred positions; whether
-    to draw a graph, point out the biggest mistakes, or show the better move; and whether
-    it works for games between two people as well.
-  - Later the network could give a chance of winning, which says more than hundredths of a
-    soldier.
-
-## Ideas, not scheduled
-
-- **International chess as a second game** (Kevin, 2026-12-31, out of curiosity). A rough
-  look, not a plan:
-  - Stays as it is, or nearly: workers, saving, tabs, links, the dialog, the time limit, seeds
-    and temperature, deployment, and the shape of the search and of game records.
+- **Known limits of the analysis:** resigning a won game is not pointed out. At 320×454
+  (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis.
+- **More for the analysis:** the play the search expects after the better move, a chance of
+  winning once there is a network, and its opinion next to that of the search.
+- **International chess as a second game** (Kevin, 2026-12-31). To be planned, then built,
+  while the first real training run is going: after the training setup and the first test
+  runs. With limited resources that run will take a while. Until then, this is a rough look,
+  not a plan:
+  - Stays, with changes in the details: workers, saving, tabs, links, the time limit, seeds and
+    temperature, deployment, and the shape of the search, the dialog and game records. Even
+    there, colors, coordinates, piece characters and results are different.
   - New: the rules, which are over half of the engine. An 8 by 8 board, all the pieces,
     castling, en passant, promotion, stalemate as a draw, the 50-move rule and too few pieces
     to win. Also its own FEN, piece values and perft tests, whose known counts are public.
@@ -93,8 +86,9 @@ From Milestone 2, PR 1:
   - About three PRs for playing against `code-` bots: rules, search, app. The training side
     would need its own encoding, contract and network, but could share the training loop.
   - Better as a second engine next to this one than as one engine for both, so that the
-    xiangqi rules and their fixtures stay untouched. Best after Milestone 4, when the training
-    has proven itself on one game.
+    xiangqi rules and their fixtures stay untouched.
+  - The rules, search and app for chess need no training, so they fit in that gap. Its network
+    waits until the training has proven itself on xiangqi.
 
 ## Milestone 3 and later (training)
 

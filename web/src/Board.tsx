@@ -57,6 +57,7 @@ export function Board({ game, selected, targets, flipped, onTap }: BoardProps) {
       <svg viewBox={`${-EDGE} 0 ${FILES * CELL + EDGE} ${RANKS * CELL + EDGE}`} aria-hidden="true">
         <Lines />
         <Coordinates flipped={flipped} />
+        {last && <Arrow from={center(last.from, flipped)} to={center(last.to, flipped)} />}
         {last && <Corners at={center(last.from, flipped)} />}
         {position.pieces().map(({ square, piece }) => (
           <Disc key={square} piece={piece} at={center(square, flipped)} />
@@ -243,6 +244,21 @@ const Ring = ({ at, kind, r = 45 }: RingProps) => (
     <circle className={`ring ${kind}`} r={r} />
   </g>
 );
+
+/** The way the last move went. Faint, and under the pieces. */
+const Arrow = ({ from, to }: { from: Point; to: Point }) => {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+  const tip = length - 47; // at the edge of the piece
+  const neck = tip - 34;
+  return (
+    <path
+      className="arrow"
+      d={`M0 -9H${neck}V-26L${tip} 0L${neck} 26V9H0A9 9 0 0 1 0 -9Z`}
+      transform={`translate(${from.x} ${from.y}) rotate(${angle})`}
+    />
+  );
+};
 
 /** Corner brackets marking both ends of the last move. */
 const Corners = ({ at }: { at: Point }) => {

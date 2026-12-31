@@ -139,11 +139,13 @@ describe('workerBots', () => {
     const answer = chooseMove(request(1), abort.signal);
     const late = new FakeWorker();
     late.onmessage = workers[0]!.onmessage;
+    late.onerror = workers[0]!.onerror;
     abort.abort(new Error('undo'));
     await expect(answer).rejects.toThrow('undo');
     late.answer({ id: 1, move });
     const next = chooseMove(request(2), signal);
     late.answer({ id: 1, move: null }); // nor may it disturb the next request
+    late.fail('too late');
     expect(workers).toHaveLength(2);
     workers[1]!.answer({ id: 2, move });
     expect((await next).id).toBe(2);

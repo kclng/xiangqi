@@ -1,12 +1,12 @@
 /** The bots, in a worker: the page's side of `worker.ts`. */
 
 import { type GameRecord, greedyMove, randomFor, toGameRecord } from '@xiangqi/engine';
-import type { BotId, ChooseMove, MoveResult } from './bots.js';
+import type { ChooseMove, MoveResult, Thinker } from './bots.js';
 
 /** What the worker is sent: a request, with the game in a form that can be copied. */
 export interface Question {
   readonly id: number;
-  readonly bot: BotId;
+  readonly bot: Thinker;
   readonly record: GameRecord;
   readonly seed: number;
   readonly limitMs: number;
@@ -82,9 +82,14 @@ export function workerBots(create: () => WorkerLike): ChooseMove {
         silent = 0;
         // Lost with a worker that went silent, but the player waited for it all the same.
         const before = Math.max(limitMs - left * TICK_MS, 0);
+        /** Not once the request or this worker is done with, whatever still arrives. */
+        const wanted = (): boolean => !over && worker === current;
+        const fail = (message: string): void => {
+          if (wanted()) cancel(new Error(message));
+        };
         current.onmessage = ({ data }: MessageEvent<Answer>) =>
           safely(() => {
-            if (over || worker !== current || data.id !== id) return;
+            if (!wanted() || data.id !== id) return;
             silent = 0;
             if ('alive' in data) {
               if (data.alive) return;
@@ -94,13 +99,15 @@ export function workerBots(create: () => WorkerLike): ChooseMove {
             finish();
             // It may still die while it waits for the next request.
             current.onmessage = null;
-            current.onerror = current.onmessageerror = () => drop(current);
+            current.onerror = current.onmessageerror = () => {
+              if (idle === current) drop(current);
+            };
             idle = current;
             const { tookMs } = data;
             resolve(tookMs === undefined ? data : { ...data, tookMs: before + tookMs });
           });
-        current.onerror = (event) => cancel(new Error(event.message || 'The worker failed.'));
-        current.onmessageerror = () => cancel(new Error('The answer could not be read.'));
+        current.onerror = (event) => fail(event.message || 'The worker failed.');
+        current.onmessageerror = () => fail('The answer could not be read.');
         const question: Question = {
           id,
           bot,

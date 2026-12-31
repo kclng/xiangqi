@@ -4,13 +4,17 @@ import {
   type Color,
   type GameReason,
   type GameState,
+  type Move,
   type Piece,
   type PieceType,
   type Square,
+  WIN_SCORE,
   formatIccsMove,
+  isForced,
   opposite,
   squareName,
 } from '@xiangqi/engine';
+import type { Mistake } from './analysis.js';
 import type { BotView } from './bot-player.js';
 import { BOTS } from './bots.js';
 import type { Opponent } from './session.js';
@@ -77,19 +81,90 @@ export function statusText(
   }
 }
 
-/** Who plays what, and how long the bot's last move took. */
-export function opponentText({ bot, color }: Opponent, tookMs: number | null): string {
-  const text = `${BOTS[bot].name} plays ${colorName(color)}`;
+/** What to call a side: the bot's name and "user", or the color between two people. */
+export function playerName(side: Color, opponent: Opponent | null): string {
+  if (!opponent) return colorName(side);
+  return side === opponent.color ? BOTS[opponent.bot].name : 'user';
+}
+
+/** What a side is doing, next to its name. `statusText` says the same in a sentence. */
+export function playerText(
+  game: GameState,
+  side: Color,
+  opponent: Opponent | null,
+  bot: BotView,
+): string {
+  const { result } = game;
+  const isBot = side === opponent?.color;
   // Not worth mentioning when it rounds to nothing.
-  return tookMs === null || tookMs < 50 ? text : `${text} · ${(tookMs / 1000).toFixed(1)} s`;
+  const { tookMs } = bot;
+  const time = isBot && tookMs !== null && tookMs >= 50 ? `${(tookMs / 1000).toFixed(1)} s` : '';
+  if (result !== 'ongoing') {
+    if (result === 'draw') return 'draw';
+    const won = (result === 'red_win') === (side === 'red');
+    return [won ? 'won' : 'lost', time].filter(Boolean).join(' · ');
+  }
+  if (side !== game.position.sideToMove) return time;
+  // Short, to leave room for the captured pieces. The bar is lit up as well.
+  if (isBot) return bot.state === 'failed' ? 'stopped' : 'thinking…';
+  if (game.inCheck) return 'in check';
+  return opponent ? 'your move' : 'to move';
+}
+
+/** For screen readers. */
+export function capturedText(pieces: readonly Piece[]): string {
+  const counts = new Map<PieceType, number>();
+  for (const { type } of pieces) counts.set(type, (counts.get(type) ?? 0) + 1);
+  const parts = [...counts].map(([type, n]) => (n === 1 ? `1 ${type}` : `${n} ${type}s`));
+  return `Captured: ${parts.join(', ')}`;
 }
 
 /** What to do first, shown until there are moves. */
 export function hintText(game: GameState, opponent: Opponent | null): string {
   const side = colorName(game.position.sideToMove);
-  if (!opponent) return `${side} moves first. Tap a piece, or New game to play a bot.`;
+  if (!opponent) return 'Tap a piece, or New game to play a bot.';
   if (opponent.color === game.position.sideToMove) return `${BOTS[opponent.bot].name} moves first.`;
   return `You play ${side}. Tap a piece to start.`;
+}
+
+/** Which move of the game led to `positions[at]`, or the one that could have been played. */
+export function moveText(
+  positions: readonly GameState[],
+  at: number,
+  instead: Move | null = null,
+): string {
+  if (at === 0) return 'Start of the game';
+  const { sideToMove, fullmove } = positions[at - 1]!.position;
+  const move = formatIccsMove(instead ?? positions[at]!.moves.at(-1)!);
+  const text = `${fullmove}. ${colorName(sideToMove)} ${move}`;
+  return instead ? `${text} instead` : text;
+}
+
+const soldiers = (score: number): string => {
+  const count = (Math.abs(score) / 100).toFixed(1);
+  return `${count} ${count === '1.0' ? 'soldier' : 'soldiers'}`;
+};
+
+/** Who is ahead. `lead` is Red's, in hundredths of a soldier, or a forced result. */
+export function leadText(lead: number): string {
+  const side = colorName(lead > 0 ? 'red' : 'black');
+  if (isForced(lead)) {
+    // Counts only the winner's own moves.
+    const moves = Math.ceil((WIN_SCORE - Math.abs(lead)) / 2);
+    return `${side} can force a win in ${moves} ${moves === 1 ? 'move' : 'moves'}`;
+  }
+  // Less than half a soldier says little.
+  return Math.abs(lead) < 50 ? 'About even' : `${side} is ahead by ${soldiers(lead)}`;
+}
+
+/** Follows `leadText`, which has said who can force a win. */
+export function mistakeText(mistake: Mistake): string {
+  const { cost, better, missedWin, allowedWin, lost } = mistake;
+  let what = `This cost about ${soldiers(cost)}`;
+  if (allowedWin) what = lost ? 'This move lost the game' : 'This move allowed it';
+  if (missedWin)
+    what = allowedWin ? `${what}, and missed a forced win` : 'This missed a forced win';
+  return `${what}. Better: ${formatIccsMove(better)}`;
 }
 
 /** What a tap selected, for screen readers. Empty when nothing is selected. */
