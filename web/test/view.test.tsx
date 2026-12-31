@@ -1,9 +1,16 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { GameState, parseFen, parseIccsMove, parseSquare } from '@xiangqi/engine';
+import {
+  GameState,
+  INITIAL_FEN,
+  initialPosition,
+  parseFen,
+  parseIccsMove,
+  parseSquare,
+} from '@xiangqi/engine';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
-import { statusText } from '../src/text.js';
+import { glyph, moveRows, selectionText, statusText } from '../src/text.js';
 
 const at = (fen: string, ...moves: string[]): GameState =>
   moves.reduce((g, m) => g.applyMove(parseIccsMove(m)), GameState.start(parseFen(fen).position));
@@ -29,7 +36,7 @@ describe('Board', () => {
     expect(all[0]).toBe('a9, Black chariot');
     expect(all[89]).toBe('i0, Red chariot');
     expect(all).toContain('h2, Red cannon, selected');
-    expect(all).toContain('e2, legal move');
+    expect(all).toContain('e2, empty, legal move');
     expect(all).toContain('h9, Black horse, can be captured');
   });
 
@@ -52,6 +59,8 @@ describe('App', () => {
 });
 
 describe('statusText', () => {
+  const CHECKS = ['e1f1', 'f9e9', 'f1e1', 'e9f9'];
+  const SHUFFLE = ['b0c2', 'b9c7', 'c2b0', 'c7b9'];
   const MATE = '4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90';
   it.each([
     [at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1', 'i0i9'), 'Black to move, in check'],
@@ -59,8 +68,53 @@ describe('statusText', () => {
     [at('3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90', 'i7i8'), 'Red wins: Black has no legal move'],
     [at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 119 90', 'i0i1'), 'Draw: 60 moves each without a capture'],
     [GameState.start().resign('red'), 'Black wins: Red resigned'],
+    [
+      at('5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1', ...CHECKS, ...CHECKS),
+      'Black wins: Red gave perpetual check',
+    ],
+    [at(INITIAL_FEN, ...SHUFFLE, ...SHUFFLE), 'Draw: the position came up three times'],
+    [
+      GameState.start(initialPosition(), { plyCap: 1 }).applyMove(parseIccsMove('h2e2')),
+      'Draw: the move limit was reached',
+    ],
+    [GameState.start(), 'Red to move'],
     [GameState.start().agreeDraw(), 'Draw: both sides agreed'],
   ])('%#: %s', (game, text) => {
     expect(statusText(game)).toBe(text);
+  });
+});
+
+describe('glyph', () => {
+  it('uses Simplified characters, with the traditional pairs for each side', () => {
+    const row = (color: 'red' | 'black'): string =>
+      (['general', 'advisor', 'elephant', 'horse', 'chariot', 'cannon', 'soldier'] as const)
+        .map((type) => glyph({ color, type }))
+        .join('');
+    expect(row('red')).toBe('帅仕相马车炮兵');
+    expect(row('black')).toBe('将士象马车炮卒');
+  });
+});
+
+describe('selectionText', () => {
+  it('names the piece and counts its moves', () => {
+    const game = GameState.start();
+    expect(selectionText(game, null, [])).toBe('');
+    expect(selectionText(game, parseSquare('a3'), [36])).toBe('Red soldier selected, 1 legal move');
+    expect(selectionText(game, parseSquare('i0'), [])).toBe('Red chariot selected, 0 legal moves');
+  });
+});
+
+describe('moveRows', () => {
+  it('pairs moves by turn', () => {
+    expect(moveRows(at(INITIAL_FEN))).toEqual({ first: 1, rows: [] });
+    expect(moveRows(at(INITIAL_FEN, 'h2e2', 'h9g7', 'h0g2'))).toEqual({
+      first: 1,
+      rows: [['h2e2', 'h9g7'], ['h0g2']],
+    });
+  });
+
+  it("leaves Red's first cell empty when Black starts, and numbers from the FEN", () => {
+    const game = at(INITIAL_FEN.replace('w - - 0 1', 'b - - 3 12'), 'h9g7', 'h0g2');
+    expect(moveRows(game)).toEqual({ first: 12, rows: [[null, 'h9g7'], ['h0g2']] });
   });
 });

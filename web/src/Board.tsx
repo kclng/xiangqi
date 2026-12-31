@@ -79,7 +79,7 @@ export function Board({ game, selected, targets, flipped, onTap }: BoardProps) {
         label={(square) => {
           const piece = position.pieceAt(square);
           const parts = [squareName(square)];
-          if (piece) parts.push(pieceName(piece));
+          parts.push(piece ? pieceName(piece) : 'empty');
           if (square === selected) parts.push('selected');
           if (square === checked) parts.push('in check');
           if (targets.includes(square)) parts.push(piece ? 'can be captured' : 'legal move');
@@ -123,7 +123,12 @@ function Hits({ flipped, onTap, label }: HitsProps) {
     fromCell(i % FILES, Math.floor(i / FILES), flipped),
   );
   return (
-    <div className="hits" role="group" aria-label="Board" onKeyDown={onKeyDown}>
+    <div
+      className="hits"
+      role="group"
+      aria-label="Board. Arrow keys move between squares."
+      onKeyDown={onKeyDown}
+    >
       {squares.map((square) => (
         <button
           key={square}
@@ -142,7 +147,10 @@ function Hits({ flipped, onTap, label }: HitsProps) {
   );
 }
 
-/** Grid, palaces, river and the marks at cannon and soldier points. Symmetric, so never flipped. */
+/**
+ * Grid, palaces, river and the marks at cannon and soldier points. The lines are
+ * symmetric, and the river text stays the right way up, so none of it flips.
+ */
 const Lines = memo(function Lines() {
   const at = (n: number): number => (n + 0.5) * CELL;
   const right = at(FILES - 1);

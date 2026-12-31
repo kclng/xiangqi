@@ -35,6 +35,20 @@ From Milestone 2, PR 1:
   Decide with the bots, whose cancellation and worker behavior unit tests cannot
   cover, whether a committed browser test is worth the dependency and CI time.
 
+  Gaps today: cancelling the confirm dialogs, and moving around the board by
+  keyboard.
+
+- **For PR 2:** a link to `licenses.md` in the app; `theme-color`, a description, a
+  home-screen icon and manifest in `index.html`; and saved games stored with
+  `toGameRecord`, not as the session's list of `GameState`s.
+- **To check in Safari on the iPhone (PR 2):** pinch and double-tap on the board, the
+  status line and a long move list; the board clear of the notch and the home
+  indicator in both orientations; characters centered in their discs; and that
+  dragging does not bounce or reload the page. So far only Chromium was tested.
+- **Bots PR:** consider drag to move and stronger tap feedback. Selection is the only
+  confirmation of a tap today.
+- **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
+
 ## Milestone 3 and later (training)
 
 - **No learned resignation** (Kevin, `docs/decisions.md`, PR 2b decision 3). Keep

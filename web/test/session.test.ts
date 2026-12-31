@@ -74,6 +74,15 @@ describe('controls', () => {
     expect(moves(back)).toEqual(['h2e2']);
   });
 
+  it('undo takes back a mating move, and play goes on', () => {
+    const start = GameState.start(parseFen('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90').position);
+    const mated = tap(newSession(start), 'b7', 'b9');
+    expect(currentGame(mated).reason).toBe('checkmate');
+    const back = reduce(mated, { type: 'undo' });
+    expect(currentGame(back).isOver).toBe(false);
+    expect(moves(tap(back, 'b7', 'b8'))).toEqual(['b7b8']);
+  });
+
   it('undo forgets the undone occurrence, so repetition is counted correctly', () => {
     const shuffle = ['b0', 'c2', 'b9', 'c7', 'c2', 'b0', 'c7', 'b9'];
     const drawn = tap(newSession(), ...shuffle, ...shuffle);

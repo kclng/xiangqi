@@ -9,6 +9,7 @@ Not here yet: deployment, saved games and shareable positions (PR 2), and bots
 
 ```sh
 npm run dev     # from the repository root; no engine build needed
+npm run dev -w @xiangqi/web -- --host   # also reachable from a phone on your network
 npm test -w @xiangqi/web
 npm run build -w @xiangqi/web && npm run preview -w @xiangqi/web
 ```

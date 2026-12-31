@@ -1,8 +1,8 @@
 import { useEffect, useReducer, useRef } from 'react';
-import { type Move, formatIccsMove } from '@xiangqi/engine';
+import { type GameState, formatIccsMove } from '@xiangqi/engine';
 import { Board } from './Board.js';
 import { currentGame, newSession, reduce, targets } from './session.js';
-import { colorName, statusText } from './text.js';
+import { colorName, moveRows, selectionText, statusText } from './text.js';
 
 export function App() {
   const [session, dispatch] = useReducer(reduce, undefined, () => newSession());
@@ -10,6 +10,7 @@ export function App() {
   const toMove = game.position.sideToMove;
   const started = session.states.length > 1;
   const last = game.moves.at(-1);
+  const destinations = targets(session);
 
   const resign = (): void => {
     if (game.isOver) return;
@@ -29,10 +30,13 @@ export function App() {
         {last && <span className="unseen">Last move {formatIccsMove(last)}. </span>}
         {statusText(game)}
       </p>
+      <p className="unseen" role="status">
+        {selectionText(game, session.selected, destinations)}
+      </p>
       <Board
         game={game}
         selected={session.selected}
-        targets={targets(session)}
+        targets={destinations}
         flipped={session.flipped}
         onTap={(square) => dispatch({ type: 'tap', square })}
       />
@@ -42,7 +46,11 @@ export function App() {
           <button type="button" aria-disabled={!started} onClick={() => dispatch({ type: 'undo' })}>
             Undo
           </button>
-          <button type="button" onClick={() => dispatch({ type: 'flip' })}>
+          <button
+            type="button"
+            aria-pressed={session.flipped}
+            onClick={() => dispatch({ type: 'flip' })}
+          >
             Flip
           </button>
           <button type="button" aria-disabled={game.isOver} onClick={resign}>
@@ -52,33 +60,38 @@ export function App() {
             New game
           </button>
         </div>
-        <MoveList moves={game.moves} />
+        <MoveList game={game} />
       </div>
     </main>
   );
 }
 
-/** Moves in ICCS notation, one numbered row per pair. */
-function MoveList({ moves }: { moves: readonly Move[] }) {
+/** The moves so far, one numbered row per pair. */
+function MoveList({ game }: { game: GameState }) {
   const list = useRef<HTMLOListElement>(null);
+  const { first, rows } = moveRows(game);
+  const count = game.moves.length;
   useEffect(() => {
     // Keep the latest move in view, without scrolling the page.
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [moves.length]);
+  }, [count]);
 
-  if (moves.length === 0) return <p className="hint">Red moves first. Tap a piece to start.</p>;
-  const rows = Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) =>
-    moves.slice(2 * i, 2 * i + 2).map(formatIccsMove),
-  );
+  if (count === 0) {
+    const side = colorName(game.position.sideToMove);
+    return <p className="hint">{side} moves first. Tap a piece to start.</p>;
+  }
   return (
-    <ol className="moves" ref={list} aria-label="Moves" tabIndex={0}>
+    <ol className="moves" ref={list} start={first} aria-label="Moves" tabIndex={0}>
       {rows.map((row, i) => (
         <li key={i}>
-          {row.map((text, j) => (
-            <span key={j} className={2 * i + j === moves.length - 1 ? 'latest' : undefined}>
-              {text}
-            </span>
-          ))}
+          {row.map((text, j) => {
+            const latest = i === rows.length - 1 && j === row.length - 1;
+            return (
+              <span key={j} className={latest ? 'latest' : undefined}>
+                {text ?? '…'}
+              </span>
+            );
+          })}
         </li>
       ))}
     </ol>

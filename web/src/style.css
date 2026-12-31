@@ -18,6 +18,8 @@
   background: var(--page);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* No rubber-banding or pull-to-refresh in the middle of a game. */
+  overscroll-behavior: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -41,12 +43,16 @@ body {
 }
 
 main {
+  /* The height inside the top and bottom padding. */
+  --free: calc(
+    100dvh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom))
+  );
   /*
-   * The largest board that leaves room for the status, controls and some moves,
-   * but never too small to play on: tiny windows scroll instead.
+   * The largest board that leaves room (190px) for the status, controls and some
+   * moves, but never too small to play on: tiny windows scroll instead.
    */
   --smallest: min(100vw - 12px, 220px);
-  --board: max(var(--smallest), min(100vw - 12px, (100dvh - 210px) * 0.9, 640px));
+  --board: max(var(--smallest), min(100vw - 12px, (var(--free) - 190px) * 0.9, 640px));
 
   display: grid;
   grid-template-columns: max(var(--board), min(100vw - 12px, 300px));
@@ -134,7 +140,6 @@ main {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 50%;
   background: none;
   cursor: pointer;
   touch-action: none;
@@ -142,6 +147,8 @@ main {
 }
 
 .hits button:focus-visible {
+  /* Only here: a radius also cuts the corners off the tappable area. */
+  border-radius: 50%;
   outline: 3px solid var(--mark);
   outline-offset: -2px;
 }
@@ -286,10 +293,12 @@ main {
 }
 
 .moves {
-  min-height: 3em;
+  min-height: 1.6em; /* one row; after that, the page scrolls */
   margin: 10px 0 0;
   padding: 0 0 0 3.5em;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   font-variant-numeric: tabular-nums;
   line-height: 1.6;
 }
@@ -310,9 +319,6 @@ main {
 /* Wider than tall: board on the left, everything else beside it. */
 @media (orientation: landscape) and (min-width: 560px) {
   main {
-    --free: calc(
-      100dvh - max(10px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom))
-    );
     --board: max(var(--smallest), min(var(--free) * 0.9, 100vw - 300px, 720px));
 
     grid-template: auto minmax(0, 1fr) / var(--board) minmax(0, 300px);

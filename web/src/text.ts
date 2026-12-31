@@ -6,6 +6,8 @@ import {
   type GameState,
   type Piece,
   type PieceType,
+  type Square,
+  formatIccsMove,
   opposite,
 } from '@xiangqi/engine';
 
@@ -53,4 +55,29 @@ export function statusText(game: GameState): string {
     case 'resignation':
       return `${colorName(winner)} wins: ${loser} resigned`;
   }
+}
+
+/** What a tap selected, for screen readers. Empty when nothing is selected. */
+export function selectionText(
+  game: GameState,
+  selected: Square | null,
+  targets: readonly Square[],
+): string {
+  const piece = selected === null ? null : game.position.pieceAt(selected);
+  if (!piece) return '';
+  const count = targets.length === 1 ? '1 legal move' : `${targets.length} legal moves`;
+  return `${pieceName(piece)} selected, ${count}`;
+}
+
+/**
+ * The moves in ICCS notation, in rows of Red's move then Black's, numbered from
+ * `first`. A game that starts with Black to move leaves Red's first cell null.
+ */
+export function moveRows(game: GameState): { first: number; rows: (string | null)[][] } {
+  const start = game.initialPosition;
+  const cells: (string | null)[] = game.moves.map(formatIccsMove);
+  if (cells.length > 0 && start.sideToMove === 'black') cells.unshift(null);
+  const rows: (string | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 2) rows.push(cells.slice(i, i + 2));
+  return { first: start.fullmove, rows };
 }

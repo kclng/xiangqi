@@ -37,7 +37,7 @@ npm run dev           # run the web app locally
 npm run check         # everything CI runs, in the same order; or one by one:
 npm test              # run all tests
 npm run build         # build all packages
-npm run smoke         # import the built engine package and run it
+npm run smoke         # check the built engine package and web app
 npm run typecheck     # type-check, including tests
 npm run lint          # ESLint
 npm run format:check  # Prettier check (npm run format to fix)
