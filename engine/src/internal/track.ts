@@ -3,8 +3,7 @@
  * adjudication itself (docs/contract.md §5). Not exported from the package.
  *
  * GameState wraps a Track and never changes it. Code that visits many
- * positions (record replay now, bot search in Milestone 2) drives one Track
- * with make/unmake instead of building a GameState for every position.
+ * positions (record replay, search) drives one Track with make/unmake instead of building a GameState for every position.
  */
 
 import { type GameStatus, ONGOING, drawBy, winFor } from '../status.js';
@@ -75,13 +74,28 @@ export class Track {
    */
   make(m: number): void {
     if (this.#status.result !== 'ongoing') throw new Error('make: the game is over');
-    const halfmove = this.board.halfmove;
-    const captured = this.board.make(m);
+    if (!this.tryMake(m)) throw new Error('make: the move leaves the general in check');
+    this.#status = this.judge();
+  }
+
+  /**
+   * For search: play a pseudo-legal move without judging the result. Returns false,
+   * changing nothing, if it would leave the mover's own general in check. `status`
+   * stays "ongoing": ask `judgeHistory`, and treat having no legal move as lost.
+   */
+  tryMake(m: number): boolean {
+    const { board } = this;
+    const { halfmove } = board;
+    const captured = board.make(m);
+    if (board.inCheck(-board.side as Side)) {
+      board.unmake(m, captured, halfmove);
+      return false;
+    }
     this.moves.push(m);
     this.undo.push({ captured, halfmove });
-    this.keys.push(placementKey(this.board));
-    this.checks.push(this.board.inCheck(this.board.side));
-    this.#status = this.judge();
+    this.keys.push(placementKey(board));
+    this.checks.push(board.inCheck(board.side));
+    return true;
   }
 
   /** Take back the last move, restoring the board, counters and history exactly. */
@@ -92,7 +106,7 @@ export class Track {
     this.board.unmake(m, u.captured, u.halfmove);
     this.keys.pop();
     this.checks.pop();
-    // make() only ever plays from an ongoing game.
+    // make() and tryMake() only ever play from an ongoing game.
     this.#status = ONGOING;
   }
 
@@ -118,11 +132,17 @@ export class Track {
 
   /** Judge the current position, highest precedence first (contract §5.3, §5.4). */
   private judge(): GameStatus {
-    const { board, moves } = this;
+    const { board } = this;
     if (!board.hasLegalMove()) {
       const winner = colorFromSide(-board.side as Side);
       return winFor(winner, this.inCheck ? 'checkmate' : 'stalemate');
     }
+    return this.judgeHistory();
+  }
+
+  /** The rules that look at the game so far. A side without a legal move comes before them. */
+  judgeHistory(): GameStatus {
+    const { board, moves } = this;
     const { count, previous } = this.occurrences();
     if (count >= 3) return this.judgeRepetition(previous);
     if (board.halfmove >= NO_CAPTURE_LIMIT) return drawBy('no_capture');

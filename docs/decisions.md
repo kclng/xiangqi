@@ -133,3 +133,27 @@ Soft-ratified by Kevin.
    support and no service worker, which stays out of scope (spec §3.2).
 6. **Dependabot opens grouped updates once a month**, with major versions as separate
    pull requests, grouped only for packages that must move together. Kevin merges them like any other.
+
+## Milestone 2, PR 3
+
+Agreed with Kevin beforehand:
+
+1. **The bots are two PRs:** the search and its tests, then the bots in the app.
+2. **No bot thinks longer than 60 seconds per move.** That is a hard cap, not a target.
+
+Soft-ratified by Kevin:
+
+3. **Levels search to a fixed depth**, with the cap only as a backstop, so that a level is
+   equally strong on every device and can serve as a yardstick for the network later.
+4. **Alpha-beta without a transposition table.** It is fast enough at the depths we need,
+   simpler to check, and exact about repetition, which such tables blur.
+5. **The evaluation is material plus piece-square tables, with numbers written by hand for
+   this project** (spec §5, Milestone 2), so there is nothing to license.
+6. **Greedy takes a win on the spot before any capture**, and equal choices are random, from
+   a seed the caller controls.
+
+Added at Kevin's request:
+
+7. **A temperature and a seed control how much the search varies its moves.** The
+   temperature tunes it, and the same seed repeats the same choices. It is off by default,
+   and never gives up a forced win.

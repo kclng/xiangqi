@@ -8,21 +8,41 @@ reason. Remove an item once it is done.
 
 From PR 2b:
 
-- **Search API for the bot worker.** Decided in PR 2b: search drives one mutable
-  `Track` (`engine/src/internal/track.ts`, make/unmake with full adjudication),
-  not `GameState` or `legalMoves`/`playMove`. `Track` is internal for now. Export
-  a thin wrapper together with the alpha-beta bot that uses it, so its shape
-  (move ordering, when to skip the mate test at leaves) comes from a real caller.
-  `Track.make` judges every node in full (mate test, position key, repetition
-  scan), so expect to split it: search needs a `make` that skips the mate test
-  where it already generates moves. The measured 4 µs per node is on a server
-  CPU; measure on the iPhone before setting search budgets.
 - **`GameState` conveniences**, once the UI shows what it needs: a `ply` getter
   (`moves` builds a new array on each access), and whether the method
   `game.legalMoves()` and the function `legalMoves(position)` are too easy to mix up
   (the function ignores the end of the game).
-- **Zobrist hash**, only if alpha-beta gets a transposition table. Repetition does
-  not need one: it uses the exact `positionKey`.
+- **Transposition table and Zobrist hash**, only if the search turns out too slow on the
+  iPhone. Plain alpha-beta reaches depth 6 in about 2 s on a server. Repetition does not
+  need a hash: it uses the exact `positionKey`.
+
+From Milestone 2, PR 3:
+
+- **Measure the search on the iPhone** before fixing the depth of each level, and choose by
+  the slowest moves, not the typical ones. A level is only equally strong on every device if
+  the 60 s cap never cuts it short. If the iPhone is 2 to 4 times slower than the server,
+  depth 6 could take up to about 50 s, so depth 5 is the likelier top level.
+- **Always have a move.** `search` returns one however early `shouldStop` ends it. If the
+  app has to kill the worker at the cap instead, it plays `greedyMove`, worked out outside
+  the worker.
+- **Keep alpha-beta's options out of the bot interface.** Depth and temperature belong to
+  this bot. The network bot needs others behind the same `chooseMove`.
+- **Decide whether to show progress.** `search` reports nothing until it is done. If the app
+  should show the depth reached, it needs a callback after each depth.
+- **Allocations in the search** (`placementKey` builds a string for every move), only if the
+  iPhone turns out too slow.
+- **Choose each level's temperature**, and give every game against a bot its own seed, saved
+  with the game. About 5 varies the openings at no measurable cost in strength. Keep it at
+  0, or use fixed seeds, when measuring.
+- **Small corrections from Muse's re-review of PR 3**, for PR 4:
+  - The comment on `randomFor` (`engine/src/random.ts`) says a position link gives "the same
+    choices". It gives the same random numbers. The choice can differ, because the link
+    leaves out the earlier moves that count for repetition. The README has it right.
+  - The test title "depends on the seed and the ply" (`engine/test/search.test.ts`) should
+    say "the position".
+- **Busier positions for the minimax comparison.** The node budget in "in positions from
+  random games" drops positions with many captures, which is where following exchanges
+  matters most. Add some that are small enough to work out in full.
 
 From Milestone 2, PR 1:
 

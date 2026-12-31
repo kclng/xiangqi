@@ -56,7 +56,8 @@ publishes the app to <https://kclng.github.io/xiangqi/>.
       alpha-beta), deployed to GitHub Pages
   - [x] PR 1: board UI, two players on one device
   - [x] PR 2: Pages deployment, saved games, shareable positions
-  - [ ] PR 3: baseline bots, in a worker
+  - [x] PR 3: alpha-beta search, random and greedy bots, in the engine
+  - [ ] PR 4: bots in the app, in a worker
 - [ ] **3. Training skeleton**: Python rules implementation, NN encoding
       contract, end-to-end CPU smoke test, iPhone inference benchmark
 - [ ] **4. Supervised / distillation pretraining**: first real checkpoint,
