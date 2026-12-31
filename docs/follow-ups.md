@@ -26,14 +26,14 @@ From PR 2b:
 
 From the PR 1 review, deferred at the time:
 
-- A `development`/source export condition (or Vite alias) for `@xiangqi/engine`,
-  so Vite dev mode does not depend on a fresh `dist/`.
-- One root `check` script used by CI, the PR template and the README, instead
-  of repeating the command list.
 - Dependabot for npm and GitHub Actions, grouped, so the pinned action SHAs and
   caret ranges do not go stale.
-- When `web/` ships bundled code, the licenses of bundled transitive
-  dependencies become attribution obligations in `NOTICE.md`.
+
+From Milestone 2, PR 1:
+
+- **Automated browser tests.** The UI was driven by a throwaway Playwright script.
+  Decide with the bots, whose cancellation and worker behavior unit tests cannot
+  cover, whether a committed browser test is worth the dependency and CI time.
 
 ## Milestone 3 and later (training)
 

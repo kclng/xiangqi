@@ -1,0 +1,218 @@
+import { type KeyboardEvent, memo, useRef, useState } from 'react';
+import {
+  FILES,
+  type GameState,
+  type Piece,
+  RANKS,
+  type Square,
+  fileOf,
+  makeSquare,
+  rankOf,
+  squareName,
+} from '@xiangqi/engine';
+import { glyph, pieceName } from './text.js';
+
+/** Drawing units per board step. Intersections sit at the middle of each cell. */
+const CELL = 100;
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Display column and row (0-based from the top left), and its inverse. */
+const toCell = (square: Square, flipped: boolean): [number, number] =>
+  flipped
+    ? [FILES - 1 - fileOf(square), rankOf(square)]
+    : [fileOf(square), RANKS - 1 - rankOf(square)];
+const fromCell = (col: number, row: number, flipped: boolean): Square =>
+  flipped ? makeSquare(FILES - 1 - col, row) : makeSquare(col, RANKS - 1 - row);
+
+const center = (square: Square, flipped: boolean): Point => {
+  const [col, row] = toCell(square, flipped);
+  return { x: (col + 0.5) * CELL, y: (row + 0.5) * CELL };
+};
+
+export interface BoardProps {
+  readonly game: GameState;
+  readonly selected: Square | null;
+  readonly targets: readonly Square[];
+  readonly flipped: boolean;
+  readonly onTap: (square: Square) => void;
+}
+
+/**
+ * The board: one drawing, and on top of it a grid of 90 invisible buttons, each
+ * a full cell in size, which take all input.
+ */
+export function Board({ game, selected, targets, flipped, onTap }: BoardProps) {
+  const { position } = game;
+  const last = game.moves.at(-1);
+  const checked = game.inCheck ? position.generalSquare(position.sideToMove) : null;
+
+  return (
+    <div className="board">
+      <svg viewBox={`0 0 ${FILES * CELL} ${RANKS * CELL}`} aria-hidden="true">
+        <Lines />
+        {last && <Corners at={center(last.from, flipped)} />}
+        {position.pieces().map(({ square, piece }) => (
+          <Disc key={square} piece={piece} at={center(square, flipped)} />
+        ))}
+        {last && <Corners at={center(last.to, flipped)} />}
+        {checked !== null && <Ring at={center(checked, flipped)} kind="check" />}
+        {selected !== null && (
+          // Inside the check ring when both are on the general.
+          <Ring at={center(selected, flipped)} kind="selected" r={selected === checked ? 35 : 45} />
+        )}
+        {targets.map((square) => {
+          const at = center(square, flipped);
+          return position.pieceAt(square) ? (
+            <Ring key={square} at={at} kind="capture" />
+          ) : (
+            <circle key={square} className="target" cx={at.x} cy={at.y} r={15} />
+          );
+        })}
+      </svg>
+      <Hits
+        flipped={flipped}
+        onTap={onTap}
+        label={(square) => {
+          const piece = position.pieceAt(square);
+          const parts = [squareName(square)];
+          if (piece) parts.push(pieceName(piece));
+          if (square === selected) parts.push('selected');
+          if (square === checked) parts.push('in check');
+          if (targets.includes(square)) parts.push(piece ? 'can be captured' : 'legal move');
+          return parts.join(', ');
+        }}
+      />
+    </div>
+  );
+}
+
+interface HitsProps {
+  readonly flipped: boolean;
+  readonly onTap: (square: Square) => void;
+  readonly label: (square: Square) => string;
+}
+
+const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/** The buttons. The board is a single tab stop; arrow keys move within it. */
+function Hits({ flipped, onTap, label }: HitsProps) {
+  const [current, setCurrent] = useState<Square>(() => makeSquare(4, 0));
+  const buttons = useRef(new Map<Square, HTMLButtonElement>());
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const step = ARROWS[event.key];
+    // With a modifier, arrows are browser shortcuts (Alt+Left goes back).
+    if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const [col, row] = toCell(current, flipped);
+    const clamp = (value: number, size: number): number => Math.min(size - 1, Math.max(0, value));
+    const next = fromCell(clamp(col + step[0], FILES), clamp(row + step[1], RANKS), flipped);
+    buttons.current.get(next)?.focus(); // onFocus updates `current`
+  };
+
+  const squares = Array.from({ length: FILES * RANKS }, (_, i) =>
+    fromCell(i % FILES, Math.floor(i / FILES), flipped),
+  );
+  return (
+    <div className="hits" role="group" aria-label="Board" onKeyDown={onKeyDown}>
+      {squares.map((square) => (
+        <button
+          key={square}
+          type="button"
+          ref={(element) => {
+            if (element) buttons.current.set(square, element);
+            else buttons.current.delete(square);
+          }}
+          tabIndex={square === current ? 0 : -1}
+          aria-label={label(square)}
+          onFocus={() => setCurrent(square)}
+          onClick={() => onTap(square)}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Grid, palaces, river and the marks at cannon and soldier points. Symmetric, so never flipped. */
+const Lines = memo(function Lines() {
+  const at = (n: number): number => (n + 0.5) * CELL;
+  const right = at(FILES - 1);
+  const bottom = at(RANKS - 1);
+  let path = '';
+  for (let row = 0; row < RANKS; row++) path += `M${at(0)} ${at(row)}H${right}`;
+  for (let col = 0; col < FILES; col++) {
+    const edge = col === 0 || col === FILES - 1;
+    path += edge
+      ? `M${at(col)} ${at(0)}V${bottom}`
+      : `M${at(col)} ${at(0)}V${at(4)}M${at(col)} ${at(5)}V${bottom}`;
+  }
+  for (const top of [0, 7]) {
+    path += `M${at(3)} ${at(top)}L${at(5)} ${at(top + 2)}M${at(5)} ${at(top)}L${at(3)} ${at(top + 2)}`;
+  }
+
+  let marks = '';
+  const points = [2, 7].flatMap((row) => [1, 7].map((col) => [col, row] as const));
+  points.push(...[3, 6].flatMap((row) => [0, 2, 4, 6, 8].map((col) => [col, row] as const)));
+  for (const [col, row] of points) {
+    for (const dx of [-1, 1]) {
+      if (col + dx < 0 || col + dx >= FILES) continue;
+      for (const dy of [-1, 1]) {
+        marks += `M${at(col) + dx * 9} ${at(row) + dy * 25}v${-dy * 16}h${dx * 16}`;
+      }
+    }
+  }
+  return (
+    <g>
+      <path className="lines" d={path} />
+      <path className="marks" d={marks} />
+      <g className="river" lang="zh-Hans">
+        <text x={at(1.5)} y={at(4.5)} dy="0.36em">
+          楚河
+        </text>
+        <text x={at(6.5)} y={at(4.5)} dy="0.36em">
+          汉界
+        </text>
+      </g>
+    </g>
+  );
+});
+
+/** A piece. Red is a light disc, Black a dark one, so the sides differ without color. */
+const Disc = ({ piece, at }: { piece: Piece; at: Point }) => (
+  <g className={`piece ${piece.color}`} transform={`translate(${at.x} ${at.y})`} lang="zh-Hans">
+    <circle className="disc" r={45} />
+    <circle className="rim" r={38} />
+    <text dy="0.36em">{glyph(piece)}</text>
+  </g>
+);
+
+/** The light band under the ring keeps it visible around a dark piece. */
+interface RingProps {
+  readonly at: Point;
+  readonly kind: 'selected' | 'capture' | 'check';
+  readonly r?: number;
+}
+
+const Ring = ({ at, kind, r = 45 }: RingProps) => (
+  <g transform={`translate(${at.x} ${at.y})`}>
+    <circle className="ring band" r={r} />
+    <circle className={`ring ${kind}`} r={r} />
+  </g>
+);
+
+/** Corner brackets marking both ends of the last move. */
+const Corners = ({ at }: { at: Point }) => {
+  const path = [-1, 1]
+    .flatMap((dx) => [-1, 1].map((dy) => `M${dx * 47} ${dy * 28}V${dy * 47}H${dx * 28}`))
+    .join('');
+  return <path className="corners" d={path} transform={`translate(${at.x} ${at.y})`} />;
+};

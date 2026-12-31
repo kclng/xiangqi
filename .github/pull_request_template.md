@@ -15,12 +15,7 @@
 <!-- Exact commands run and their results (test counts, perft numbers). -->
 
 ```text
-npm run format:check
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npm run smoke
+npm run check
 ```
 
 ## Perft results

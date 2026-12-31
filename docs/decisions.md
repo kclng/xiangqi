@@ -88,3 +88,19 @@ Added in review and ratified by Kevin, including keeping it in v0:
    value counts, so `300.0` is 300, but booleans do not; `ply_cap` is at most
    2^53 − 1. JavaScript cannot tell `300.0` from `300`, so this is the only rule
    both languages can follow. It clarifies contract v0 without a version bump.
+
+## Milestone 2, PR 1 — proposed, not yet ratified
+
+1. **Milestone 2 is three PRs:** board UI for two players on one device; then Pages
+   deployment, saved games and shareable positions; then the bots. Deploying
+   second lets Kevin test on the iPhone before the bots arrive.
+2. **Pinch-zoom is off in the app.** The spec asks for no zooming while playing, and
+   a page zoomed by accident could not be zoomed back from the board, which takes
+   every touch. The cost is for low-vision players, who still have the system zoom.
+3. **The web app compiles the engine from source**, not from `engine/dist`, so it
+   can never run against a stale build.
+4. **Undo also takes back a resignation**, since it ends a game with one tap and a
+   confirmation. With two players on one device, undo is one move at a time; against
+   a bot it will be a full round (spec §3.2).
+5. **CI runs one command, `npm run check`**, the same one as in the README and the PR
+   template.

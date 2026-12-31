@@ -5,7 +5,8 @@
   "license": "MIT",
   "type": "module",
   "workspaces": [
-    "engine"
+    "engine",
+    "web"
   ],
   "engines": {
     "node": ">=26 <27"
@@ -17,7 +18,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "smoke": "node scripts/smoke-dist.mjs"
+    "smoke": "node scripts/smoke-dist.mjs",
+    "dev": "npm run dev -w @xiangqi/web",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run smoke"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

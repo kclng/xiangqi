@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "types": ["vite/client"],
+    // The engine's source, as in vite.config.ts, so no engine build is needed.
+    "paths": { "@xiangqi/engine": ["../engine/src/index.ts"] }
+  },
+  "include": ["src", "test"]
+}
