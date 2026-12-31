@@ -107,7 +107,9 @@ Ratified by Kevin.
 5. **CI runs one command, `npm run check`**, the same one as in the README and the PR
    template.
 
-## Milestone 2, PR 2 — proposed, not yet ratified
+## Milestone 2, PR 2, 2026-12-31
+
+Soft-ratified by Kevin.
 
 1. **Every push to `main` that passes CI is deployed**, as a second job in the same
    workflow, using exactly the build that was checked. There is no separate release
