@@ -82,7 +82,7 @@ None changes contract v0.
 5. **`GameRecordError.field`** names the field at fault. Like `FenError.code`, it
    is an engine convenience and not part of the contract.
 
-Proposed after review, not yet ratified:
+Added in review and ratified by Kevin, including keeping it in v0:
 
 6. **Integers in game records** (contract §6): any JSON number with an integral
    value counts, so `300.0` is 300, but booleans do not; `ply_cap` is at most
