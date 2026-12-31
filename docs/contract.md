@@ -12,9 +12,6 @@ Version 0 freezes coordinates, notation, the status model, the game-record
 format and the repetition ruleset. The neural-network encoding is added in
 Milestone 3, before any training data is generated.
 
-Items marked **OPEN** are not yet decided. They must be settled, and this
-document updated, before the code that depends on them is written.
-
 ## 1. Sides and pieces
 
 Two sides: **Red** moves first and starts at the bottom of the board; **Black**
@@ -79,7 +76,7 @@ The FEN has six space-separated fields:
   sum to 9.
 - **Side:** `w` for Red, `b` for Black.
 - **Fields 3 and 4:** always `-` (Xiangqi has no castling or en passant).
-- **Halfmove:** the no-capture counter (see §4.2).
+- **Halfmove:** plies since the last capture, 0–120 (see §4.2).
 - **Fullmove:** starts at 1 and increases by one after each Black move.
 
 Initial position:
@@ -90,18 +87,41 @@ rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1
 
 Serialization always produces this canonical form.
 
-The parser has a `strict` mode and a `permissive` mode, specified in
-Milestone 1, PR 2. In outline: strict rejects structurally impossible
-positions; permissive also accepts documented aliases (`E`/`e` for
-elephants, `H`/`h` for horses, `r` for Red to move) and board-only FENs, and
-reports every normalization it made.
+### 2.5 FEN parsing modes
 
-**OPEN (before PR 2):**
+The parser has two modes. Both always serialize back to canonical FEN.
 
-1. Does permissive mode skip the structural checks? If it does, what does the
-   engine do with a position in which a general can be captured?
-2. For a board-only FEN, what are the defaults for side to move and the two
-   counters? (Proposal: Red to move, `0 1`.)
+**Strict** rejects any structurally impossible position:
+
+- not exactly one general per side, or a general outside its palace;
+- the side **not** to move is in check (this includes the two generals facing
+  each other on an open file);
+- an advisor or elephant on a point it can never reach;
+- a soldier on an impossible square (behind its starting rank, or on files
+  `b`, `d`, `f` or `h` before crossing the river);
+- more pieces of a type than a side starts with (1 general, 2 advisors, 2
+  elephants, 2 horses, 2 chariots, 2 cannons, 5 soldiers);
+- a rank that does not sum to 9, an unknown piece letter, or a malformed field;
+- a halfmove counter above 120 (see §4.2), or a fullmove number below 1.
+
+**Permissive** is for importing positions from other sources. It:
+
+- accepts these aliases: `E`/`e` for elephants (`B`/`b`), `H`/`h` for horses
+  (`N`/`n`), and `r` for Red to move (`w`);
+- accepts a board-only FEN (just the first field) and fills in Red to move,
+  halfmove 0 and fullmove 1;
+- skips the "unrealistic position" checks: piece counts, advisor and elephant
+  points, and soldier squares;
+- still rejects positions the engine cannot play: not exactly one general per
+  side, a general outside its palace, or the side not to move in check
+  (including facing generals). So a general can never be captured;
+- still rejects malformed text and a halfmove counter above 120;
+- reports every normalization it made (each alias replaced, each field filled
+  in), so the caller can check or correct it. A caller that knows the real side
+  to move for a board-only FEN should pass it explicitly.
+
+Decided by Kevin on 2026-12-31; the permissive rules may be revisited if
+dataset import needs it.
 
 ## 3. Game status
 
@@ -153,22 +173,19 @@ repetition result.
 
 ### 4.2 No-capture rule
 
-After 120 consecutive halfmoves (plies) without a capture, the game is drawn
-(`no_capture`), unless the move that reached 120 delivers checkmate or
-stalemate, in which case that result stands.
+- The halfmove counter counts plies since the last capture. It resets to 0
+  on a capture and **only** on a capture; soldier moves do not reset it (unlike
+  pawn moves in Western chess).
+- When the counter reaches 120 (60 moves by each side without a capture), the
+  game is drawn (`no_capture`), unless the move that reached 120 delivers
+  checkmate or stalemate, in which case that result stands.
+- If the same move also produces a third occurrence of a position, the
+  repetition result (§4.1) applies instead, so that a side cannot escape a
+  `perpetual_check` loss through the no-capture draw.
+- A FEN with a halfmove counter of exactly 120 is accepted and describes a
+  finished game; above 120 is rejected (§2.5).
 
-**OPEN (before PR 2):**
-
-1. Does the halfmove counter reset only on captures, or also on soldier moves
-   (as pawn moves do in Western chess)? (Proposal: captures only, since the
-   rule is "no capture".)
-2. If a single move produces a third occurrence **and** reaches 120 halfmoves,
-   which applies? This matters when the repetition is a perpetual check, which
-   is a loss rather than a draw. (Proposal: the repetition result, so that
-   perpetual check cannot be escaped through the draw.)
-3. How does strict FEN parsing treat a halfmove counter of 120 or more:
-   reject it, or accept it as an already-drawn position? (Proposal: reject
-   values above 120; accept 120 as a finished game.)
+Decided by Kevin on 2026-12-31.
 
 ### 4.3 Ply cap (training games only)
 
@@ -203,5 +220,6 @@ A finished or unfinished game is stored as JSON:
 
 ## 6. Change log
 
-- **v0** (Milestone 1, PR 1): coordinates, ICCS, transforms, FEN layout,
-  status model, `house-v1`, game-record format.
+- **v0** (Milestone 1, PR 1): coordinates, ICCS, transforms, FEN layout and
+  parsing modes, status model, `house-v1` (repetition, perpetual check,
+  no-capture counter and precedence), game-record format.
