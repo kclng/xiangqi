@@ -4,3 +4,5 @@ node_modules/
 package-lock.json
 # The spec is authored outside this repo; do not reformat it.
 docs/claude-spec-handoff-v4.md
+# Fixtures are shared with the Python implementation; keep them as generated.
+shared/fixtures/

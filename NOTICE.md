@@ -21,13 +21,14 @@ default to "TBD — do not publish".
 Packages installed through npm (and, from Milestone 3, Python packages) are
 not vendored into this repository; each is distributed under its own license.
 
-| Package            | Use             | License    |
-| ------------------ | --------------- | ---------- |
-| typescript         | dev: compiler   | Apache-2.0 |
-| vitest             | dev: tests      | MIT        |
-| eslint, @eslint/js | dev: lint       | MIT        |
-| typescript-eslint  | dev: lint       | MIT        |
-| prettier           | dev: formatting | MIT        |
+| Package            | Use                                  | License    |
+| ------------------ | ------------------------------------ | ---------- |
+| typescript         | dev: compiler                        | Apache-2.0 |
+| vitest             | dev: tests                           | MIT        |
+| eslint, @eslint/js | dev: lint                            | MIT        |
+| typescript-eslint  | dev: lint                            | MIT        |
+| prettier           | dev: formatting                      | MIT        |
+| @types/node        | dev: Node type definitions for tests | MIT        |
 
 This table lists direct dependencies only and is updated in the same PR that
 adds or removes one.

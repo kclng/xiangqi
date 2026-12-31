@@ -1,0 +1,1687 @@
+{
+  "schema": "xiangqi-fixtures/fen",
+  "fixture_schema_version": 1,
+  "contract_version": 0,
+  "description": "Each case: input text, mode, expect accept/reject. Accepted cases give the canonical FEN and the exact sequence of normalization kinds (contract §3.3). Reject reasons are not part of the contract.",
+  "cases": [
+    {
+      "id": "initial/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [],
+      "note": "canonical initial position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "initial/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [],
+      "note": "canonical initial position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-initial/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-initial/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-cannon-screen/strict",
+      "mode": "strict",
+      "input": "5k3/1r7/9/9/1n7/9/9/1C7/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/1r7/9/9/1n7/9/9/1C7/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-cannon-screen/permissive",
+      "mode": "permissive",
+      "input": "5k3/1r7/9/9/1n7/9/9/1C7/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/1r7/9/9/1n7/9/9/1C7/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-horse-legs/strict",
+      "mode": "strict",
+      "input": "5k3/9/9/9/4C4/3pN4/9/9/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/9/9/9/4C4/3pN4/9/9/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-horse-legs/permissive",
+      "mode": "permissive",
+      "input": "5k3/9/9/9/4C4/3pN4/9/9/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/9/9/9/4C4/3pN4/9/9/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-elephant-eye-river/strict",
+      "mode": "strict",
+      "input": "5k3/9/9/9/9/2B6/3n5/4B4/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/9/9/9/9/2B6/3n5/4B4/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-elephant-eye-river/permissive",
+      "mode": "permissive",
+      "input": "5k3/9/9/9/9/2B6/3n5/4B4/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/9/9/9/9/2B6/3n5/4B4/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-flying-general-pin/strict",
+      "mode": "strict",
+      "input": "4k4/9/9/9/9/9/4C4/9/9/4K4 w - - 0 1",
+      "expect": "accept",
+      "canonical": "4k4/9/9/9/9/9/4C4/9/9/4K4 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-flying-general-pin/permissive",
+      "mode": "permissive",
+      "input": "4k4/9/9/9/9/9/4C4/9/9/4K4 w - - 0 1",
+      "expect": "accept",
+      "canonical": "4k4/9/9/9/9/9/4C4/9/9/4K4 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-flying-general-step/strict",
+      "mode": "strict",
+      "input": "4k4/9/9/9/9/9/9/9/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "4k4/9/9/9/9/9/9/9/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-flying-general-step/permissive",
+      "mode": "permissive",
+      "input": "4k4/9/9/9/9/9/9/9/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "4k4/9/9/9/9/9/9/9/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-soldiers-red/strict",
+      "mode": "strict",
+      "input": "5k2P/9/9/9/2P6/9/P8/9/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k2P/9/9/9/2P6/9/P8/9/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-soldiers-red/permissive",
+      "mode": "permissive",
+      "input": "5k2P/9/9/9/2P6/9/P8/9/9/3K5 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k2P/9/9/9/2P6/9/P8/9/9/3K5 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-soldiers-black/strict",
+      "mode": "strict",
+      "input": "3k5/9/9/p8/9/2p6/9/9/9/5K2p b - - 0 1",
+      "expect": "accept",
+      "canonical": "3k5/9/9/p8/9/2p6/9/9/9/5K2p b - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-soldiers-black/permissive",
+      "mode": "permissive",
+      "input": "3k5/9/9/p8/9/2p6/9/9/9/5K2p b - - 0 1",
+      "expect": "accept",
+      "canonical": "3k5/9/9/p8/9/2p6/9/9/9/5K2p b - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-checkmate/strict",
+      "mode": "strict",
+      "input": "R3k4/1R7/9/9/9/9/9/9/9/3K5 b - - 0 1",
+      "expect": "accept",
+      "canonical": "R3k4/1R7/9/9/9/9/9/9/9/3K5 b - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-checkmate/permissive",
+      "mode": "permissive",
+      "input": "R3k4/1R7/9/9/9/9/9/9/9/3K5 b - - 0 1",
+      "expect": "accept",
+      "canonical": "R3k4/1R7/9/9/9/9/9/9/9/3K5 b - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-stalemate/strict",
+      "mode": "strict",
+      "input": "3k5/8R/9/9/9/9/9/9/9/4K4 b - - 0 1",
+      "expect": "accept",
+      "canonical": "3k5/8R/9/9/9/9/9/9/9/4K4 b - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-stalemate/permissive",
+      "mode": "permissive",
+      "input": "3k5/8R/9/9/9/9/9/9/9/4K4 b - - 0 1",
+      "expect": "accept",
+      "canonical": "3k5/8R/9/9/9/9/9/9/9/4K4 b - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-cannon-check/strict",
+      "mode": "strict",
+      "input": "3k5/9/4c4/9/9/4n4/9/9/R8/4K4 w - - 0 1",
+      "expect": "accept",
+      "canonical": "3k5/9/4c4/9/9/4n4/9/9/R8/4K4 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-cannon-check/permissive",
+      "mode": "permissive",
+      "input": "3k5/9/4c4/9/9/4n4/9/9/R8/4K4 w - - 0 1",
+      "expect": "accept",
+      "canonical": "3k5/9/4c4/9/9/4n4/9/9/R8/4K4 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-horse-check/strict",
+      "mode": "strict",
+      "input": "5k3/9/9/9/9/9/3n5/9/4K4/9 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/9/9/9/9/9/3n5/9/4K4/9 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-horse-check/permissive",
+      "mode": "permissive",
+      "input": "5k3/9/9/9/9/9/3n5/9/4K4/9 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/9/9/9/9/9/3n5/9/4K4/9 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-horse-hobbled/strict",
+      "mode": "strict",
+      "input": "5k3/9/9/9/9/9/3n5/3A5/4K4/9 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/9/9/9/9/9/3n5/3A5/4K4/9 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-horse-hobbled/permissive",
+      "mode": "permissive",
+      "input": "5k3/9/9/9/9/9/3n5/3A5/4K4/9 w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/9/9/9/9/9/3n5/3A5/4K4/9 w - - 0 1",
+      "normalizations": [],
+      "note": "movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-120/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 120 40",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 120 40",
+      "normalizations": [],
+      "note": "halfmove 120 is accepted (a finished game)",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-120/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 120 40",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 120 40",
+      "normalizations": [],
+      "note": "halfmove 120 is accepted (a finished game)",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "fullmove-max/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 0 999999",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 0 999999",
+      "normalizations": [],
+      "note": "fullmove with 6 digits",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "fullmove-max/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 0 999999",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 0 999999",
+      "normalizations": [],
+      "note": "fullmove with 6 digits",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-outer/permissive",
+      "mode": "permissive",
+      "input": "  rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1  ",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "whitespace"
+      ],
+      "note": "permissive strips/collapses space, tab, CR, LF",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-outer/strict",
+      "mode": "strict",
+      "input": "  rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1  ",
+      "expect": "reject",
+      "note": "strict allows only single spaces between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-tab/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR\tw - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "whitespace"
+      ],
+      "note": "permissive strips/collapses space, tab, CR, LF",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-tab/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR\tw - - 0 1",
+      "expect": "reject",
+      "note": "strict allows only single spaces between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-double/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR  w  -  -  0  1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "whitespace"
+      ],
+      "note": "permissive strips/collapses space, tab, CR, LF",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-double/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR  w  -  -  0  1",
+      "expect": "reject",
+      "note": "strict allows only single spaces between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-lf/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1\n",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "whitespace"
+      ],
+      "note": "permissive strips/collapses space, tab, CR, LF",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-lf/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1\n",
+      "expect": "reject",
+      "note": "strict allows only single spaces between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-crlf/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1\r\n",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "whitespace"
+      ],
+      "note": "permissive strips/collapses space, tab, CR, LF",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-crlf/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1\r\n",
+      "expect": "reject",
+      "note": "strict allows only single spaces between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-leading-lf/permissive",
+      "mode": "permissive",
+      "input": "\nrnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "whitespace"
+      ],
+      "note": "permissive strips/collapses space, tab, CR, LF",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "ws-leading-lf/strict",
+      "mode": "strict",
+      "input": "\nrnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "strict allows only single spaces between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "board-only/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "filled_side",
+        "filled_counters"
+      ],
+      "note": "board-only FEN gets w 0 1",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "board-only/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",
+      "expect": "reject",
+      "note": "strict needs 6 fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "two-fields/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 0 1",
+      "normalizations": [
+        "filled_counters"
+      ],
+      "note": "board and side get 0 1",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "two-fields/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b",
+      "expect": "reject",
+      "note": "strict needs 6 fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "alias-pieces/permissive",
+      "mode": "permissive",
+      "input": "rheakaehr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RHEAKAEHR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "alias_piece",
+        "alias_piece",
+        "alias_piece",
+        "alias_piece",
+        "alias_piece",
+        "alias_piece",
+        "alias_piece",
+        "alias_piece"
+      ],
+      "note": "E/e and H/h, one entry per letter",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "alias-pieces/strict",
+      "mode": "strict",
+      "input": "rheakaehr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RHEAKAEHR w - - 0 1",
+      "expect": "reject",
+      "note": "strict rejects aliases",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "alias-side/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "alias_side"
+      ],
+      "note": "side r means Red",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "alias-side/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1",
+      "expect": "reject",
+      "note": "strict rejects side r",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "merged-digits/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/45/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "merged_digits"
+      ],
+      "note": "adjacent digits merged",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "merged-digits/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/45/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "strict rejects adjacent digits",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "order-across-fields/permissive",
+      "mode": "permissive",
+      "input": " rheakaehr/9/1c32c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [
+        "whitespace",
+        "alias_piece",
+        "alias_piece",
+        "alias_piece",
+        "alias_piece",
+        "merged_digits",
+        "alias_side",
+        "filled_counters"
+      ],
+      "note": "canonical order: whitespace, board in scan order, side, counters",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "order-within-rank/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/11EAKAE1R w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/2BAKAB1R w - - 0 1",
+      "normalizations": [
+        "merged_digits",
+        "alias_piece",
+        "alias_piece"
+      ],
+      "note": "alias_piece and merged_digits interleave by position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "extra-chariot/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/4R4/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/4R4/RNBAKABNR w - - 0 1",
+      "normalizations": [],
+      "note": "permissive skips piece counts",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "extra-chariot/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/4R4/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "three red chariots",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "soldier-b3/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/1PP1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/1PP1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [],
+      "note": "permissive skips soldier squares",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "soldier-b3/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/1PP1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "soldier on b3 before the river",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "soldier-behind-start/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/2P1P1P1P/1C5C1/P8/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/2P1P1P1P/1C5C1/P8/RNBAKABNR w - - 0 1",
+      "normalizations": [],
+      "note": "permissive skips soldier squares",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "soldier-behind-start/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/2P1P1P1P/1C5C1/P8/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "red soldier on rank 1",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "empty/strict",
+      "mode": "strict",
+      "input": "",
+      "expect": "reject",
+      "note": "empty input",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "empty/permissive",
+      "mode": "permissive",
+      "input": "",
+      "expect": "reject",
+      "note": "empty input",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "spaces-only/strict",
+      "mode": "strict",
+      "input": "   ",
+      "expect": "reject",
+      "note": "whitespace only",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "spaces-only/permissive",
+      "mode": "permissive",
+      "input": "   ",
+      "expect": "reject",
+      "note": "whitespace only",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "lf-only/strict",
+      "mode": "strict",
+      "input": "\n",
+      "expect": "reject",
+      "note": "whitespace only",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "lf-only/permissive",
+      "mode": "permissive",
+      "input": "\n",
+      "expect": "reject",
+      "note": "whitespace only",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "three-fields/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w -",
+      "expect": "reject",
+      "note": "3 fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "three-fields/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w -",
+      "expect": "reject",
+      "note": "3 fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "five-fields/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0",
+      "expect": "reject",
+      "note": "5 fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "five-fields/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0",
+      "expect": "reject",
+      "note": "5 fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "seven-fields/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1 0",
+      "expect": "reject",
+      "note": "7 fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "seven-fields/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1 0",
+      "expect": "reject",
+      "note": "7 fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "nbsp-trailing/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1 ",
+      "expect": "reject",
+      "note": "non-breaking space",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "nbsp-trailing/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1 ",
+      "expect": "reject",
+      "note": "non-breaking space",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "cr-between/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR\rw - - 0 1",
+      "expect": "reject",
+      "note": "CR between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "cr-between/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR\rw - - 0 1",
+      "expect": "reject",
+      "note": "CR between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "lf-between/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR\nw - - 0 1",
+      "expect": "reject",
+      "note": "LF between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "lf-between/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR\nw - - 0 1",
+      "expect": "reject",
+      "note": "LF between fields",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "digit-zero/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/09/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "digit 0",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "digit-zero/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/09/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "digit 0",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "nine-ranks/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "9 ranks",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "nine-ranks/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "9 ranks",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "eleven-ranks/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "11 ranks",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "eleven-ranks/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "11 ranks",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "rank-short/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/8/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "rank sums to 8",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "rank-short/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/8/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "rank sums to 8",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "rank-long/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c2/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "rank sums to 10",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "rank-long/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c2/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "rank sums to 10",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "unknown-letter/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1X1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "letter X",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "unknown-letter/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1X1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "letter X",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "side-x/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR x - - 0 1",
+      "expect": "reject",
+      "note": "side x",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "side-x/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR x - - 0 1",
+      "expect": "reject",
+      "note": "side x",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "side-W/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR W - - 0 1",
+      "expect": "reject",
+      "note": "side W",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "side-W/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR W - - 0 1",
+      "expect": "reject",
+      "note": "side W",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "side-B/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR B - - 0 1",
+      "expect": "reject",
+      "note": "side B",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "side-B/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR B - - 0 1",
+      "expect": "reject",
+      "note": "side B",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "field3/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w a - 0 1",
+      "expect": "reject",
+      "note": "field 3 not -",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "field3/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w a - 0 1",
+      "expect": "reject",
+      "note": "field 3 not -",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "field4/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - x 0 1",
+      "expect": "reject",
+      "note": "field 4 not -",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "field4/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - x 0 1",
+      "expect": "reject",
+      "note": "field 4 not -",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-plus/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - +1 1",
+      "expect": "reject",
+      "note": "sign",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-plus/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - +1 1",
+      "expect": "reject",
+      "note": "sign",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-leading-zero/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 01 1",
+      "expect": "reject",
+      "note": "leading zero",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-leading-zero/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 01 1",
+      "expect": "reject",
+      "note": "leading zero",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-negative/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - -1 1",
+      "expect": "reject",
+      "note": "negative",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-negative/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - -1 1",
+      "expect": "reject",
+      "note": "negative",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-decimal/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 1.0 1",
+      "expect": "reject",
+      "note": "decimal point",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-decimal/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 1.0 1",
+      "expect": "reject",
+      "note": "decimal point",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-letter/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - a 1",
+      "expect": "reject",
+      "note": "non-digit",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-letter/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - a 1",
+      "expect": "reject",
+      "note": "non-digit",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-121/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 121 1",
+      "expect": "reject",
+      "note": "above 120",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "halfmove-121/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 121 1",
+      "expect": "reject",
+      "note": "above 120",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "fullmove-zero/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 0",
+      "expect": "reject",
+      "note": "fullmove below 1",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "fullmove-zero/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 0",
+      "expect": "reject",
+      "note": "fullmove below 1",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "fullmove-7-digits/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1000000",
+      "expect": "reject",
+      "note": "fullmove over 6 digits",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "fullmove-7-digits/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1000000",
+      "expect": "reject",
+      "note": "fullmove over 6 digits",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "fullmove-leading-zero/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 01",
+      "expect": "reject",
+      "note": "leading zero",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "fullmove-leading-zero/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 01",
+      "expect": "reject",
+      "note": "leading zero",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "two-red-generals/strict",
+      "mode": "strict",
+      "input": "3k5/9/9/9/9/9/9/9/4K4/5K3 w - - 0 1",
+      "expect": "reject",
+      "note": "two red generals",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "two-red-generals/permissive",
+      "mode": "permissive",
+      "input": "3k5/9/9/9/9/9/9/9/4K4/5K3 w - - 0 1",
+      "expect": "reject",
+      "note": "two red generals",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "no-black-general/strict",
+      "mode": "strict",
+      "input": "9/9/9/9/9/9/9/9/9/4K4 w - - 0 1",
+      "expect": "reject",
+      "note": "no black general",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "no-black-general/permissive",
+      "mode": "permissive",
+      "input": "9/9/9/9/9/9/9/9/9/4K4 w - - 0 1",
+      "expect": "reject",
+      "note": "no black general",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "general-outside-palace/strict",
+      "mode": "strict",
+      "input": "4k4/9/9/9/9/9/3K5/9/9/9 w - - 0 1",
+      "expect": "reject",
+      "note": "red general on d3",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "general-outside-palace/permissive",
+      "mode": "permissive",
+      "input": "4k4/9/9/9/9/9/3K5/9/9/9 w - - 0 1",
+      "expect": "reject",
+      "note": "red general on d3",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "advisor-off-point/strict",
+      "mode": "strict",
+      "input": "3k5/9/9/9/9/9/9/9/9/4AK3 w - - 0 1",
+      "expect": "reject",
+      "note": "red advisor on e0",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "advisor-off-point/permissive",
+      "mode": "permissive",
+      "input": "3k5/9/9/9/9/9/9/9/9/4AK3 w - - 0 1",
+      "expect": "reject",
+      "note": "red advisor on e0",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "advisor-other-palace/strict",
+      "mode": "strict",
+      "input": "3k5/4A4/9/9/9/9/9/9/9/5K3 w - - 0 1",
+      "expect": "reject",
+      "note": "red advisor on e8 (a Black advisor point)",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "advisor-other-palace/permissive",
+      "mode": "permissive",
+      "input": "3k5/4A4/9/9/9/9/9/9/9/5K3 w - - 0 1",
+      "expect": "reject",
+      "note": "red advisor on e8 (a Black advisor point)",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "elephant-across-river/strict",
+      "mode": "strict",
+      "input": "3k5/9/9/9/2B6/9/9/9/9/4K4 w - - 0 1",
+      "expect": "reject",
+      "note": "red elephant on c5",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "elephant-across-river/permissive",
+      "mode": "permissive",
+      "input": "3k5/9/9/9/2B6/9/9/9/9/4K4 w - - 0 1",
+      "expect": "reject",
+      "note": "red elephant on c5",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "elephant-off-point/strict",
+      "mode": "strict",
+      "input": "3k5/9/9/9/9/9/9/9/9/1B2K4 w - - 0 1",
+      "expect": "reject",
+      "note": "red elephant on b0",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "elephant-off-point/permissive",
+      "mode": "permissive",
+      "input": "3k5/9/9/9/9/9/9/9/9/1B2K4 w - - 0 1",
+      "expect": "reject",
+      "note": "red elephant on b0",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "not-to-move-in-check/strict",
+      "mode": "strict",
+      "input": "4k4/4R4/9/9/9/9/9/9/9/3K5 w - - 0 1",
+      "expect": "reject",
+      "note": "Black (not to move) is in check from e8",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "not-to-move-in-check/permissive",
+      "mode": "permissive",
+      "input": "4k4/4R4/9/9/9/9/9/9/9/3K5 w - - 0 1",
+      "expect": "reject",
+      "note": "Black (not to move) is in check from e8",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "facing-generals-w/strict",
+      "mode": "strict",
+      "input": "4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1",
+      "expect": "reject",
+      "note": "generals face on an open file",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "facing-generals-w/permissive",
+      "mode": "permissive",
+      "input": "4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1",
+      "expect": "reject",
+      "note": "generals face on an open file",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "facing-generals-b/strict",
+      "mode": "strict",
+      "input": "4k4/9/9/9/9/9/9/9/9/4K4 b - - 0 1",
+      "expect": "reject",
+      "note": "generals face on an open file",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "facing-generals-b/permissive",
+      "mode": "permissive",
+      "input": "4k4/9/9/9/9/9/9/9/9/4K4 b - - 0 1",
+      "expect": "reject",
+      "note": "generals face on an open file",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    }
+  ]
+}
