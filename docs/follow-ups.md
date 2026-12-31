@@ -64,6 +64,19 @@ From Milestone 2, PR 1:
 
 ## Ideas, not scheduled
 
+- **Introduce each bot in the app** (Kevin, 2026-12-31), so that a player does not have to
+  guess from its name. Each gets a plain explanation of how it plays and a short, funny
+  description in italics. Notes:
+  - The new game dialog has one short line per bot now, and just fits a small phone. So
+    perhaps show the longer text only for the bot that is chosen.
+  - The words belong next to the names in `web/src/bots.ts`.
+  - First drafts, for Kevin to change:
+    - Random: _Has read the rules. Has not read anything else._
+    - Greedy: _Never turns down a free lunch. Never asks why it is free._
+    - Easy: _Thinks before it moves. Briefly._
+    - Medium: _Saw that coming. Did not see what came after._
+    - Hard: _Knows what you are about to do, and is a little disappointed._
+    - Person: _Unpredictable. May need snacks._
 - **Analyze a finished game in the app** (Kevin, 2026-12-31). Step through the moves of a
   played game and see what the computer thinks the score was after each one. Notes for
   whoever picks it up:
