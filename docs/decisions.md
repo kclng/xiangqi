@@ -191,7 +191,7 @@ Soft-ratified by Kevin.
 ## Milestone 2, PR 6
 
 Kevin agreed to the plan: about as deep as `code-medium`, a graph to tap, the biggest
-mistakes with the better move, and games between two people too. The details are proposed:
+mistakes with the better move, and games between two people too. Soft-ratified by Kevin, details included:
 
 1. **Only a finished game can be analyzed**, in place of the Resign button. During a game it
    would be a hint.
