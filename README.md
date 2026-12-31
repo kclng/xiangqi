@@ -10,7 +10,8 @@ is a bonus.
 
 The full plan is in [`docs/claude-spec-handoff-v4.md`](docs/claude-spec-handoff-v4.md).
 The rules contract shared by all implementations is
-[`docs/contract.md`](docs/contract.md).
+[`docs/contract.md`](docs/contract.md), and ratified decisions are logged in
+[`docs/decisions.md`](docs/decisions.md).
 
 ## Layout
 

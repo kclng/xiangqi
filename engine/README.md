@@ -29,6 +29,15 @@ for building one directly. It knows the board rules only. Whether a game is
 over by repetition or the no-capture rule is the game state's job (PR 2b);
 `playMove` refuses only to go past a halfmove counter of 120.
 
+Two more behaviors worth knowing (ratified in
+[`docs/decisions.md`](../docs/decisions.md)):
+
+- `isSquareAttacked` counts the flying general only when the square holds the
+  other side's general; a general does not attack empty squares up the file.
+- `FenError.code` names why a FEN was rejected (for example `check` or
+  `palace`). It is for messages and engine tests; the contract fixes only
+  accept or reject, so fixtures do not compare it.
+
 ### Internals
 
 Move generation runs on an internal mutable board (`src/internal/`) with a flat
