@@ -80,6 +80,13 @@ describe('game fixtures', () => {
   });
 });
 
+describe('reference adjudicator', () => {
+  it('refuses to judge past the end of a game', () => {
+    const moves = [...SHUFFLE, ...SHUFFLE, 'h2e2'];
+    expect(() => adjudicate(INITIAL_FEN, moves, null)).toThrow(/move 9 follows the end/);
+  });
+});
+
 describe('GameState', () => {
   it('starts from the initial position with no cap', () => {
     const game = GameState.start();
@@ -122,6 +129,9 @@ describe('GameState', () => {
     expect(() => game.applyMove({ from: 0, to: 90 })).toThrow(RangeError);
     expect(() => game.applyMove({ from: 128, to: 9 })).toThrow(RangeError);
     expect(() => game.applyMove({ from: 0.5, to: 9 })).toThrow(RangeError);
+    for (const nothing of [null, undefined]) {
+      expect(() => game.applyMove(nothing as unknown as Move)).toThrow(RangeError);
+    }
   });
 
   it('refuses every action once the game is over', () => {
@@ -156,7 +166,7 @@ describe('GameState', () => {
   });
 
   it('rejects invalid ply caps', () => {
-    for (const plyCap of [0, -1, 1.5, NaN, Infinity, '300' as unknown as number]) {
+    for (const plyCap of [0, -1, 1.5, NaN, Infinity, 2 ** 53, '300' as unknown as number]) {
       expect(() => GameState.start(initialPosition(), { plyCap })).toThrow(RangeError);
     }
     expect(GameState.start(initialPosition(), {}).plyCap).toBeNull();

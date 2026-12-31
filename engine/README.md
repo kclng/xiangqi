@@ -38,6 +38,11 @@ game = readGameRecord(JSON.parse(json)); // validates and replays
 | `toGameRecord(game, provenance)` | the record as a plain object, ready for `JSON.stringify`                   |
 | `readGameRecord(value)`          | the `GameState` a parsed record describes; throws `GameRecordError` if bad |
 
+A `GameState` does not hold provenance, so `readGameRecord` does not return it:
+when loading and saving a game, keep `record.provenance` and pass it to
+`toGameRecord` again. `toGameRecord` copies it one level deep, so nested objects
+stay shared.
+
 To undo a move, keep the earlier `GameState`, or replay fewer moves.
 
 ## Positions

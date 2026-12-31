@@ -13,6 +13,14 @@ From PR 2b:
   not `GameState` or `legalMoves`/`playMove`. `Track` is internal for now. Export
   a thin wrapper together with the alpha-beta bot that uses it, so its shape
   (move ordering, when to skip the mate test at leaves) comes from a real caller.
+  `Track.make` judges every node in full (mate test, position key, repetition
+  scan), so expect to split it: search needs a `make` that skips the mate test
+  where it already generates moves. The measured 4 µs per node is on a server
+  CPU; measure on the iPhone before setting search budgets.
+- **`GameState` conveniences**, once the UI shows what it needs: a `ply` getter
+  (`moves` builds a new array on each access), and whether the method
+  `game.legalMoves()` and the function `legalMoves(position)` are too easy to mix up
+  (the function ignores the end of the game).
 - **Zobrist hash**, only if alpha-beta gets a transposition table. Repetition does
   not need one: it uses the exact `positionKey`.
 
@@ -36,6 +44,9 @@ From the PR 1 review, deferred at the time:
   lists "resign/adjudication thresholds"; leave the resign threshold disabled, so
   self-play games are played until the rules or the ply cap end them. Revisit
   with Kevin only if self-play throughput makes it worth it.
+- **Transforming whole games.** The engine has no `mirrorGame`/`colorSwapGame`; the
+  game fixture tests do it move by move (contract §2.4). Add them if data
+  augmentation needs whole games rather than positions.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
   choice itself waits for the benchmark at the spec §3.1 decision gate).
   Simulation and inference are coupled, so design them together:

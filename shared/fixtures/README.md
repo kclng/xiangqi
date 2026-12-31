@@ -50,9 +50,9 @@ follow the end of a game; only the status after the last ply is spelled out. A
 runner should check that too, and should run every case mirrored and
 color-swapped (contract §2.4).
 
-In `record.json`, `record` can be any JSON value. The cases avoid numbers such as
-`300.0`, which JavaScript cannot tell from `300`. They do include `true` and
-`false` where a number belongs, which a Python loader must not take for 1 and 0.
+In `record.json`, `record` can be any JSON value. Numbers follow contract §6: a
+Python loader must accept `300.0` as 300, and must not take `true` and `false` for
+1 and 0. There are cases for both.
 
 ## Sources
 

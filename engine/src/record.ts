@@ -77,6 +77,9 @@ export function toGameRecord(
 /**
  * Validate a record (contract §6) and return the game it describes. Takes the
  * output of `JSON.parse`; throws GameRecordError if anything is wrong.
+ *
+ * A GameState has no provenance: keep the record's own `provenance` and pass it
+ * to `toGameRecord` when saving the game again.
  */
 export function readGameRecord(value: unknown): GameState {
   if (!isPlainObject(value)) throw new GameRecordError(null, 'a game record must be an object');
@@ -154,8 +157,11 @@ function readMoves(moves: unknown): Move[] {
   });
 }
 
+/** A JSON object: not an array, and not a class instance such as a Date. */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  if (typeof value !== 'object' || value === null) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
 }
 
 function invalid(field: string, value: unknown): GameRecordError {

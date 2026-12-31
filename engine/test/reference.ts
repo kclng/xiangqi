@@ -165,7 +165,9 @@ export function legal(grid: Grid, red: boolean): string[] {
 /**
  * Reference adjudication of a whole game under house-v1, straight from contract
  * §5: no incremental state, every rule recomputed from the full history.
- * Returns "<result> <reason>" after each ply, starting with ply 0.
+ * Returns "<result> <reason>" after each ply, starting with ply 0. Throws if a
+ * move follows the end of the game: the rules below assume the game stops at the
+ * first third occurrence, at 120 and at the cap, and are wrong past that point.
  */
 export function adjudicate(fen: string, moves: readonly string[], plyCap: number | null): string[] {
   const { grid, red } = gridFromFen(fen);
@@ -197,6 +199,7 @@ export function adjudicate(fen: string, moves: readonly string[], plyCap: number
       out.push('ongoing null');
     }
     if (n === moves.length) return out;
+    if (out[n] !== 'ongoing null') throw new Error(`move ${n + 1} follows the end: ${out[n]}`);
 
     const move = moves[n]!;
     const [f, r, tf, tr] = [0, 1, 2, 3].map((i) =>

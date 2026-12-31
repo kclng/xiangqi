@@ -21,7 +21,11 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: 'ImportExpression[source.value=/engine.src/]',
+          selector: 'ImportExpression Literal[value=/engine.src/]',
+          message: "Import from '@xiangqi/engine'.",
+        },
+        {
+          selector: 'ImportExpression TemplateElement[value.raw=/engine.src/]',
           message: "Import from '@xiangqi/engine'.",
         },
       ],
@@ -48,6 +52,7 @@ export default tseslint.config(
         ...['process', 'Buffer', 'global', 'require', 'module', '__dirname', '__filename'].map(
           (name) => ({ name, message: NO_NODE }),
         ),
+        { name: 'globalThis', message: 'It would hide Node globals from this lint rule.' },
       ],
     },
   },

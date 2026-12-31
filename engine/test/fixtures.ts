@@ -127,8 +127,9 @@ export function checkFixture(data: unknown, name: string, schema: string): void 
     if (!Array.isArray(items) || items.length === 0) fail(`${list} is missing or empty`);
     const ids = new Set<string>();
     (items as Record<string, unknown>[]).forEach((item, i) => {
+      if (typeof item !== 'object' || item === null) return fail(`${list}[${i}] is not an object`);
       const id = item.id ?? item.move;
-      if (typeof id !== 'string') return fail(`${list}[${i}] has no id`);
+      if (typeof id !== 'string' || id.trim() === '') return fail(`${list}[${i}] has no id`);
       if (ids.has(id)) fail(`duplicate id ${id} in ${list}`);
       ids.add(id);
       const prov = item.provenance as Partial<Provenance> | undefined;

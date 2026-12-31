@@ -343,6 +343,12 @@ A finished or unfinished game is stored as JSON:
   `{}`. Its contents are free-form; their fields are defined by whichever
   milestone first produces such records.
 
+**Integers.** For `contract_version` and `ply_cap`, a JSON number with an integral
+value is an integer however it is written: `300`, `300.0` and `3e2` are the same,
+because some JSON readers cannot tell them apart. `true` and `false` are never
+integers. The largest valid `ply_cap` is 9007199254740991 (2^53 − 1), the largest
+integer that every common JSON reader holds exactly. Writers use plain digits.
+
 All eight fields are required. A record with any other top-level field is
 invalid under contract v0; adding a field means a new contract version.
 
@@ -357,3 +363,6 @@ more compact form, provided it converts losslessly to and from this one.
   result/reason pairings, `house-v1` (repetition, perpetual check,
   no-capture counter, loaded-position status, ply cap and precedence),
   game-record format with `contract_version`, `ply_cap` and validation rules.
+  - Clarified in Milestone 1, PR 2b, without a version bump: what counts as an
+    integer in a game record, and the largest `ply_cap` (§6). Contract v0 said only
+    "integer", and no v0 records or second implementation existed yet.

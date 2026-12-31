@@ -21,6 +21,8 @@ describe('fixture loader', () => {
     ['no case list', { ...good, cases: undefined }, /cases is missing/],
     ['an empty case list', { ...good, cases: [] }, /cases is missing or empty/],
     ['a duplicate id', { ...good, cases: [good.cases[0], good.cases[0]] }, /duplicate id a/],
+    ['a null case', { ...good, cases: [null] }, /cases\[0\] is not an object/],
+    ['an empty id', withCase({ id: '' }), /has no id/],
     ['no provenance', withCase({ provenance: undefined }), /provenance/],
     ['an unknown kind', withCase({ provenance: { kind: 'guess', source: 'x' } }), /provenance/],
     ['an empty source', withCase({ provenance: { kind: 'published', source: ' ' } }), /provenance/],

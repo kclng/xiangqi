@@ -81,3 +81,10 @@ None changes contract v0.
    that `applyMove` refuses. It takes a loaded FEN with such a number.
 5. **`GameRecordError.field`** names the field at fault. Like `FenError.code`, it
    is an engine convenience and not part of the contract.
+
+Proposed after review, not yet ratified:
+
+6. **Integers in game records** (contract §6): any JSON number with an integral
+   value counts, so `300.0` is 300, but booleans do not; `ply_cap` is at most
+   2^53 − 1. JavaScript cannot tell `300.0` from `300`, so this is the only rule
+   both languages can follow. It clarifies contract v0 without a version bump.

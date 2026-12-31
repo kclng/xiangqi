@@ -8,10 +8,13 @@ import {
   initialPosition,
   isCapture,
   isInCheck,
+  isLegalMove,
   isSquareAttacked,
+  opposite,
   parseFen,
   parseIccsMove,
   parseSquare,
+  pieceLetter,
   playMove,
   sortMoves,
 } from '../src/index.js';
@@ -154,5 +157,15 @@ describe('Position.fromPieces', () => {
     expect(() => isInCheck(p, green)).toThrow(RangeError);
     expect(() => isSquareAttacked(p, 0, green)).toThrow(RangeError);
     expect(() => p.generalSquare(green)).toThrow(RangeError);
+    expect(() => opposite(green)).toThrow(RangeError);
+    expect(() => pieceLetter({ color: green, type: 'horse' })).toThrow(RangeError);
+    expect(() => pieceLetter({ color: 'red', type: 'pawn' as 'soldier' })).toThrow(RangeError);
+    expect([opposite('red'), opposite('black')]).toEqual(['black', 'red']);
+  });
+
+  it('treats a missing move as an illegal one', () => {
+    const none = null as unknown as Move;
+    expect(isLegalMove(initialPosition(), none)).toBe(false);
+    expect(() => playMove(initialPosition(), none)).toThrow(RangeError);
   });
 });

@@ -190,10 +190,9 @@ export function sortMoves(moves: Move[]): Move[] {
  * which is the only API the web app and bots should use to play moves.
  */
 export function isLegalMove(position: Position, move: Move): boolean {
-  if (!isSquare(move.from) || !isSquare(move.to) || move.from === move.to) return false;
   const packed: number[] = [];
   unwrap(position).clone().legal(packed);
-  return packed.includes(packMove(move.from, move.to));
+  return packed.includes(packOrInvalid(move));
 }
 
 /**
@@ -217,11 +216,8 @@ export function playMove(position: Position, move: Move): Position {
   const board = unwrap(position).clone();
   const packed: number[] = [];
   board.legal(packed);
-  const m =
-    isSquare(move.from) && isSquare(move.to) && move.from !== move.to
-      ? packMove(move.from, move.to)
-      : -1;
-  if (!packed.includes(m)) throw new RangeError(`illegal move: ${describe(move)}`);
+  const m = packOrInvalid(move);
+  if (!packed.includes(m)) throw new RangeError(`illegal move: ${describeMove(move)}`);
   board.make(m);
   return wrap(board);
 }
@@ -247,7 +243,7 @@ export function isSquareAttacked(position: Position, square: Square, by: Color):
  */
 export function isCapture(position: Position, move: Move): boolean {
   if (!isSquare(move.from) || !isSquare(move.to)) {
-    throw new RangeError(`square out of range: ${describe(move)}`);
+    throw new RangeError(`square out of range: ${describeMove(move)}`);
   }
   const board = unwrap(position);
   const side = board.side;
@@ -263,7 +259,17 @@ export function checkCounters(halfmove: number, fullmove: number): void {
   }
 }
 
-function describe(move: Move): string {
+/**
+ * Package-internal: the packed move, or -1 (never a legal move) for anything
+ * malformed, including a missing move from plain JavaScript.
+ */
+export function packOrInvalid(move: Move | null | undefined): number {
+  if (!move || !isSquare(move.from) || !isSquare(move.to) || move.from === move.to) return -1;
+  return packMove(move.from, move.to);
+}
+
+/** Package-internal: a move for error messages, whatever it is. */
+export function describeMove(move: Move): string {
   try {
     return formatIccsMove(move);
   } catch {

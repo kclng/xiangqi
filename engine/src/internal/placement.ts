@@ -6,10 +6,7 @@
 
 import { FILES, RANKS } from '../coords.js';
 import type { Board } from './board.js';
-import { RED } from './codes.js';
-
-/** FEN letter by piece code + 7: Black (lowercase), empty, Red (uppercase). */
-const LETTERS = 'pcrnbak.KABNRCP';
+import { PIECE_LETTERS, RED } from './codes.js';
 
 /** `<board> <side>`: equal strings mean the same position for repetition. */
 export function placementKey(board: Board): string {
@@ -25,7 +22,7 @@ export function placementKey(board: Board): string {
       }
       if (empty > 0) out += empty;
       empty = 0;
-      out += LETTERS[code + 7]!;
+      out += PIECE_LETTERS[code + 7]!;
     }
     if (empty > 0) out += empty;
     out += rank > 0 ? '/' : ' ';

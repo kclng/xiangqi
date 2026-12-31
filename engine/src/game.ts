@@ -7,14 +7,22 @@
  * legal moves and `applyMove` refuses.
  */
 
-import { type Move, formatIccsMove, isSquare } from './coords.js';
+import type { Move } from './coords.js';
 import { initialPosition } from './fen.js';
-import { moveFrom, moveTo, packMove } from './internal/board.js';
+import { moveFrom, moveTo } from './internal/board.js';
 import { colorFromSide, sideFromColor } from './internal/codes.js';
 import { Track } from './internal/track.js';
 import type { Color } from './pieces.js';
 import { opposite } from './pieces.js';
-import { MAX_FULLMOVE, type Position, boardOf, legalMoves, positionFromBoard } from './position.js';
+import {
+  MAX_FULLMOVE,
+  type Position,
+  boardOf,
+  describeMove,
+  legalMoves,
+  packOrInvalid,
+  positionFromBoard,
+} from './position.js';
 import {
   type GameReason,
   type GameResult,
@@ -38,7 +46,12 @@ let fromTrack: (initial: Position, track: Track) => GameState;
 /** An immutable game: every change returns a new GameState. */
 export class GameState {
   readonly #initial: Position;
-  /** Never mutated once the GameState is built. */
+  /**
+   * Shared on purpose, and never mutated once a GameState holds it: `#position`
+   * wraps this track's board without copying, and `resign` and `agreeDraw` hand
+   * the same track to the new game. Playing on it would corrupt all of them, so
+   * code that needs to play must `clone()` it first, as `applyMove` does.
+   */
   readonly #track: Track;
   readonly #position: Position;
   readonly #status: GameStatus;
@@ -152,9 +165,9 @@ export class GameState {
   }
 }
 
-/** Contract §6: null, or an integer of at least 1. */
+/** Contract §6: null, or an integer from 1 to 2^53 − 1. */
 export function isPlyCap(value: unknown): value is number | null {
-  return value === null || (Number.isInteger(value) && (value as number) >= 1);
+  return value === null || (Number.isSafeInteger(value) && (value as number) >= 1);
 }
 
 /**
@@ -180,11 +193,8 @@ function playPacked(track: Track, move: Move): void {
   const { board } = track;
   const legal: number[] = [];
   board.legal(legal);
-  const valid = isSquare(move.from) && isSquare(move.to) && move.from !== move.to;
-  const m = valid ? packMove(move.from, move.to) : -1;
-  if (!legal.includes(m)) {
-    throw new RangeError(`illegal move: ${valid ? formatIccsMove(move) : JSON.stringify(move)}`);
-  }
+  const m = packOrInvalid(move);
+  if (!legal.includes(m)) throw new RangeError(`illegal move: ${describeMove(move)}`);
   if (colorFromSide(board.side) === 'black' && board.fullmove >= MAX_FULLMOVE) {
     throw new RangeError(`fullmove number would exceed ${MAX_FULLMOVE}`);
   }

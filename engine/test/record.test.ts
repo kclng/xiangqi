@@ -64,7 +64,10 @@ describe('game records', () => {
     const record = toGameRecord(GameState.start(), provenance);
     expect(record.provenance).toEqual(provenance);
     expect(record.provenance).not.toBe(provenance);
-    expect(() => toGameRecord(GameState.start(), [] as never)).toThrow(GameRecordError);
+    for (const bad of [[], null, new Date(), new Map()]) {
+      expect(() => toGameRecord(GameState.start(), bad as never)).toThrow(GameRecordError);
+      expect(errorOf({ ...record, provenance: bad })).toMatchObject({ field: 'provenance' });
+    }
   });
 
   it('survives hostile JSON values without other error types', () => {

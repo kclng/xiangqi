@@ -18,6 +18,9 @@ export const CHARIOT = 5;
 export const CANNON = 6;
 export const SOLDIER = 7;
 
+/** FEN letter by piece code + 7: Black (lowercase), empty, Red (uppercase). */
+export const PIECE_LETTERS = 'pcrnbak.KABNRCP';
+
 const TYPES: readonly PieceType[] = [
   'general',
   'advisor',

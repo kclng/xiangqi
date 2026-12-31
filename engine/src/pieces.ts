@@ -1,5 +1,8 @@
 /** Sides and pieces, per docs/contract.md §1. */
 
+import { PIECE_LETTERS, codeFromPiece, colorFromSide, sideFromColor } from './internal/codes.js';
+import type { Side } from './internal/codes.js';
+
 export type Color = 'red' | 'black';
 
 export type PieceType =
@@ -10,22 +13,15 @@ export interface Piece {
   readonly type: PieceType;
 }
 
+/** The other side. Throws RangeError for an unknown color. */
 export function opposite(color: Color): Color {
-  return color === 'red' ? 'black' : 'red';
+  return colorFromSide(-sideFromColor(color) as Side);
 }
 
-/** FEN letter for a piece: uppercase Red, lowercase Black (contract §1). */
+/**
+ * FEN letter for a piece: uppercase Red, lowercase Black (contract §1). Throws
+ * RangeError for an unknown color or type.
+ */
 export function pieceLetter(piece: Piece): string {
-  const letter = TYPE_LETTER[piece.type];
-  return piece.color === 'red' ? letter.toUpperCase() : letter;
+  return PIECE_LETTERS[codeFromPiece(piece) + 7]!;
 }
-
-const TYPE_LETTER: Readonly<Record<PieceType, string>> = {
-  general: 'k',
-  advisor: 'a',
-  elephant: 'b',
-  horse: 'n',
-  chariot: 'r',
-  cannon: 'c',
-  soldier: 'p',
-};
