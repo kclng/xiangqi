@@ -106,3 +106,30 @@ Ratified by Kevin.
    a bot it will be a full round (spec §3.2).
 5. **CI runs one command, `npm run check`**, the same one as in the README and the PR
    template.
+
+## Milestone 2, PR 2, 2026-12-31
+
+Soft-ratified by Kevin.
+
+1. **Every push to `main` that passes CI is deployed**, as a second job in the same
+   workflow, using exactly the build that was checked. There is no separate release
+   step. A pull request never deploys.
+2. **A link to a position never silently replaces a game in progress.** The app asks
+   first, whichever tab the game was played in. The link is then dropped from the
+   address bar, so reloading keeps the game played from it. "In progress" means that
+   moves were made and the game is not over: a finished game, or a position just
+   opened from a link, is replaced without asking.
+3. **Links hold the position only, in the part of the URL after `#`**, which browsers do
+   not send to the server. Repetition counts start afresh (spec §3.2). A link must be
+   a complete, strictly valid FEN, so that one cut short is refused rather than filled
+   in with a guess (contract §3.3). Move numbers stop at 9,999, because the engine
+   stops at 999,999.
+4. **One saved game per browser, saved at every move and shared by all its tabs.** A tab
+   looks at the saved game right before it changes anything. If another tab has saved
+   since, it shows that game instead and says so. A saved game that cannot be read is
+   set aside under another key and the player is told; one that appears while the app
+   is open, perhaps from a newer version, is left alone and never overwritten.
+5. **The app can be added to the home screen** (icon and manifest), but has no offline
+   support and no service worker, which stays out of scope (spec §3.2).
+6. **Dependabot opens grouped updates once a month**, with major versions as separate
+   pull requests, grouped only for packages that must move together. Kevin merges them like any other.

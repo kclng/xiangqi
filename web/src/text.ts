@@ -9,6 +9,7 @@ import {
   type Square,
   formatIccsMove,
   opposite,
+  squareName,
 } from '@xiangqi/engine';
 
 /** Simplified Chinese piece characters: [Red, Black]. */
@@ -63,10 +64,12 @@ export function selectionText(
   selected: Square | null,
   targets: readonly Square[],
 ): string {
-  const piece = selected === null ? null : game.position.pieceAt(selected);
+  if (selected === null) return '';
+  const piece = game.position.pieceAt(selected);
   if (!piece) return '';
   const count = targets.length === 1 ? '1 legal move' : `${targets.length} legal moves`;
-  return `${pieceName(piece)} selected, ${count}`;
+  // With the square, so that going to another piece of the same kind is read out too.
+  return `${pieceName(piece)} on ${squareName(selected)} selected, ${count}`;
 }
 
 /**

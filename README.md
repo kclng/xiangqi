@@ -43,7 +43,8 @@ npm run lint          # ESLint
 npm run format:check  # Prettier check (npm run format to fix)
 ```
 
-CI runs `npm run check` on every pull request and on `main`.
+CI runs `npm run check` on every pull request and on `main`. On `main` it then
+publishes the app to <https://kclng.github.io/xiangqi/>.
 
 ## Milestones
 
@@ -54,7 +55,7 @@ CI runs `npm run check` on every pull request and on `main`.
 - [ ] **2. Playable web app against baseline bots** (random, greedy,
       alpha-beta), deployed to GitHub Pages
   - [x] PR 1: board UI, two players on one device
-  - [ ] PR 2: Pages deployment, saved games, shareable positions
+  - [x] PR 2: Pages deployment, saved games, shareable positions
   - [ ] PR 3: baseline bots, in a worker
 - [ ] **3. Training skeleton**: Python rules implementation, NN encoding
       contract, end-to-end CPU smoke test, iPhone inference benchmark

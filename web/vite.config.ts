@@ -15,7 +15,8 @@ export default defineConfig({
   },
   build: {
     // Licenses of the packages bundled into the app, shipped next to it.
-    license: { fileName: 'licenses.md' },
+    // As .txt, because browsers may download a .md file instead of showing it.
+    license: { fileName: 'licenses.txt' },
   },
   test: {
     include: ['test/**/*.test.{ts,tsx}'],

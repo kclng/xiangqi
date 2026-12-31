@@ -14,6 +14,8 @@ import { glyph, pieceName } from './text.js';
 
 /** Drawing units per board step. Intersections sit at the middle of each cell. */
 const CELL = 100;
+/** Room for the coordinates, left of the board and below it. style.css has the same number. */
+const EDGE = 36;
 
 interface Point {
   readonly x: number;
@@ -52,8 +54,9 @@ export function Board({ game, selected, targets, flipped, onTap }: BoardProps) {
 
   return (
     <div className="board">
-      <svg viewBox={`0 0 ${FILES * CELL} ${RANKS * CELL}`} aria-hidden="true">
+      <svg viewBox={`${-EDGE} 0 ${FILES * CELL + EDGE} ${RANKS * CELL + EDGE}`} aria-hidden="true">
         <Lines />
+        <Coordinates flipped={flipped} />
         {last && <Corners at={center(last.from, flipped)} />}
         {position.pieces().map(({ square, piece }) => (
           <Disc key={square} piece={piece} at={center(square, flipped)} />
@@ -190,6 +193,30 @@ const Lines = memo(function Lines() {
           汉界
         </text>
       </g>
+    </g>
+  );
+});
+
+/** File letters below the board and rank digits to its left, as in the move list. */
+const Coordinates = memo(function Coordinates({ flipped }: { flipped: boolean }) {
+  return (
+    <g className="coordinates">
+      {Array.from({ length: FILES }, (_, file) => {
+        const square = makeSquare(file, 0);
+        return (
+          <text key={file} x={center(square, flipped).x} y={RANKS * CELL + 13} dy="0.36em">
+            {squareName(square)[0]}
+          </text>
+        );
+      })}
+      {Array.from({ length: RANKS }, (_, rank) => {
+        const square = makeSquare(0, rank);
+        return (
+          <text key={rank} x={-12} y={center(square, flipped).y} dy="0.36em">
+            {squareName(square)[1]}
+          </text>
+        );
+      })}
     </g>
   );
 });

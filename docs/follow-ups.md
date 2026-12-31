@@ -24,47 +24,53 @@ From PR 2b:
 - **Zobrist hash**, only if alpha-beta gets a transposition table. Repetition does
   not need one: it uses the exact `positionKey`.
 
-From the PR 1 review, deferred at the time:
-
-- Dependabot for npm and GitHub Actions, grouped, so the pinned action SHAs and
-  caret ranges do not go stale.
-
 From Milestone 2, PR 1:
 
 - **Automated browser tests.** The UI was driven by a throwaway Playwright script.
   Decide with the bots, whose cancellation and worker behavior unit tests cannot
   cover, whether a committed browser test is worth the dependency and CI time.
-
-  Gaps today: cancelling the confirm dialogs, and moving around the board by
-  keyboard.
-
-- **For PR 2:** file letters and rank digits along the edges of the board (decided by
-  Kevin), since the move list cannot be followed without them; a link to `licenses.md` in the app; `theme-color`, a description, a
-  home-screen icon and manifest in `index.html`; and saved games stored with
-  `toGameRecord`, not as the session's list of `GameState`s.
-- **To check in Safari on the iPhone (PR 2):** pinch and double-tap on the board, the
-  status line and a long move list; the board clear of the notch and the home
-  indicator in both orientations; characters centered in their discs; and that
-  dragging does not bounce or reload the page. So far only Chromium was tested.
-- **From Muse's follow-up review of #4 (at `f09e179`), for PR 2:**
-  1. Name the square in the selection announcement ("Red soldier on a3 selected, 1
-     legal move"). Going from one soldier straight to another with as many moves
-     leaves the text unchanged, so it is not read out again.
-  2. After the iPhone test, look again at allowing pinch-zoom from the margins, and at
-     marking movable pieces before selection (marking every own piece would mislead
-     for blocked ones).
-  3. Add markup tests for the selection live region, Flip's `aria-pressed`, the board's
-     group label, and the move list's `start` and "…" cell.
-  4. The web build check in `scripts/smoke-dist.mjs` only sees double-quoted `src` and
-     `href`, does not check that the files exist, and would reject a legitimate
-     external link. It checks license headings, not the full text.
-  5. In portrait layout only the top and bottom insets are subtracted. A landscape
-     window under 560px wide with a notch at the side would use that layout.
-  6. At large text sizes, a drag that starts on the move list never scrolls the page
-     (`pan-y` with `overscroll-behavior: contain`). The status line and margins still
-     do. Accepted for now, like the board; check it on the iPhone.
+  Gaps today: cancelling the confirm dialogs, moving around the board by keyboard,
+  and the browser events that open links and keep tabs in step (what they call is
+  tested).
+- **To check in Safari on the iPhone,** once PR 2 is deployed. So far only Chromium
+  was tested.
+  - Pinch and double-tap on the board, the status line and a long move list. Then
+    look again at allowing pinch-zoom from the margins.
+  - The board and the messages clear of the notch and the home indicator, in both
+    orientations; characters centered in their discs.
+  - Dragging does not bounce or reload the page. At large text sizes a drag that
+    starts on the move list never scrolls the page (`pan-y` with
+    `overscroll-behavior: contain`); decide whether that feels right.
+  - Share opens the share sheet, and the link opens the same position from Messages.
+  - Licenses, opened from the home-screen app, has a way back.
+  - Closing and reopening Safari keeps the game; so does the home-screen app.
+- **Marking movable pieces before selection:** decide after the iPhone test. Marking
+  every own piece would mislead for blocked ones.
+- **From Muse's re-review of #5 (at `7460c52`), for the bots PR.** The first two are gaps
+  in a rule we promise, so fix them first:
+  1. A declined link can still open: if another tab saves a fresh or finished game while
+     the question is open, `Controller.openLink` goes round again and no longer asks.
+     Ask again only after a yes. Test decline, then change.
+  2. `Controller` treats a failed read of storage like an empty one, so it could overwrite
+     a game it never saw. Tell them apart, and do not write after a failed read.
+  3. Notices around links: a "not being saved" notice survives a save that worked, and
+     "updated in another tab" is lost when the sync happens while a link opens.
+  4. Sync before Share and before the resign and new-game questions, which can describe
+     an old board. Say so when a flip, resignation or new game was dropped.
+  5. The "not being saved" notice goes away at the next tap, and saving is only tried
+     again at the next change. Consider a lasting notice and a retry.
+  6. Re-running only the failed `deploy` job works for one day, as long as its artifact is
+     kept. Document it.
+  7. Small: the licenses link is 30px high, and hidden on short portrait screens even
+     after the game; a link cut inside its last number opens with a wrong move number;
+     `shareLink` recognizes a closed share sheet only by `DOMException`;
+     `formatSession` runs outside the `try` in `#save`, which matters once provenance has
+     content; startup reads and writes storage further apart than the README's "few
+     milliseconds"; decision 4 does not mention that each tab keeps its own orientation.
 - **Bots PR:** consider drag to move and stronger tap feedback. Selection is the only
   confirmation of a tap today.
+- **Android home screen:** no `maskable` icon, so the launcher may trim the disc's rim, and
+  the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
 ## Milestone 3 and later (training)

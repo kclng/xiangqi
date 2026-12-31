@@ -9,6 +9,8 @@ export interface Session {
   readonly selected: Square | null;
   /** True when Black is at the bottom. Display only: coordinates never change. */
   readonly flipped: boolean;
+  /** The game record's own notes on where the game came from. Kept, never interpreted. */
+  readonly provenance: Readonly<Record<string, unknown>>;
 }
 
 export type Action =
@@ -18,8 +20,17 @@ export type Action =
   | { readonly type: 'new' }
   | { readonly type: 'flip' };
 
-export function newSession(game: GameState = GameState.start()): Session {
-  return { states: [game], selected: null, flipped: false };
+export function newSession(game: GameState = GameState.start(), flipped = false): Session {
+  return { states: [game], selected: null, flipped, provenance: {} };
+}
+
+/** A session at the end of `game`, with every earlier state back for undo. */
+export function sessionOf(game: GameState, flipped: boolean): Session {
+  const states = [GameState.start(game.initialPosition, { plyCap: game.plyCap })];
+  for (const move of game.moves) states.push(states.at(-1)!.applyMove(move));
+  // A resignation or an agreed draw is one more state, after the last move.
+  if (states.at(-1)!.result !== game.result) states.push(game);
+  return { ...newSession(game, flipped), states };
 }
 
 export function currentGame(session: Session): GameState {
@@ -47,7 +58,7 @@ export function reduce(session: Session, action: Action): Session {
     case 'resign':
       return game.isOver ? session : push(session, game.resign(action.color));
     case 'new':
-      return { ...newSession(), flipped: session.flipped };
+      return newSession(GameState.start(), session.flipped);
     case 'flip':
       return { ...session, flipped: !session.flipped };
   }

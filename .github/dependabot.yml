@@ -1,0 +1,27 @@
+# Monthly, grouped updates, for Kevin to review and merge like any other PR.
+# Major versions come as separate PRs, except packages that only work together.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        update-types: [minor, patch]
+      react:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
+        update-types: [major]
+      vite:
+        patterns: [vite, vitest, '@vitejs/*']
+        update-types: [major]
+      eslint:
+        patterns: [eslint, '@eslint/*', typescript-eslint]
+        update-types: [major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        update-types: [minor, patch]
