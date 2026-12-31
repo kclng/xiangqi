@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { type GameState, formatIccsMove } from '@xiangqi/engine';
+import { Review } from './Review.js';
+import type { Analyst } from './analysis.js';
 import { Board } from './Board.js';
 import type { BotPlayer } from './bot-player.js';
 import { openAddress, shareLink } from './browser.js';
@@ -9,13 +11,20 @@ import { NewGame } from './NewGame.js';
 import { type Action, currentGame, resigning, targets, undoTo } from './session.js';
 import { colorName, hintText, moveRows, opponentText, selectionText, statusText } from './text.js';
 
-export function App({ controller, bots }: { controller: Controller; bots: BotPlayer }) {
+interface Props {
+  readonly controller: Controller;
+  readonly bots: BotPlayer;
+  readonly analyst: Analyst;
+}
+
+export function App({ controller, bots, analyst }: Props) {
   const { session, notice, unsaved } = useSyncExternalStore(
     controller.subscribe,
     controller.view,
     controller.view,
   );
   const bot = useSyncExternalStore(bots.subscribe, bots.view, bots.view);
+  const analysis = useSyncExternalStore(analyst.subscribe, analyst.view, analyst.view);
   const dispatch = (action: Action): void => controller.dispatch(action);
 
   // Show notices only after the first render: screen readers announce changes only.
@@ -69,89 +78,114 @@ export function App({ controller, bots }: { controller: Controller; bots: BotPla
 
   return (
     <main>
-      <p className={`status ${game.isOver ? 'over' : toMove}`} role="status">
-        {last && <span className="unseen">Last move {formatIccsMove(last)}. </span>}
-        {statusText(game, opponent, bot.state)}
-      </p>
-      <p className="unseen" role="status">
-        {selectionText(game, session.selected, destinations)}
-      </p>
-      <Board
-        game={game}
-        selected={session.selected}
-        targets={destinations}
-        flipped={session.flipped}
-        onTap={(square) => dispatch({ type: 'tap', square })}
-      />
-      <div className="side">
-        {/* aria-disabled, not disabled: a button that disables itself loses keyboard focus. */}
-        <div className="controls">
-          <button
-            type="button"
-            aria-disabled={undoTo(session) === null}
-            onClick={() => dispatch({ type: 'undo' })}
-          >
-            Undo
-          </button>
-          <button
-            type="button"
-            aria-pressed={session.flipped}
-            onClick={() => dispatch({ type: 'flip' })}
-          >
-            Flip
-          </button>
-          <button type="button" aria-disabled={game.isOver} onClick={resign}>
-            Resign
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setChoosing(latest().states[0]!);
-            }}
-          >
-            New game
-          </button>
-          <button type="button" onClick={() => void share()}>
-            Share
-          </button>
-        </div>
-        <p className="warning" role="status">
-          {mounted && unsaved}
-        </p>
-        {/* In place of the moves: a small screen has no room for both. */}
-        {bot.state === 'failed' ? (
-          <button
-            type="button"
-            className="retry"
-            onClick={() => {
-              bots.retry();
-              focusBoard();
-            }}
-          >
-            Try again
-          </button>
-        ) : game.moves.length > 0 ? (
-          <MoveList game={game} />
-        ) : (
-          !game.isOver && <p className="hint">{hintText(game, opponent)}</p>
-        )}
-        {/* A new tab: the home-screen app has no back button. */}
-        <p className={game.moves.length > 0 && !game.isOver ? 'foot playing' : 'foot'}>
-          {opponent && <span>{opponentText(opponent, bot.tookMs)}</span>}
-          <a href="./licenses.txt" target="_blank" rel="noopener">
-            Licenses
-          </a>
-        </p>
-      </div>
-      {choosing === session.states[0] && (
-        <NewGame
-          session={session}
-          onStart={(choice) => {
-            dispatch({ type: 'new', opponent: choice });
-            focusBoard();
+      {analysis ? (
+        <Review
+          analysis={analysis}
+          game={game}
+          opponent={opponent}
+          flipped={session.flipped}
+          onFlip={() => dispatch({ type: 'flip' })}
+          onRetry={() => analyst.retry()}
+          onClose={() => {
+            analyst.stop();
+            // Once the board is back.
+            requestAnimationFrame(focusBoard);
           }}
-          onClose={() => setChoosing(null)}
         />
+      ) : (
+        <>
+          <p className={`status ${game.isOver ? 'over' : toMove}`} role="status">
+            {last && <span className="unseen">Last move {formatIccsMove(last)}. </span>}
+            {statusText(game, opponent, bot.state)}
+          </p>
+          <p className="unseen" role="status">
+            {selectionText(game, session.selected, destinations)}
+          </p>
+          <Board
+            game={game}
+            selected={session.selected}
+            targets={destinations}
+            flipped={session.flipped}
+            onTap={(square) => dispatch({ type: 'tap', square })}
+          />
+          <div className="side">
+            {/* aria-disabled, not disabled: a button that disables itself loses keyboard focus. */}
+            <div className="controls">
+              <button
+                type="button"
+                aria-disabled={undoTo(session) === null}
+                onClick={() => dispatch({ type: 'undo' })}
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                aria-pressed={session.flipped}
+                onClick={() => dispatch({ type: 'flip' })}
+              >
+                Flip
+              </button>
+              {/* Nothing to resign any more, so the same place offers a look back. */}
+              {game.isOver && game.moves.length > 0 ? (
+                <button type="button" onClick={() => analyst.start()}>
+                  Analyze
+                </button>
+              ) : (
+                <button type="button" aria-disabled={game.isOver} onClick={resign}>
+                  Resign
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setChoosing(latest().states[0]!);
+                }}
+              >
+                New game
+              </button>
+              <button type="button" onClick={() => void share()}>
+                Share
+              </button>
+            </div>
+            <p className="warning" role="status">
+              {mounted && unsaved}
+            </p>
+            {/* In place of the moves: a small screen has no room for both. */}
+            {bot.state === 'failed' ? (
+              <button
+                type="button"
+                className="retry"
+                onClick={() => {
+                  bots.retry();
+                  focusBoard();
+                }}
+              >
+                Try again
+              </button>
+            ) : game.moves.length > 0 ? (
+              <MoveList game={game} />
+            ) : (
+              !game.isOver && <p className="hint">{hintText(game, opponent)}</p>
+            )}
+            {/* A new tab: the home-screen app has no back button. */}
+            <p className={game.moves.length > 0 && !game.isOver ? 'foot playing' : 'foot'}>
+              {opponent && <span>{opponentText(opponent, bot.tookMs)}</span>}
+              <a href="./licenses.txt" target="_blank" rel="noopener">
+                Licenses
+              </a>
+            </p>
+          </div>
+          {choosing === session.states[0] && (
+            <NewGame
+              session={session}
+              onStart={(choice) => {
+                dispatch({ type: 'new', opponent: choice });
+                focusBoard();
+              }}
+              onClose={() => setChoosing(null)}
+            />
+          )}
+        </>
       )}
       <div className="notices" role="status">
         {mounted && notice && (

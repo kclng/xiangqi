@@ -38,6 +38,8 @@ From Milestone 2, PR 1:
   - Closing and reopening Safari keeps the game; so does the home-screen app.
   - A bot answers; the page stays usable while code-hard thinks. Lock the phone or switch apps
     while it thinks: it carries on afterwards.
+  - Dragging through the graph of the analysis, and tapping its marks, works and does not
+    scroll the page. Note how long the analysis of a long game takes.
   - The new game dialog fits in both orientations, and undo takes back a full round.
 - **Licenses of code in the worker** are missing from `licenses.txt`: Vite lists only what
   the page's own script bundles. Today the worker holds nothing but our engine. Solve it
@@ -62,29 +64,15 @@ From Milestone 2, PR 1:
   the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
-## Milestone 2, PR 6 (game analysis)
-
-- **Analyze a finished game in the app** (Kevin, 2026-12-31). Step through the moves of a
-  played game and see what the computer thinks the score was after each one. Notes for
-  whoever picks it up:
-  - Most of it exists: the saved game holds every move, and `search` returns a score and
-    the line it expects. It would run in the worker, one position after another.
-  - Only once the game is over. During a game it would be a hint (decision 5 of Milestone 2,
-    PR 4).
-  - Scores are for the side to move, so turn them all to one side, and show forced wins
-    (`isForced`) as such rather than as a number.
-  - To decide: how deep to search, since a long game has over a hundred positions; whether
-    to draw a graph, point out the biggest mistakes, or show the better move; and whether
-    it works for games between two people as well.
-  - Later the network could give a chance of winning, which says more than hundredths of a
-    soldier.
-
 ## Ideas, not scheduled
 
+- **More for the analysis:** the play the search expects after the better move, a chance of
+  winning once there is a network, and its opinion next to that of the search.
 - **International chess as a second game** (Kevin, 2026-12-31, out of curiosity). A rough
   look, not a plan:
-  - Stays as it is, or nearly: workers, saving, tabs, links, the dialog, the time limit, seeds
-    and temperature, deployment, and the shape of the search and of game records.
+  - Stays, with changes in the details: workers, saving, tabs, links, the time limit, seeds and
+    temperature, deployment, and the shape of the search, the dialog and game records. Even
+    there, colors, coordinates, piece characters and results are different.
   - New: the rules, which are over half of the engine. An 8 by 8 board, all the pieces,
     castling, en passant, promotion, stalemate as a draw, the 50-move rule and too few pieces
     to win. Also its own FEN, piece values and perft tests, whose known counts are public.

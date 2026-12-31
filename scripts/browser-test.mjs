@@ -170,6 +170,36 @@ const tests = {
     return app;
   },
 
+  async 'looks back at a finished game'() {
+    const app = await open();
+    // Red takes a horse, Black does not take back, and Red leaves its cannon there.
+    for (const move of ['h2h9', 'b9c7', 'a0a1']) await app.tap(move.slice(0, 2), move.slice(2));
+    await app.button('Resign').tap();
+    await app.button('Analyze').tap();
+    await app.status('2. Red a0a1');
+    await app.tab.getByText('Better: h9h8').waitFor();
+    await app.tab.locator('.progress').waitFor({ state: 'detached' });
+    await app.button('Previous move').tap();
+    await app.status('1. Black b9c7');
+    await app.button('Better move').tap();
+    await app.status('1. Black i9h9 instead');
+    assert.equal(await app.tab.locator('.hits [aria-label="h9, Black chariot"]').count(), 1);
+    // The graph: a tap at its left end goes to the start, and arrow keys move on from there.
+    const graph = app.tab.getByRole('slider');
+    const { height } = await graph.boundingBox();
+    await graph.tap({ position: { x: 3, y: height / 2 } });
+    await app.status('Start of the game');
+    await app.tab.keyboard.press('ArrowRight');
+    await app.status('1. Red h2h9');
+    const mark = await app.tab.locator('.mark').last().boundingBox();
+    await app.tab.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    await app.status('2. Red a0a1');
+    await app.button('Done').tap();
+    await app.status('Red wins: Black resigned');
+    assert.deepEqual(await app.moves(), ['h2h9', 'b9c7', 'a0a1']);
+    return app;
+  },
+
   async 'a move in another tab closes the new game dialog'() {
     const app = await open();
     await app.tap('h2', 'e2');

@@ -5,7 +5,7 @@ Pages. See §3.2 of the [spec](../docs/claude-spec-handoff-v4.md).
 
 **Status:** Milestone 2 complete, except for the test on Kevin's iPhone. Play against one
 of five bots as either side, or against a person on the same device; close the page and
-carry on later; share a position as a link.
+carry on later; share a position as a link; analyze a finished game.
 
 ```sh
 npm run dev     # from the repository root; no engine build needed
@@ -37,6 +37,9 @@ npm run test:browser   # plays the built app in Chrome, or in the browser CHROME
   Cancelling kills the worker, so the work really stops. The next move starts a new one.
 - `src/bot-player.ts`: asks the bot whenever it is to move in the game on screen, and
   cancels as soon as that game changes.
+- `src/analysis.ts`: the look back at a finished game: what each position is worth and which
+  moves were mistakes. It asks the same worker, one position at a time. `src/Review.tsx`
+  shows it, with a graph to drag through.
 - `src/NewGame.tsx`: the dialog that chooses the opponent.
 - `src/link.ts`: links to a position, `#fen=` and the FEN with `_` for spaces.
   `src/browser.ts`: the share sheet and the address bar.
@@ -106,3 +109,15 @@ Needs Safari 16.4 or a browser of similar age (March 2023), Vite's default targe
 
 Piece characters use the device's own Chinese font; none is bundled. Red pieces
 are light discs and Black pieces dark ones, so the sides differ without color.
+
+## Analysis
+
+- **Every position is searched 3 plies deep**, as far as code-medium looks, without the
+  randomness. The lead is shown for Red, in soldiers.
+- **A mistake is a move that costs at least 2 soldiers** compared with the best one. Leads
+  beyond 10 soldiers count as 10, so that nobody is blamed for winning more slowly. The
+  graph marks the three worst of each side.
+- **Both moves must be seen equally far**, or a move would be blamed for harm that had
+  already been done. So the played move is compared at one ply less, from the position after
+  it. If the lead drops only on a further look, all moves are searched again at 4 plies.
+- **It is as good as the search**, no better: a deep plan can look like a mistake to it.

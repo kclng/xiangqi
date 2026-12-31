@@ -57,13 +57,20 @@ export function NewGame({ session, onStart, onClose }: Props) {
               </label>
             ))}
           </div>
-          {/* Read out when another one is chosen. */}
-          <div className="about" aria-live="polite">
-            <p>{chosen.about}</p>
-            <p>
-              <em>{chosen.quip}</em>
-            </p>
+          {/* All of them in one place, one visible: nothing moves when the choice changes. */}
+          <div className="abouts" aria-hidden="true">
+            {[PERSON, ...BOT_IDS.map((id) => BOTS[id])].map((one) => (
+              <div key={one.name} className={one === chosen ? 'about chosen' : 'about'}>
+                <p>{one.about}</p>
+                <p>
+                  <em>{one.quip}</em>
+                </p>
+              </div>
+            ))}
           </div>
+          <p className="unseen" role="status">
+            {chosen.name}: {chosen.about} {chosen.quip}
+          </p>
         </fieldset>
         <fieldset className="colors" disabled={bot === null}>
           <legend>You play</legend>

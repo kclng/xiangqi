@@ -4,13 +4,17 @@ import {
   type Color,
   type GameReason,
   type GameState,
+  type Move,
   type Piece,
   type PieceType,
   type Square,
+  WIN_SCORE,
   formatIccsMove,
+  isForced,
   opposite,
   squareName,
 } from '@xiangqi/engine';
+import type { Mistake } from './analysis.js';
 import type { BotView } from './bot-player.js';
 import { BOTS } from './bots.js';
 import type { Opponent } from './session.js';
@@ -90,6 +94,46 @@ export function hintText(game: GameState, opponent: Opponent | null): string {
   if (!opponent) return `${side} moves first. Tap a piece, or New game to play a bot.`;
   if (opponent.color === game.position.sideToMove) return `${BOTS[opponent.bot].name} moves first.`;
   return `You play ${side}. Tap a piece to start.`;
+}
+
+/** Which move of the game led to `positions[at]`, or the one that could have been played. */
+export function moveText(
+  positions: readonly GameState[],
+  at: number,
+  instead: Move | null = null,
+): string {
+  if (at === 0) return 'Start of the game';
+  const { sideToMove, fullmove } = positions[at - 1]!.position;
+  const move = formatIccsMove(instead ?? positions[at]!.moves.at(-1)!);
+  const text = `${fullmove}. ${colorName(sideToMove)} ${move}`;
+  return instead ? `${text} instead` : text;
+}
+
+const soldiers = (score: number): string => {
+  const count = (Math.abs(score) / 100).toFixed(1);
+  return `${count} ${count === '1.0' ? 'soldier' : 'soldiers'}`;
+};
+
+/** Who is ahead. `lead` is Red's, in hundredths of a soldier, or a forced result. */
+export function leadText(lead: number): string {
+  const side = colorName(lead > 0 ? 'red' : 'black');
+  if (isForced(lead)) {
+    // Counts only the winner's own moves.
+    const moves = Math.ceil((WIN_SCORE - Math.abs(lead)) / 2);
+    return `${side} can force a win in ${moves} ${moves === 1 ? 'move' : 'moves'}`;
+  }
+  // Less than half a soldier says little.
+  return Math.abs(lead) < 50 ? 'About even' : `${side} is ahead by ${soldiers(lead)}`;
+}
+
+/** Follows `leadText`, which has said who can force a win. */
+export function mistakeText({ cost, better, missedWin, allowedWin }: Mistake): string {
+  const what = missedWin
+    ? 'This missed a forced win'
+    : allowedWin
+      ? 'This move allowed it'
+      : `This cost about ${soldiers(cost)}`;
+  return `${what}. Better: ${formatIccsMove(better)}`;
 }
 
 /** What a tap selected, for screen readers. Empty when nothing is selected. */

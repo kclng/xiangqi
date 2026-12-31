@@ -187,3 +187,16 @@ Soft-ratified by Kevin.
    will get a prefix of their own. The ids in saved games stay as they were.
 2. **Each bot has a plain description and a joke in italics** (Kevin asked for both). The
    dialog shows them for the chosen bot only, since a phone has no room for all six.
+
+## Milestone 2, PR 6
+
+Kevin agreed to the plan: about as deep as `code-medium`, a graph to tap, the biggest
+mistakes with the better move, and games between two people too. The details are proposed:
+
+1. **Only a finished game can be analyzed**, in place of the Resign button. During a game it
+   would be a hint.
+2. **Leads are shown in soldiers**, for example "Red is ahead by 1.5 soldiers". A chance of
+   winning has to wait for the network, since the search knows none.
+3. **A mistake costs at least 2 soldiers**, and the graph marks the three worst of each side.
+   Beyond a lead of 10 soldiers nothing counts as a mistake, because the game is decided.
+4. **The analysis is not saved.** It takes seconds, and is made again when asked for.

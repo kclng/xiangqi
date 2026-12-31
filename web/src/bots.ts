@@ -32,26 +32,31 @@ export const BOTS = {
   },
   medium: {
     name: 'code-medium',
-    about: 'A hand-written search. Looks 3 moves ahead: its own, your reply, and its next.',
+    about: 'A hand-written search. Looks 3 moves ahead, and varies its play a little.',
     quip: 'Saw that coming. Did not see what came after.',
   },
   hard: {
     name: 'code-hard',
-    about: 'A hand-written search. Looks 5 moves ahead, so it takes longer to think.',
+    about: 'Like code-medium, but looks 5 moves ahead, so it takes longer to think.',
     quip: 'Knows what you are about to do, and is a little disappointed.',
   },
 } as const;
 
 export type BotId = keyof typeof BOTS;
 export const BOT_IDS = Object.keys(BOTS) as readonly BotId[];
+/** The analyst does not play. It scores the positions of finished games, some of them twice. */
+export type Thinker = BotId | 'analyst' | 'analyst-closer';
 
 /** No bot thinks longer than this for a move (docs/decisions.md). */
 export const LIMIT_MS = 60_000;
 
+let ids = 0;
+export const nextId = (): number => ++ids;
+
 export interface MoveRequest {
-  /** Different for every request, so that an answer cannot be taken for another one's. */
+  /** From `nextId`, so that an answer cannot be taken for another one's. */
   readonly id: number;
-  readonly bot: BotId;
+  readonly bot: Thinker;
   /** The whole game, since repetition depends on the moves so far. Not over. */
   readonly game: GameState;
   /** The same seed and game give the same move, unless time runs out. */
@@ -65,8 +70,10 @@ export interface MoveDetails {
   readonly depth?: number;
   /** How long it thought, not counting time asleep. */
   readonly tookMs?: number;
-  /** For the bot, in its own units. */
+  /** For the side to move, in the bot's own units. */
   readonly score?: number;
+  /** The analyst only: the score when looking one move less far. */
+  readonly shallow?: number;
   /** The play it expects, starting with its move. */
   readonly line?: readonly Move[];
 }

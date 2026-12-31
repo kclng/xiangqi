@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   GameState,
   INITIAL_FEN,
+  WIN_SCORE,
   initialPosition,
   parseFen,
   parseIccsMove,
   parseSquare,
 } from '@xiangqi/engine';
+import { Analyst } from '../src/analysis.js';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
 import { BotPlayer } from '../src/bot-player.js';
@@ -16,7 +18,16 @@ import { Controller } from '../src/controller.js';
 import { NewGame } from '../src/NewGame.js';
 import { type Opponent, type Session, newSession, reduce } from '../src/session.js';
 import { formatSession } from '../src/storage.js';
-import { glyph, moveRows, opponentText, selectionText, statusText } from '../src/text.js';
+import {
+  glyph,
+  leadText,
+  mistakeText,
+  moveRows,
+  moveText,
+  opponentText,
+  selectionText,
+  statusText,
+} from '../src/text.js';
 
 const at = (fen: string, ...moves: string[]): GameState =>
   moves.reduce((g, m) => g.applyMove(parseIccsMove(m)), GameState.start(parseFen(fen).position));
@@ -91,10 +102,12 @@ describe('App', () => {
     return controller;
   };
   /** Bots that never answer. */
-  const app = (initial = newSession()): string => {
+  const app = (initial = newSession(), analyzing = false): string => {
     const controller = showing(initial);
     const bots = new BotPlayer(controller, () => new Promise(() => undefined));
-    return renderToStaticMarkup(<App controller={controller} bots={bots} />);
+    const analyst = new Analyst(controller, () => new Promise(() => undefined));
+    if (analyzing) analyst.start();
+    return renderToStaticMarkup(<App controller={controller} bots={bots} analyst={analyst} />);
   };
   const hard: Opponent = { bot: 'hard', color: 'black', seed: 1 };
 
@@ -115,6 +128,21 @@ describe('App', () => {
     expect(app({ ...session, opponent: { ...hard, color: 'red' } })).toMatch(
       /aria-disabled="true"[^>]*>Undo/,
     );
+  });
+
+  it('offers a look back in place of resigning once the game is over', () => {
+    const played = newSession(at(INITIAL_FEN, 'h2e2', 'h9g7'));
+    const states = [GameState.start(), at(INITIAL_FEN, 'h2e2'), ...played.states];
+    const over = reduce({ ...played, states }, { type: 'resign' });
+    expect(app({ ...played, states })).toMatch(/Resign<.*New game/);
+    expect(app(over)).toMatch(/Analyze<.*New game/);
+    expect(app(over)).not.toContain('Resign<');
+    expect(app(reduce(newSession(), { type: 'resign' }))).not.toContain('Analyze<');
+    const html = app(over, true);
+    expect(html).toContain('1. Black h9g7</p>');
+    expect(html).toContain('Black wins: Red resigned</p>');
+    expect(html).toContain('Analyzing: 0 of 3 positions');
+    expect(html).toContain('aria-valuemax="2" aria-valuenow="2" aria-valuetext="1. Black h9g7"');
   });
 
   it('renders a new game', () => {
@@ -242,6 +270,40 @@ describe('statusText against a bot', () => {
     [at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1', 'i0i9'), 'red', 'Your move, you are in check'],
   ])('%#', (game, color, text) => {
     expect(statusText(game, { ...bot, color })).toBe(text);
+  });
+});
+
+describe('the words of the analysis', () => {
+  it('names moves, also in a game that starts with Black', () => {
+    const start = at('5k3/9/9/9/9/9/9/9/9/3K4R b - - 7 31');
+    const positions = [start, start.applyMove(parseIccsMove('f9f8'))];
+    expect(moveText(positions, 0)).toBe('Start of the game');
+    expect(moveText(positions, 1)).toBe('31. Black f9f8');
+    expect(moveText(positions, 1, parseIccsMove('f9e9'))).toBe('31. Black f9e9 instead');
+  });
+
+  it.each([
+    [0, 'About even'],
+    [-49, 'About even'],
+    [100, 'Red is ahead by 1.0 soldier'],
+    [-1234, 'Black is ahead by 12.3 soldiers'],
+    [WIN_SCORE - 1, 'Red can force a win in 1 move'],
+    [4 - WIN_SCORE, 'Black can force a win in 2 moves'],
+  ])('%d: %s', (lead, text) => {
+    expect(leadText(lead)).toBe(text);
+  });
+
+  it('says what a mistake cost', () => {
+    const mistake = {
+      cost: 450,
+      better: parseIccsMove('h0g2'),
+      missedWin: false,
+      allowedWin: false,
+      marked: true,
+    };
+    expect(mistakeText(mistake)).toBe('This cost about 4.5 soldiers. Better: h0g2');
+    expect(mistakeText({ ...mistake, missedWin: true })).toContain('missed a forced win');
+    expect(mistakeText({ ...mistake, allowedWin: true })).toContain('This move allowed it');
   });
 });
 
