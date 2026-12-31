@@ -159,7 +159,16 @@ export function sortMoves(moves: Move[]): Move[] {
   return moves.sort((a, b) => iccsKey(a) - iccsKey(b));
 }
 
-/** True when `move` is board-legal (in `legalMoves`). */
+/**
+ * True when `move` is board-legal (in `legalMoves`).
+ *
+ * Intended behavior (docs/decisions.md, PR 2a decision 1): this can be true
+ * for a move that `playMove` refuses, namely when the halfmove counter is
+ * already 120 (or for a Black move at fullmove 999,999). That is deliberate.
+ * Board legality and "may this move be played in the game now" are separate
+ * questions: the first belongs here, the second to the game state (PR 2b),
+ * which is the only API the web app and bots should use to play moves.
+ */
 export function isLegalMove(position: Position, move: Move): boolean {
   if (!isSquare(move.from) || !isSquare(move.to) || move.from === move.to) return false;
   const packed: number[] = [];
@@ -174,6 +183,11 @@ export function isLegalMove(position: Position, move: Move): boolean {
  * the fullmove number cannot pass 999,999.
  */
 export function playMove(position: Position, move: Move): Position {
+  // Intended behavior (docs/decisions.md, PR 2a decision 1): these two checks
+  // run even for a board-legal move, so `isLegalMove` may be true here while
+  // this throws. A Position only refuses what no FEN could represent (halfmove
+  // 121, fullmove 1,000,000). Ending the game at halfmove 120 is the game
+  // state's job (PR 2b); its own move list is empty once the game is over.
   if (position.halfmove >= MAX_HALFMOVE) {
     throw new RangeError('no move can follow a halfmove counter of 120');
   }

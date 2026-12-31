@@ -33,11 +33,12 @@ finding argues for it.
    in review; it cannot happen in a real game, whose length the no-capture
    rule bounds.)
 
-   **Proposed follow-up (from review, awaiting Kevin):** because
-   `isLegalMove` can be true where `playMove` throws, the Position functions
-   are now documented as _board-legal_, and in PR 2b the game state becomes
-   the only API the web app and bots use to play moves, with its own
-   `legalMoves` that is empty once the game is over. No rename.
+   **Follow-up from review (ratified by Kevin, 2026-12-31):** `isLegalMove`
+   can be true where `playMove` throws, and that stays as is. The Position
+   functions are documented as _board-legal_ (in code comments and the engine
+   README), and in PR 2b the game state becomes the only API the web app and
+   bots use to play moves, with its own `legalMoves` that is empty once the
+   game is over. No rename.
 
 2. **The flying general in `isSquareAttacked`** counts only when the square
    holds the other side's general. A general does not attack empty squares
