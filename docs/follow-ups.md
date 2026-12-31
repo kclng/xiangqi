@@ -14,7 +14,7 @@ From PR 2b:
 
 From Milestone 2, PR 3:
 
-- **Measure Hard on the iPhone.** The app shows how long each move took, below the moves
+- **Measure code-hard on the iPhone.** The app shows how long each move took, below the moves
   (on short screens, once the game is over). Depth 5 is a guess from the server. Choose by
   the slowest moves, not the typical ones. A level is only equally strong on every device if
   the 60 s cap never cuts it short. If the iPhone is 2 to 4 times slower than the server,
@@ -36,7 +36,7 @@ From Milestone 2, PR 1:
   - Share opens the share sheet, and the link opens the same position from Messages.
   - Licenses, opened from the home-screen app, has a way back.
   - Closing and reopening Safari keeps the game; so does the home-screen app.
-  - A bot answers; the page stays usable while Hard thinks. Lock the phone or switch apps
+  - A bot answers; the page stays usable while code-hard thinks. Lock the phone or switch apps
     while it thinks: it carries on afterwards.
   - The new game dialog fits in both orientations, and undo takes back a full round.
 - **Licenses of code in the worker** are missing from `licenses.txt`: Vite lists only what
@@ -50,7 +50,7 @@ From Milestone 2, PR 1:
 - **A link cut inside its last number** opens with a wrong move number. That changes little:
   only the numbering of the moves.
 - **After the iPhone test, decide:**
-  - whether Easy is easy enough for a casual player. Even at depth 1 with temperature 100, the
+  - whether code-easy is easy enough for a casual player. Even at depth 1 with temperature 100, the
     search beat Greedy 200 to 0, so a gentler level needs another idea, such as playing
     Greedy's or a random move now and then;
   - whether a linked position can be played against a bot (it always opens as a game
@@ -61,35 +61,6 @@ From Milestone 2, PR 1:
 - **Android home screen:** no `maskable` icon, so the launcher may trim the disc's rim, and
   the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
-
-## Milestone 2, PR 5 (bot descriptions and small fixes)
-
-- **Describe each bot in the app** (Kevin, 2026-12-31), so that a player does not have to
-  guess from its name. Each gets a plain explanation of how it plays and a short, funny
-  description in italics. Notes:
-  - The new game dialog has one short line per bot now, and just fits a small phone. So
-    perhaps show the longer text only for the bot that is chosen.
-  - The words belong next to the names in `web/src/bots.ts`.
-  - First drafts, for Kevin to change:
-    - Random: _Has read the rules. Has not read anything else._
-    - Greedy: _Never turns down a free lunch. Never asks why it is free._
-    - Easy: _Thinks before it moves. Briefly._
-    - Medium: _Saw that coming. Did not see what came after._
-    - Hard: _Knows what you are about to do, and is a little disappointed._
-    - Person: _Unpredictable. May need snacks._
-- **Muse's notes from the re-review of PR 4,** none blocking:
-  1. If a silent worker is replaced, the thinking time shown counts only the last attempt.
-  2. In the browser test, letting go of held-back answers after an undo can bring a killed
-     worker back as the waiting one, so the next move waits 10 s. This cannot happen in a
-     real browser. Have `onmessage` in `worker-bots.ts` ignore a request that has ended.
-  3. In short landscape, the dialog's padding is 8 px but the sticky answers are offset by
-     the portrait value of 14 px, so they may sit 6 px off.
-  4. If a tab could not read a game in a newer format and then can, its own unsaved moves
-     are replaced, but the notice only says "updated in another tab". It should say that
-     the board was replaced, as the other notice does.
-  5. If storage stops being readable just while an unreadable game is set aside at the
-     start, the "not being saved" warning waits for the next sync.
-  6. A worker's answer of `{ id, alive: false }` counts as a sign of life. Check the value.
 
 ## Milestone 2, PR 6 (game analysis)
 
@@ -107,6 +78,23 @@ From Milestone 2, PR 1:
     it works for games between two people as well.
   - Later the network could give a chance of winning, which says more than hundredths of a
     soldier.
+
+## Ideas, not scheduled
+
+- **International chess as a second game** (Kevin, 2026-12-31, out of curiosity). A rough
+  look, not a plan:
+  - Stays as it is, or nearly: workers, saving, tabs, links, the dialog, the time limit, seeds
+    and temperature, deployment, and the shape of the search and of game records.
+  - New: the rules, which are over half of the engine. An 8 by 8 board, all the pieces,
+    castling, en passant, promotion, stalemate as a draw, the 50-move rule and too few pieces
+    to win. Also its own FEN, piece values and perft tests, whose known counts are public.
+  - In the app: a board with squares instead of points, other pieces, a choice when a pawn
+    promotes, and the game's name in saves and links.
+  - About three PRs for playing against `code-` bots: rules, search, app. The training side
+    would need its own encoding, contract and network, but could share the training loop.
+  - Better as a second engine next to this one than as one engine for both, so that the
+    xiangqi rules and their fixtures stay untouched. Best after Milestone 4, when the training
+    has proven itself on one game.
 
 ## Milestone 3 and later (training)
 

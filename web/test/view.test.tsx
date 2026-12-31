@@ -11,6 +11,7 @@ import {
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
 import { BotPlayer } from '../src/bot-player.js';
+import { BOTS, BOT_IDS } from '../src/bots.js';
 import { Controller } from '../src/controller.js';
 import { NewGame } from '../src/NewGame.js';
 import { type Opponent, type Session, newSession, reduce } from '../src/session.js';
@@ -101,9 +102,9 @@ describe('App', () => {
     const html = app({ ...newSession(), opponent: hard });
     expect(html).toContain('Your move');
     expect(html).toContain('You play Red.');
-    expect(html).toContain('Hard plays Black');
+    expect(html).toContain('code-hard plays Black');
     expect(app({ ...newSession(), opponent: { ...hard, color: 'red' } })).toMatch(
-      /Hard is thinking….*Hard moves first\./,
+      /code-hard is thinking….*code-hard moves first\./,
     );
   });
 
@@ -161,15 +162,23 @@ describe('NewGame', () => {
       <NewGame session={session} onStart={() => undefined} onClose={() => undefined} />,
     );
   const chosen = (html: string): string[] =>
-    [...html.matchAll(/checked=""\/><span>(\w+)/g)].map((m) => m[1]!);
+    [...html.matchAll(/checked=""\/><span>([\w-]+)/g)].map((m) => m[1]!);
   const played = newSession(at(INITIAL_FEN, 'h2e2'));
   const session = { ...played, states: [GameState.start(), ...played.states] };
 
   it('starts with the settings of the last game, or suggests a bot', () => {
-    expect(chosen(dialog(newSession()))).toEqual(['Medium', 'Red']);
+    expect(chosen(dialog(newSession()))).toEqual(['code-medium', 'Red']);
     expect(chosen(dialog(session))).toEqual(['Person', 'Red']);
     const opponent: Opponent = { bot: 'greedy', color: 'red', seed: 1 };
     expect(chosen(dialog({ ...session, opponent }))).toEqual(['Greedy', 'Black']);
+  });
+
+  it('explains the chosen bot, with a joke in italics', () => {
+    for (const bot of BOT_IDS) {
+      const html = dialog({ ...session, opponent: { bot, color: 'black', seed: 1 } });
+      expect(html).toContain(`<p>${BOTS[bot].about}</p><p><em>${BOTS[bot].quip}</em></p>`);
+    }
+    expect(dialog(session)).toContain('<em>Unpredictable.');
   });
 
   it('warns only when a game in progress would be lost', () => {
@@ -211,17 +220,25 @@ describe('statusText against a bot', () => {
   const CHECKS = ['e1f1', 'f9e9', 'f1e1', 'e9f9'];
   it.each<[GameState, Opponent['color'], string]>([
     [at(MATE, 'b7b9'), 'black', 'You win by checkmate'],
-    [at(MATE, 'b7b9'), 'red', 'Hard wins by checkmate'],
-    [GameState.start().resign('red'), 'black', 'Hard wins: you resigned'],
-    [at('3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90', 'i7i8'), 'black', 'You win: Hard has no legal move'],
-    [at('3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90', 'i7i8'), 'red', 'Hard wins: you have no legal move'],
+    [at(MATE, 'b7b9'), 'red', 'code-hard wins by checkmate'],
+    [GameState.start().resign('red'), 'black', 'code-hard wins: you resigned'],
+    [
+      at('3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90', 'i7i8'),
+      'black',
+      'You win: code-hard has no legal move',
+    ],
+    [
+      at('3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90', 'i7i8'),
+      'red',
+      'code-hard wins: you have no legal move',
+    ],
     [
       at('5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1', ...CHECKS, ...CHECKS),
       'red',
-      'You win: Hard gave perpetual check',
+      'You win: code-hard gave perpetual check',
     ],
     [GameState.start(), 'black', 'Your move'],
-    [GameState.start(), 'red', 'Hard is thinking…'],
+    [GameState.start(), 'red', 'code-hard is thinking…'],
     [at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1', 'i0i9'), 'red', 'Your move, you are in check'],
   ])('%#', (game, color, text) => {
     expect(statusText(game, { ...bot, color })).toBe(text);
@@ -242,9 +259,9 @@ describe('glyph', () => {
 describe('opponentText', () => {
   it('names the bot, its side and its last thinking time if there was any', () => {
     const bot: Opponent = { bot: 'hard', color: 'black', seed: 1 };
-    expect(opponentText(bot, null)).toBe('Hard plays Black');
-    expect(opponentText(bot, 20)).toBe('Hard plays Black');
-    expect(opponentText(bot, 1849)).toBe('Hard plays Black · 1.8 s');
+    expect(opponentText(bot, null)).toBe('code-hard plays Black');
+    expect(opponentText(bot, 20)).toBe('code-hard plays Black');
+    expect(opponentText(bot, 1849)).toBe('code-hard plays Black · 1.8 s');
   });
 });
 

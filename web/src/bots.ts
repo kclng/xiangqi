@@ -10,13 +10,36 @@ import type { GameState, Move } from '@xiangqi/engine';
  * In order of strength. The ids are in saved games, so do not rename them. An older page
  * refuses a game with an id it does not know, as it does a newer format, so adding a bot
  * needs no new format version.
+ *
+ * The first half of a name says what kind of bot it is: `code-` for a search written by
+ * hand. Bots with a neural network will get a prefix of their own.
  */
 export const BOTS = {
-  random: { name: 'Random', about: 'plays any legal move' },
-  greedy: { name: 'Greedy', about: 'takes the most valuable piece' },
-  easy: { name: 'Easy', about: 'looks 2 moves ahead' },
-  medium: { name: 'Medium', about: 'looks 3 moves ahead' },
-  hard: { name: 'Hard', about: 'looks 5 moves ahead' },
+  random: {
+    name: 'Random',
+    about: 'Picks any legal move by chance, without looking at the board.',
+    quip: 'Has read the rules. Has not read anything else.',
+  },
+  greedy: {
+    name: 'Greedy',
+    about: 'Wins if it can, or else takes the most valuable piece it can. Ignores your reply.',
+    quip: 'Never turns down a free lunch. Never asks why it is free.',
+  },
+  easy: {
+    name: 'code-easy',
+    about: 'A hand-written search. Looks 2 moves ahead, and sometimes plays a weaker one.',
+    quip: 'Thinks before it moves. Briefly.',
+  },
+  medium: {
+    name: 'code-medium',
+    about: 'A hand-written search. Looks 3 moves ahead: its own, your reply, and its next.',
+    quip: 'Saw that coming. Did not see what came after.',
+  },
+  hard: {
+    name: 'code-hard',
+    about: 'A hand-written search. Looks 5 moves ahead, so it takes longer to think.',
+    quip: 'Knows what you are about to do, and is a little disappointed.',
+  },
 } as const;
 
 export type BotId = keyof typeof BOTS;

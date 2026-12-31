@@ -4,6 +4,12 @@ import { BOTS, BOT_IDS, type BotId } from './bots.js';
 import { type Opponent, type Session, currentGame } from './session.js';
 import { colorName } from './text.js';
 
+const PERSON = {
+  name: 'Person',
+  about: 'The two of you take turns on this device.',
+  quip: 'Unpredictable. May need snacks.',
+};
+
 interface Props {
   /** The game this one would replace. Its settings are chosen to begin with. */
   readonly session: Session;
@@ -18,6 +24,7 @@ export function NewGame({ session, onStart, onClose }: Props) {
   // Suggest a bot, unless two people have just been playing.
   const [bot, setBot] = useState<BotId | null>(opponent?.bot ?? (played ? null : 'medium'));
   const [color, setColor] = useState<Color>(opponent ? opposite(opponent.color) : 'red');
+  const chosen = bot ? BOTS[bot] : PERSON;
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
@@ -42,18 +49,21 @@ export function NewGame({ session, onStart, onClose }: Props) {
         {played && !currentGame(session).isOver && <p>This ends the game you are playing.</p>}
         <fieldset>
           <legend>Play against</legend>
-          {BOT_IDS.map((id) => (
-            <label key={id}>
-              <input type="radio" name="bot" checked={bot === id} onChange={() => setBot(id)} />
-              <span>{BOTS[id].name}</span>
-              <small>{BOTS[id].about}</small>
-            </label>
-          ))}
-          <label>
-            <input type="radio" name="bot" checked={bot === null} onChange={() => setBot(null)} />
-            <span>Person</span>
-            <small>on this device</small>
-          </label>
+          <div className="bots">
+            {[null, ...BOT_IDS].map((id) => (
+              <label key={id}>
+                <input type="radio" name="bot" checked={bot === id} onChange={() => setBot(id)} />
+                <span>{(id ? BOTS[id] : PERSON).name}</span>
+              </label>
+            ))}
+          </div>
+          {/* Read out when another one is chosen. */}
+          <div className="about" aria-live="polite">
+            <p>{chosen.about}</p>
+            <p>
+              <em>{chosen.quip}</em>
+            </p>
+          </div>
         </fieldset>
         <fieldset className="colors" disabled={bot === null}>
           <legend>You play</legend>

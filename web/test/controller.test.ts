@@ -310,6 +310,33 @@ describe('storage that fails for a while', () => {
     expect(notice(tab)).toContain('replaces what was on the board');
   });
 
+  it('says so too when the saved game was in a format it could not read', () => {
+    const store = new FakeStore();
+    tap(new Controller(store), 'h2', 'e2');
+    const text = store.getItem(KEY)!;
+    const tab = new Controller(store);
+    store.setItem(KEY, NEWER);
+    tap(tab, 'h9', 'g7');
+    expect(unsaved(tab)).toContain('cannot read the game');
+    store.setItem(KEY, text.replace('h2e2', 'b2e2'));
+    tab.sync();
+    expect(moves(tab)).toBe('b2e2');
+    expect(notice(tab)).toMatch(/can be read again.*replaces what was on the board/);
+  });
+
+  it('says so too when moves that did not fit in storage give way to another tab', () => {
+    const store = new FakeStore();
+    const tab = new Controller(store);
+    const other = new Controller(store);
+    store.full = true;
+    tap(tab, 'h2', 'e2');
+    store.full = false;
+    tap(other, 'b2', 'e2');
+    tap(tab, 'h9');
+    expect(moves(tab)).toBe('b2e2');
+    expect(notice(tab)).toMatch(/another tab.*replaces what was.*try again/);
+  });
+
   it('says at once that saving has stopped, not only at the next move', () => {
     const store = new FakeStore();
     const tab = new Controller(store);
@@ -387,6 +414,23 @@ describe('recovery', () => {
     });
     expect(notice(tab)).toContain('could not be read');
     expect(store.getItem(KEY)).toBe(other);
+  });
+
+  it('says at once if storage fails while it sets the unreadable one aside', () => {
+    const store = new FakeStore();
+    store.setItem(KEY, '{oops');
+    const tab = new Controller({
+      getItem: (key) => store.getItem(key),
+      setItem: (key, value) => {
+        store.setItem(key, value);
+        store.unreadable = true;
+      },
+    });
+    expect(unsaved(tab)).toContain('Not being saved');
+    store.unreadable = false;
+    tab.sync();
+    expect(unsaved(tab)).toBe(null);
+    expect(saved(store)).toBe('');
   });
 
   it('keeps every unreadable game it sets aside', () => {

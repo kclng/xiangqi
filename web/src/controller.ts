@@ -28,9 +28,9 @@ export interface View {
 }
 
 const UPDATED = 'This game was updated in another tab.';
-const DROPPED = 'This game was updated in another tab. Look at the board, then try again.';
-const FOUND =
-  'Your saved game can be read again, so here it is. It replaces what was on the board.';
+const REPLACED = 'It replaces what was on the board.';
+const LOOK = 'Look at the board, then try again.';
+const FOUND = `Your saved game can be read again, so here it is. ${REPLACED}`;
 const UNREADABLE = 'Your saved game could not be read, so this is a new one.';
 const NOT_SAVED = 'Not being saved: browser storage is full or turned off.';
 const LOCKED = 'Not being saved: this page cannot read the game saved before. Try reloading.';
@@ -64,7 +64,9 @@ export class Controller {
         this.#known = null; // so that every sync looks at it again
       }
       // Only over what was read. If another tab has just saved, the next sync finds it.
-      const save = this.#blocked !== null || this.#read() === this.#known;
+      const now = this.#read();
+      if (now === undefined) this.#blocked = NOT_SAVED;
+      const save = this.#blocked !== null || now === this.#known;
       this.#show(this.#view.session, UNREADABLE, save);
     }
   }
@@ -80,7 +82,7 @@ export class Controller {
     const updated = this.sync();
     // Turning the board is safe on any game. Everything else was meant for the old one.
     if (updated && action.type !== 'flip') {
-      if (action.type !== 'reply') this.notify(DROPPED);
+      if (action.type !== 'reply') this.notify(join(this.#view.notice, LOOK));
       return;
     }
     const { session, notice } = this.#view;
@@ -98,7 +100,7 @@ export class Controller {
     if (!isPositionLink(hash)) return false;
     // Said at the start, just before the link in the address bar is opened.
     const before = this.#view.notice === UNREADABLE ? UNREADABLE : null;
-    let updated = this.sync();
+    let updated = this.sync() ? this.#view.notice : null;
     for (;;) {
       const { session } = this.#view;
       const opened = openLink(hash, session, confirm);
@@ -106,11 +108,11 @@ export class Controller {
       // The game can change in another tab while the question is open. A no stays a no,
       // but a yes was about the old game, so ask again.
       if (this.sync()) {
-        updated = true;
+        updated = this.#view.notice;
         if (accepted) continue;
       }
       if (accepted) this.#show(opened.session, join(before, opened.notice), true);
-      else this.notify(join(before, updated ? UPDATED : null, opened.notice));
+      else this.notify(join(before, updated, opened.notice));
       return true;
     }
   }
@@ -124,7 +126,7 @@ export class Controller {
     const text = this.#read();
     this.#blocked = text === undefined ? NOT_SAVED : null;
     if (text !== undefined && text !== this.#known) {
-      const { session } = this.#view;
+      const { session, unsaved } = this.#view;
       let saved: Session | null = null;
       try {
         if (text !== null) saved = parseSession(text);
@@ -133,13 +135,14 @@ export class Controller {
         this.#blocked = LOCKED;
       }
       if (!this.#blocked) {
-        const first = this.#known === undefined;
+        const found = this.#known === undefined || unsaved === LOCKED;
         this.#known = text;
         if (saved && !sameGame(saved, session)) {
           const flipped = sameOpponent(saved, session) ? session.flipped : saved.flipped;
           this.#set({
             session: { ...saved, flipped },
-            notice: first ? FOUND : UPDATED,
+            // Moves that could not be saved are lost now, so say so.
+            notice: found ? FOUND : join(UPDATED, unsaved && REPLACED),
             unsaved: null,
           });
           return true;

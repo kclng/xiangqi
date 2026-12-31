@@ -93,11 +93,11 @@ async function open() {
 const tests = {
   async 'plays a bot as Red: reply, undo, reload'() {
     const app = await open();
-    await app.newGame('Medium', 'Red');
+    await app.newGame('code-medium', 'Red');
     await app.status('Your move');
     await app.tab.evaluate(() => window.hold());
     await app.tap('h2', 'e2');
-    await app.status('Medium is thinking');
+    await app.status('code-medium is thinking');
     await app.tap('h9', 'g7'); // not the player's pieces
     await app.tab.evaluate(() => window.release());
     await app.count(2);
@@ -127,8 +127,8 @@ const tests = {
 
   async 'undo while the bot thinks stops the worker'() {
     const app = await open();
-    await app.newGame('Hard', 'Red');
-    await app.tab.evaluate(() => window.hold()); // however fast Hard is, it still thinks
+    await app.newGame('code-hard', 'Red');
+    await app.tab.evaluate(() => window.hold()); // however fast code-hard is, it still thinks
     await app.tap('h2', 'e2');
     const worker = app.tab.workers()[0] ?? (await app.tab.waitForEvent('worker'));
     const closed = new Promise((resolve) => worker.once('close', resolve));
@@ -145,7 +145,7 @@ const tests = {
 
   async 'the page stays usable while the bot thinks'() {
     const app = await open();
-    await app.newGame('Hard', 'Red');
+    await app.newGame('code-hard', 'Red');
     // Slows down the page but not the worker, so that a search in the page would stand out.
     const devtools = await app.tab.context().newCDPSession(app.tab);
     await devtools.send('Emulation.setCPUThrottlingRate', { rate: 6 });
