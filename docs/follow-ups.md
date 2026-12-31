@@ -34,6 +34,15 @@ From Milestone 2, PR 3:
 - **Choose each level's temperature**, and give every game against a bot its own seed, saved
   with the game. About 5 varies the openings at no measurable cost in strength. Keep it at
   0, or use fixed seeds, when measuring.
+- **Small corrections from Muse's re-review of PR 3**, for PR 4:
+  - The comment on `randomFor` (`engine/src/random.ts`) says a position link gives "the same
+    choices". It gives the same random numbers. The choice can differ, because the link
+    leaves out the earlier moves that count for repetition. The README has it right.
+  - The test title "depends on the seed and the ply" (`engine/test/search.test.ts`) should
+    say "the position".
+- **Busier positions for the minimax comparison.** The node budget in "in positions from
+  random games" drops positions with many captures, which is where following exchanges
+  matters most. Add some that are small enough to work out in full.
 
 From Milestone 2, PR 1:
 
