@@ -24,8 +24,8 @@ describe('the saved form of a session', () => {
     ['a flipped board', reduce(played, { type: 'flip' })],
     ['a position with Black to move', tap(newSession(GameState.start(black)), 'f9', 'f8')],
     ['a checkmate', tap(newSession(GameState.start(mate)), 'b7', 'b9')],
-    ['a resignation', reduce(played, { type: 'resign', color: 'red' })],
-    ['a resignation before any move', reduce(newSession(), { type: 'resign', color: 'red' })],
+    ['a resignation', reduce(played, { type: 'resign' })],
+    ['a resignation before any move', reduce(newSession(), { type: 'resign' })],
     ['an agreed draw', newSession(GameState.start().agreeDraw())],
     ['a repetition draw', tap(newSession(), ...SHUFFLE, ...SHUFFLE)],
   ])('brings back %s, and undo', (_, session) => {
@@ -48,7 +48,7 @@ describe('the saved form of a session', () => {
     const provenance = { black: 'bot-1' };
     const back = reload(undo(tap(reload({ ...played, provenance }), 'h0', 'g2')));
     expect(back.provenance).toEqual(provenance);
-    expect(reduce(back, { type: 'new' }).provenance).toEqual({});
+    expect(reduce(back, { type: 'new', opponent: null }).provenance).toEqual({});
   });
 });
 
@@ -56,6 +56,38 @@ describe('sameGame', () => {
   it('compares the moves and the result, not the way the board is turned', () => {
     expect(sameGame(played, reduce(played, { type: 'flip' }))).toBe(true);
     expect(sameGame(played, undo(played))).toBe(false);
-    expect(sameGame(played, reduce(played, { type: 'resign', color: 'red' }))).toBe(false);
+    expect(sameGame(played, reduce(played, { type: 'resign' }))).toBe(false);
+  });
+});
+
+describe('the opponent', () => {
+  const opponent = { bot: 'hard', color: 'red', seed: 0xffff_ffff } as const;
+  const session: Session = { ...played, opponent };
+  const edit = (change: object): string =>
+    JSON.stringify({ ...(JSON.parse(formatSession(session)) as object), ...change });
+
+  it('comes back, and is part of the game', () => {
+    expect(reload(session).opponent).toEqual(opponent);
+    expect(sameGame(session, reload(session))).toBe(true);
+    for (const other of [null, { ...opponent, seed: 1 }, { ...opponent, bot: 'easy' as const }]) {
+      expect(sameGame(session, { ...session, opponent: other })).toBe(false);
+    }
+  });
+
+  it('is nobody in a game saved before there were bots', () => {
+    const back = parseSession(edit({ version: 1, opponent: undefined }));
+    expect(back.opponent).toBe(null);
+    expect(history(back)).toEqual(history(played));
+  });
+
+  it.each([
+    undefined,
+    'hard',
+    { ...opponent, bot: 'toString' },
+    { ...opponent, color: 'green' },
+    { ...opponent, seed: -1 },
+    { ...opponent, seed: '1' },
+  ])('is refused if it makes no sense: %j', (value) => {
+    expect(() => parseSession(edit({ opponent: value }))).toThrow();
   });
 });

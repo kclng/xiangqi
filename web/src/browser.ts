@@ -20,7 +20,8 @@ export async function shareLink(url: string): Promise<string | null> {
       await navigator.share({ url });
       return null;
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return null; // closed
+      // Closed without sharing. Not every browser makes this a DOMException.
+      if ((error as { name?: unknown } | null)?.name === 'AbortError') return null;
     }
   }
   try {

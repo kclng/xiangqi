@@ -1,8 +1,20 @@
 /** What the app shows, as plain data and a reducer. No React and no DOM here. */
 
-import { type Color, GameState, type Move, type Square } from '@xiangqi/engine';
+import { type Color, GameState, type Move, type Square, opposite } from '@xiangqi/engine';
+import type { BotId } from './bots.js';
+
+/** The bot in this game. */
+export interface Opponent {
+  readonly bot: BotId;
+  /** The side it plays. */
+  readonly color: Color;
+  /** Fixes its random choices, so that they stay the same after a reload or an undo. */
+  readonly seed: number;
+}
 
 export interface Session {
+  /** The bot, or null when people play both sides. */
+  readonly opponent: Opponent | null;
   /** Every state of the current game, oldest first; never empty. Undo drops the last. */
   readonly states: readonly GameState[];
   /** The selected piece's square. Always a piece of the side to move. */
@@ -15,13 +27,15 @@ export interface Session {
 
 export type Action =
   | { readonly type: 'tap'; readonly square: Square }
+  /** The bot's answer to the state `to`: the state after its move. */
+  | { readonly type: 'reply'; readonly to: GameState; readonly next: GameState }
   | { readonly type: 'undo' }
-  | { readonly type: 'resign'; readonly color: Color }
-  | { readonly type: 'new' }
+  | { readonly type: 'resign' }
+  | { readonly type: 'new'; readonly opponent: Opponent | null }
   | { readonly type: 'flip' };
 
 export function newSession(game: GameState = GameState.start(), flipped = false): Session {
-  return { states: [game], selected: null, flipped, provenance: {} };
+  return { opponent: null, states: [game], selected: null, flipped, provenance: {} };
 }
 
 /** A session at the end of `game`, with every earlier state back for undo. */
@@ -35,6 +49,32 @@ export function sessionOf(game: GameState, flipped: boolean): Session {
 
 export function currentGame(session: Session): GameState {
   return session.states[session.states.length - 1]!;
+}
+
+/** Whether the bot is to move. */
+export function botToMove(session: Session): boolean {
+  const { opponent } = session;
+  const game = currentGame(session);
+  return opponent !== null && !game.isOver && game.position.sideToMove === opponent.color;
+}
+
+/** The side that resigns: the player's own against a bot, else the one to move. */
+export function resigning(session: Session): Color {
+  const { opponent } = session;
+  return opponent ? opposite(opponent.color) : currentGame(session).position.sideToMove;
+}
+
+/**
+ * How many states an undo goes back to, or null if there is nothing to undo. Against a
+ * bot, it goes back to the player's last turn: a full round, or only the player's own
+ * move while the bot is thinking.
+ */
+export function undoTo({ states, opponent }: Session): number | null {
+  for (let count = states.length - 1; count > 0; count--) {
+    if (states[count - 1]!.position.sideToMove !== opponent?.color) return count;
+  }
+  // Resigned before the player's first turn, while the bot was to start.
+  return states.at(-1)!.reason === 'resignation' ? states.length - 1 : null;
 }
 
 /** Where the selected piece may go. */
@@ -52,13 +92,21 @@ export function reduce(session: Session, action: Action): Session {
   switch (action.type) {
     case 'tap':
       return tap(session, action.square);
-    case 'undo':
-      if (session.states.length === 1) return session;
-      return { ...session, states: session.states.slice(0, -1), selected: null };
+    case 'reply':
+      return game === action.to ? push(session, action.next) : session;
+    case 'undo': {
+      const count = undoTo(session);
+      if (count === null) return session;
+      return { ...session, states: session.states.slice(0, count), selected: null };
+    }
     case 'resign':
-      return game.isOver ? session : push(session, game.resign(action.color));
-    case 'new':
-      return newSession(GameState.start(), session.flipped);
+      return game.isOver ? session : push(session, game.resign(resigning(session)));
+    case 'new': {
+      const { opponent } = action;
+      // Against a bot, the player's own side is at the bottom.
+      const flipped = opponent ? opponent.color === 'red' : session.flipped;
+      return { ...newSession(GameState.start(), flipped), opponent };
+    }
     case 'flip':
       return { ...session, flipped: !session.flipped };
   }
@@ -66,7 +114,7 @@ export function reduce(session: Session, action: Action): Session {
 
 function tap(session: Session, square: Square): Session {
   const game = currentGame(session);
-  if (game.isOver) return session;
+  if (game.isOver || botToMove(session)) return session;
   const { selected } = session;
   if (selected !== null && targets(session).includes(square)) {
     const move: Move = { from: selected, to: square };

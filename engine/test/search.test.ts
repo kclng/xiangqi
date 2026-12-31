@@ -76,6 +76,12 @@ describe('search agrees with plain minimax', () => {
     ['an ending with chariots', start('3k5/4a4/9/4r4/9/2P6/9/9/4A4/R3K4 w - - 0 1'), 3],
     ['cannons and screens', start('3k1a3/4c4/9/4p4/9/4C4/9/4B4/4A4/4K4 b - - 0 1'), 3],
     ['horses and soldiers', start('3ak4/9/2n6/9/2P3p2/9/3p5/4N4/9/4K4 w - - 0 1'), 3],
+    [
+      'a crowd of soldiers',
+      start('3k5/9/2n1b4/2p1p1p2/3P1P3/2p1p1p2/2P1P1P2/2N1C4/9/4K4 w - - 0 1'),
+      1,
+    ],
+    ['exchanges with every piece', start('3k5/9/4b4/2p1n4/3r1P3/2C1N4/2P6/4C4/9/4K4 b - - 0 1'), 2],
     ['a win too late for the 60-move draw', start(`${LADDER} w - - 118 90`), 3],
     ['a win on the very last move before it', start(`${LADDER} w - - 117 90`), 3],
     ['perpetual check, the checking side to move', start(CHASE, ...CHECKS, 'e1f1', 'f9e9'), 3],
@@ -328,7 +334,7 @@ describe('randomFor', () => {
     expect(randomFor(at('h2e2', 'b9c7'), 5)()).not.toBe(randomFor(at('h2e2', 'h9g7'), 5)());
   });
 
-  it('depends on the seed and the ply, and is spread evenly', () => {
+  it('depends on the seed and the position, and is spread evenly', () => {
     const game = GameState.start();
     const later = game.applyMove(parseIccsMove('h2e2'));
     const first = (g: GameState, seed: number): number => randomFor(g, seed)();

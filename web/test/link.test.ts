@@ -112,7 +112,7 @@ describe('openLink', () => {
   });
 
   it('does not ask when the game is over', () => {
-    const over = reduce(playing, { type: 'resign', color: 'red' });
+    const over = reduce(playing, { type: 'resign' });
     expect(openLink(HASH, over, never).session.states).toHaveLength(1);
   });
 

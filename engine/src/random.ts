@@ -8,9 +8,10 @@ export type Random = () => number;
 
 /**
  * Random numbers for one bot move. They depend only on `seed` and the current position
- * with its move counters. So a game can be replayed, or resumed after a reload, an undo or
- * from a position link, with the same choices; and another move earlier on gives unrelated
- * ones. Throws RangeError unless the seed is an integer from 0 to 2^32 - 1.
+ * with its move counters. So a game can be replayed, or resumed after a reload or an undo,
+ * with the same choices; and another move earlier on gives unrelated ones. A position link
+ * keeps the numbers too, but the choice can differ, since the link leaves out the earlier
+ * moves that count for repetition. Throws RangeError unless the seed is an integer from 0 to 2^32 - 1.
  */
 export function randomFor(game: GameState, seed: number): Random {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffff_ffff) {

@@ -128,7 +128,8 @@ Soft-ratified by Kevin.
    looks at the saved game right before it changes anything. If another tab has saved
    since, it shows that game instead and says so. A saved game that cannot be read is
    set aside under another key and the player is told; one that appears while the app
-   is open, perhaps from a newer version, is left alone and never overwritten.
+   is open, perhaps from a newer version, is left alone and never overwritten. Which way
+   the board is turned is each tab's own business.
 5. **The app can be added to the home screen** (icon and manifest), but has no offline
    support and no service worker, which stays out of scope (spec §3.2).
 6. **Dependabot opens grouped updates once a month**, with major versions as separate
@@ -157,3 +158,24 @@ Added at Kevin's request:
 7. **A temperature and a seed control how much the search varies its moves.** The
    temperature tunes it, and the same seed repeats the same choices. It is off by default,
    and never gives up a forced win.
+
+## Milestone 2, PR 4
+
+Proposed, not yet ratified:
+
+1. **Five bots:** Random, Greedy, and the search at depth 2 (Easy), 3 (Medium) and 5
+   (Hard), with temperature 25 at Easy and 5 at the others. Hard's depth waits for
+   measurements on the iPhone.
+2. **Undo against a bot goes back to the player's last turn:** a full round, or only the
+   player's own move while the bot is thinking. The bot repeats its reply if the player
+   repeats the move, because every game keeps its seed.
+3. **Undo is unlimited, also against bots and after the game is over.** These are casual
+   games; nothing is rated.
+4. **A bot that reaches 60 seconds plays the best move of its deepest finished search.** If
+   it does not answer at all, the greedy move is played. Time asleep does not count, or
+   switching apps would cost the bot its move.
+5. **Bots do not show their score or expected play**, which would be a hint to the player.
+   The app shows only how long the last move took.
+6. **A linked position opens as a game between two people**, not against a bot.
+7. **A browser test in CI** plays the built app in the runner's own Chrome. It adds one
+   development dependency, `playwright-core` (Apache-2.0, not shipped in the app).
