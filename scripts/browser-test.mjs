@@ -170,6 +170,22 @@ const tests = {
     return app;
   },
 
+  async 'a move in another tab closes the new game dialog'() {
+    const app = await open();
+    await app.tap('h2', 'e2');
+    await app.button('New game').tap();
+    await app.tab.locator('dialog').waitFor();
+    const other = await app.tab.context().newPage();
+    await other.goto(page);
+    for (const square of ['h9', 'g7']) {
+      await other.locator(`.hits [aria-label^="${square},"]`).tap();
+    }
+    await app.tab.locator('dialog').waitFor({ state: 'detached' });
+    await app.tab.getByText('updated in another tab').waitFor();
+    assert.deepEqual(await app.moves(), ['h2e2', 'h9g7']);
+    return app;
+  },
+
   async 'cancelling the new game dialog changes nothing'() {
     const app = await open();
     await app.newGame('Person');
