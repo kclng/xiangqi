@@ -20,7 +20,8 @@ Every file starts with:
 ```
 
 A loader must refuse a file whose `schema`, `fixture_schema_version` or
-`contract_version` it does not know. `fixture_schema_version` changes when a
+`contract_version` it does not know, and should check that case ids are unique
+and every case has a provenance (the TypeScript loader does). `fixture_schema_version` changes when a
 file's layout changes; `contract_version` when the expected answers change
 because the contract changed.
 
@@ -36,8 +37,8 @@ Every case has a `provenance` object:
 
 | File              | Cases                                                                                                                                                                                                                                                 |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `perft.json`      | `{ id, fen, depths: { "<depth>": count } }`: leaf counts of the legal-move tree.                                                                                                                                                                      |
-| `movegen.json`    | `{ id, fen, note, in_check, legal_moves }`: the side to move's legal moves in ICCS, sorted as strings.                                                                                                                                                |
+| `perft.json`      | `{ id, fen, original_fen, dialect, depths: { "<depth>": count } }`: leaf counts of the legal-move tree. `original_fen` is the FEN as the source wrote it.                                                                                             |
+| `movegen.json`    | `{ id, fen, fen_mode?, note, in_check, legal_moves }`: the side to move's legal moves in ICCS, sorted as strings. `fen_mode` is `"permissive"` for positions only permissive parsing accepts (default `"strict"`).                                    |
 | `fen.json`        | `{ id, mode, input, expect, note }`, plus for `expect: "accept"`: `canonical` (the FEN the parser must write back) and `normalizations` (the exact sequence of normalization kinds, contract §3.3). Only accept/reject is checked for rejected cases. |
 | `transforms.json` | `positions: { id, fen, mirror, color_swap }` (canonical FENs) and `moves: { move, mirror, color_swap }` (ICCS).                                                                                                                                       |
 

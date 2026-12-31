@@ -2,7 +2,7 @@
   "schema": "xiangqi-fixtures/movegen",
   "fixture_schema_version": 1,
   "contract_version": 0,
-  "description": "Legal moves (sorted by ICCS text) and in_check for the side to move.",
+  "description": "Legal moves (sorted by ICCS text) and in_check for the side to move. Positions parse in strict mode unless fen_mode says permissive.",
   "cases": [
     {
       "id": "initial",
@@ -269,6 +269,84 @@
         "e1e0",
         "e1e2"
       ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "permissive-extra-cannons-soldiers",
+      "fen": "5k3/9/9/9/4C4/9/1P7/9/P8/C2K4C w - - 0 1",
+      "fen_mode": "permissive",
+      "note": "three red cannons, a soldier on b3 before the river, a soldier on a1 behind its start: soldiers still move forward only; cannon a0 uses its own soldier and general as screens but finds nothing to capture",
+      "in_check": false,
+      "legal_moves": [
+        "a0b0",
+        "a0c0",
+        "a1a2",
+        "b3b4",
+        "d0d1",
+        "d0e0",
+        "e5a5",
+        "e5b5",
+        "e5c5",
+        "e5d5",
+        "e5e0",
+        "e5e1",
+        "e5e2",
+        "e5e3",
+        "e5e4",
+        "e5e6",
+        "e5e7",
+        "e5e8",
+        "e5e9",
+        "e5f5",
+        "e5g5",
+        "e5h5",
+        "e5i5",
+        "i0e0",
+        "i0f0",
+        "i0g0",
+        "i0h0",
+        "i0i1",
+        "i0i2",
+        "i0i3",
+        "i0i4",
+        "i0i5",
+        "i0i6",
+        "i0i7",
+        "i0i8",
+        "i0i9"
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "permissive-four-advisors",
+      "fen": "3k5/9/9/9/9/9/9/3A1A3/4K4/3A1A3 w - - 0 1",
+      "fen_mode": "permissive",
+      "note": "four red advisors on d0, f0, d2, f2 around the general on e1: no advisor can move (e1 is taken); the general steps to d1, f1, e0, e2 (d2 blocks the file to the black general)",
+      "in_check": false,
+      "legal_moves": [
+        "e1d1",
+        "e1e0",
+        "e1e2",
+        "e1f1"
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "permissive-five-advisors-stalemate",
+      "fen": "3k5/9/9/9/9/9/9/3A1A3/4A4/3AKA3 w - - 0 1",
+      "fen_mode": "permissive",
+      "note": "five red advisors fill every advisor point around the general on e0: Red has no legal move and is not in check (stalemate, which loses)",
+      "in_check": false,
+      "legal_moves": [],
       "provenance": {
         "kind": "handcrafted",
         "source": "derived by hand from the rules in spec §4.2 and contract v0"

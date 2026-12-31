@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_HALFMOVE,
+  type Piece,
   Position,
   formatFen,
   initialPosition,
@@ -46,9 +47,17 @@ describe('playMove', () => {
     expect(() => playMove(parseFen(fen).position, parseIccsMove('h2e2'))).toThrow(RangeError);
   });
 
-  it('isCapture', () => {
+  it('isCapture: a piece of the side to move landing on an opponent piece', () => {
     expect(isCapture(initialPosition(), parseIccsMove('b2b9'))).toBe(true);
     expect(isCapture(initialPosition(), parseIccsMove('h2e2'))).toBe(false);
+    expect(isCapture(initialPosition(), parseIccsMove('a0b0'))).toBe(false); // own piece
+    expect(isCapture(initialPosition(), parseIccsMove('e5e9'))).toBe(false); // from empty
+    expect(isCapture(initialPosition(), parseIccsMove('b7b0'))).toBe(false); // not Red's piece
+  });
+
+  it('throws at fullmove 999,999 after a Black move', () => {
+    const fen = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 0 999999';
+    expect(() => playMove(parseFen(fen).position, parseIccsMove('h9g7'))).toThrow(RangeError);
   });
 });
 
@@ -78,6 +87,39 @@ describe('Position.fromPieces', () => {
     ).toThrow(RangeError);
     expect(() => Position.fromPieces([], 'red', 121)).toThrow(RangeError);
     expect(() => Position.fromPieces([], 'red', 0, 0)).toThrow(RangeError);
+  });
+
+  it('accepts only playable positions (contract §3.2), like permissive FEN', () => {
+    const at = (sq: string, color: 'red' | 'black', type: Piece['type']) => ({
+      square: parseSquare(sq),
+      piece: { color, type },
+    });
+    const generals = [at('e0', 'red', 'general'), at('d9', 'black', 'general')];
+    const fails = (extra: ReturnType<typeof at>[], side: 'red' | 'black' = 'red') =>
+      expect(() => Position.fromPieces([...generals, ...extra], side)).toThrow(RangeError);
+    fails([at('c5', 'red', 'elephant')]); // elephant across the river
+    fails([at('e1', 'red', 'elephant')]); // elephant off its points
+    fails([at('e2', 'red', 'advisor')]); // advisor off its points
+    fails([at('e8', 'black', 'general')]); // two black generals
+    fails([at('d8', 'red', 'chariot')]); // Black (not to move) in check
+    expect(() => Position.fromPieces([at('e0', 'red', 'general')], 'red')).toThrow(RangeError);
+    expect(() =>
+      Position.fromPieces([at('e3', 'red', 'general'), at('d9', 'black', 'general')], 'red'),
+    ).toThrow(RangeError); // general outside its palace
+    expect(() =>
+      Position.fromPieces(
+        [...generals, { square: 0, piece: { color: 'green' as 'red', type: 'chariot' } }],
+        'red',
+      ),
+    ).toThrow(RangeError); // unknown color
+    expect(() => Position.fromPieces(generals, 'blue' as 'red')).toThrow(RangeError);
+    // Unrealistic but playable: allowed, as in permissive FEN.
+    expect(() =>
+      Position.fromPieces(
+        [...generals, at('b3', 'red', 'soldier'), at('a1', 'red', 'soldier')],
+        'red',
+      ),
+    ).not.toThrow();
   });
 
   it('equals compares board, side and counters', () => {

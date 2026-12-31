@@ -51,6 +51,9 @@ export function codeFromPiece(piece: Piece): number {
   if (type === 0) {
     throw new RangeError(`unknown piece type: ${String(piece.type)}`);
   }
+  if (piece.color !== 'red' && piece.color !== 'black') {
+    throw new RangeError(`unknown piece color: ${String(piece.color)}`);
+  }
   return piece.color === 'red' ? type : -type;
 }
 

@@ -19,8 +19,8 @@ import {
   RED,
   SOLDIER,
 } from './internal/codes.js';
-import { inPalace, isAdvisorPoint, isElephantPoint, soldierAllowed } from './internal/geometry.js';
-import { MAX_HALFMOVE, Position, boardOf } from './position.js';
+import { type PositionProblemCode, positionProblem } from './internal/validate.js';
+import { MAX_HALFMOVE, type Position, boardOf, positionFromBoard } from './position.js';
 
 export type FenMode = 'strict' | 'permissive';
 
@@ -42,7 +42,8 @@ export interface FenParseResult {
 
 /**
  * Why a FEN was rejected. Not part of the contract (which fixes only accept or
- * reject); useful for error messages and engine-internal tests.
+ * reject); useful for error messages and engine-internal tests. The list may
+ * grow: code that switches on it should keep a default branch.
  */
 export type FenErrorCode =
   | 'empty'
@@ -53,13 +54,7 @@ export type FenErrorCode =
   | 'side'
   | 'placeholder'
   | 'counter'
-  | 'generals'
-  | 'palace'
-  | 'advisor'
-  | 'elephant'
-  | 'check'
-  | 'soldier'
-  | 'piece_count';
+  | PositionProblemCode;
 
 export class FenError extends SyntaxError {
   readonly code: FenErrorCode;
@@ -84,7 +79,6 @@ const CANONICAL_LETTERS: Readonly<Record<string, number>> = {
 };
 const PIECE_ALIASES: Readonly<Record<string, string>> = { E: 'B', H: 'N' };
 const LETTER_OF_TYPE = ['', 'K', 'A', 'B', 'N', 'R', 'C', 'P'];
-const MAX_COUNT = [0, 1, 2, 2, 2, 2, 2, 5];
 
 const COUNTER_RE = /^(0|[1-9][0-9]*)$/;
 const FULLMOVE_RE = /^[1-9][0-9]{0,5}$/;
@@ -180,8 +174,9 @@ export function parseFen(text: string, options: { mode?: FenMode } = {}): FenPar
   }
 
   const board = new Board(squares, side, halfmove, fullmove);
-  validatePosition(board, permissive);
-  return { position: Position.fromBoard(board), normalizations: notes };
+  const problem = positionProblem(board, permissive ? 'playable' : 'realistic');
+  if (problem) throw new FenError(problem.code, problem.message);
+  return { position: positionFromBoard(board), normalizations: notes };
 }
 
 function parseBoard(field: string, permissive: boolean, notes: Normalization[]): Int8Array {
@@ -241,58 +236,6 @@ function parseBoard(field: string, permissive: boolean, notes: Normalization[]):
   return squares;
 }
 
-/** Position checks from contract §3.2. Strict-only checks are skipped in permissive mode. */
-function validatePosition(board: Board, permissive: boolean): void {
-  const counts = [new Array<number>(8).fill(0), new Array<number>(8).fill(0)];
-  for (let sq = 0; sq < SQUARES; sq++) {
-    const code = board.squares[sq]!;
-    if (code === 0) continue;
-    const side: Side = code > 0 ? RED : BLACK;
-    const type = Math.abs(code);
-    counts[side === RED ? 0 : 1]![type]!++;
-    const who = side === RED ? 'Red' : 'Black';
-    switch (type) {
-      case GENERAL:
-        if (!inPalace(side, sq)) throw new FenError('palace', `${who} general outside its palace`);
-        break;
-      case ADVISOR:
-        if (!isAdvisorPoint(side, sq)) {
-          throw new FenError('advisor', `${who} advisor off its advisor points`);
-        }
-        break;
-      case ELEPHANT:
-        if (!isElephantPoint(side, sq)) {
-          throw new FenError('elephant', `${who} elephant off its elephant points`);
-        }
-        break;
-      case SOLDIER:
-        if (!permissive && !soldierAllowed(side, sq)) {
-          throw new FenError('soldier', `${who} soldier on a square it can never reach`);
-        }
-        break;
-    }
-  }
-  for (const [i, who] of [
-    [0, 'Red'],
-    [1, 'Black'],
-  ] as const) {
-    if (counts[i]![GENERAL] !== 1) {
-      throw new FenError('generals', `${who} has ${counts[i]![GENERAL]} generals; 1 expected`);
-    }
-    if (!permissive) {
-      for (let type = ADVISOR; type <= SOLDIER; type++) {
-        if (counts[i]![type]! > MAX_COUNT[type]!) {
-          throw new FenError('piece_count', `${who} has too many ${LETTER_OF_TYPE[type]} pieces`);
-        }
-      }
-    }
-  }
-  const notToMove = -board.side as Side;
-  if (board.inCheck(notToMove)) {
-    throw new FenError('check', 'the side not to move is in check');
-  }
-}
-
 /** Canonical FEN (contract §3.1). */
 export function formatFen(position: Position): string {
   const board = boardOf(position);
@@ -320,7 +263,10 @@ export function formatFen(position: Position): string {
   return `${rows.join('/')} ${side} - - ${board.halfmove} ${board.fullmove}`;
 }
 
-/** The initial position (contract §3.1). */
+let initial: Position | undefined;
+
+/** The initial position (contract §3.1). Positions are immutable, so this is shared. */
 export function initialPosition(): Position {
-  return parseFen(INITIAL_FEN).position;
+  initial ??= parseFen(INITIAL_FEN).position;
+  return initial;
 }

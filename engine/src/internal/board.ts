@@ -47,22 +47,43 @@ export class Board {
   /** generals[0] = Red general's square, generals[1] = Black's; -1 if absent. */
   readonly generals: [number, number];
 
-  constructor(squares: Int8Array, side: Side, halfmove: number, fullmove: number) {
+  /**
+   * `generals` may be passed when already known (clone); otherwise it is found
+   * by scanning. With more than one general of a color, the scan keeps the
+   * last; such boards never become a Position (see validate.ts).
+   */
+  constructor(
+    squares: Int8Array,
+    side: Side,
+    halfmove: number,
+    fullmove: number,
+    generals?: readonly [number, number],
+  ) {
     if (squares.length !== SQUARES) throw new RangeError('board must have 90 squares');
     this.squares = squares;
     this.side = side;
     this.halfmove = halfmove;
     this.fullmove = fullmove;
-    this.generals = [-1, -1];
-    for (let sq = 0; sq < SQUARES; sq++) {
-      const code = squares[sq]!;
-      if (code === GENERAL) this.generals[0] = sq;
-      else if (code === -GENERAL) this.generals[1] = sq;
+    if (generals) {
+      this.generals = [generals[0], generals[1]];
+    } else {
+      this.generals = [-1, -1];
+      for (let sq = 0; sq < SQUARES; sq++) {
+        const code = squares[sq]!;
+        if (code === GENERAL) this.generals[0] = sq;
+        else if (code === -GENERAL) this.generals[1] = sq;
+      }
     }
   }
 
   clone(): Board {
-    return new Board(new Int8Array(this.squares), this.side, this.halfmove, this.fullmove);
+    return new Board(
+      new Int8Array(this.squares),
+      this.side,
+      this.halfmove,
+      this.fullmove,
+      this.generals,
+    );
   }
 
   /** Play a move without any legality check. Returns the captured code (0 if none). */

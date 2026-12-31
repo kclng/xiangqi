@@ -14,21 +14,41 @@ made before implementation started.
 - No-capture counter resets on captures only; a third repetition takes
   precedence over the 120-ply draw; FEN halfmove above 120 is rejected and 120
   is a finished game (contract §5.2).
-- Permissive FEN skips realism checks but never accepts an unplayable
-  position; a board-only FEN gets `w 0 1`, reported (contract §3).
+- Permissive FEN relaxes only soldier squares and piece counts; it still
+  enforces one general per side, the general, advisor and elephant zones, and
+  the side not to move not in check, so it never accepts an unplayable
+  position. A board-only FEN gets `w 0 1`, reported (contract §3).
 
 ## Milestone 1, PR 2a (#2), 2026-12-31
+
+Ratified roughly, not analyzed in depth: these stay open to revision if a
+finding argues for it.
 
 1. **`playMove` refuses any move once the halfmove counter is 120.** The game
    is already drawn by the no-capture rule, and no FEN can hold 121.
    `legalMoves` still lists the board moves there, so checkmate and stalemate
    detection and perft are unaffected. Declaring the draw is the game state's
-   job (PR 2b).
+   job (PR 2b). The same applies to the fullmove number: `playMove` refuses a
+   Black move at fullmove 999,999, since a FEN cannot hold 1,000,000. (Added
+   in review; it cannot happen in a real game, whose length the no-capture
+   rule bounds.)
+
+   **Proposed follow-up (from review, awaiting Kevin):** because
+   `isLegalMove` can be true where `playMove` throws, the Position functions
+   are now documented as _board-legal_, and in PR 2b the game state becomes
+   the only API the web app and bots use to play moves, with its own
+   `legalMoves` that is empty once the game is over. No rename.
+
 2. **The flying general in `isSquareAttacked`** counts only when the square
    holds the other side's general. A general does not attack empty squares
    along an open file, because it cannot move there.
 3. **`FenError.code`** names the reason a FEN was rejected (for example
    `check` or `palace`). It is an engine convenience, not part of the contract,
-   which fixes only accept or reject; fixtures do not compare it.
+   which fixes only accept or reject; fixtures do not compare it. The list may
+   grow, so code that switches on it keeps a default branch.
 4. **Fixtures for move generation, FEN, perft and transforms** ship with the
    code that implements them (PR 2a). Game-state fixtures ship with PR 2b.
+5. **Every `Position` is playable** (added in review). `Position.fromPieces`
+   now runs the same checks as permissive FEN (one general per side, the
+   general, advisor and elephant zones, the side not to move not in check), so
+   no `Position` can have undefined movement, however it was built.

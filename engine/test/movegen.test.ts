@@ -21,7 +21,7 @@ const iccs = (fen: string): string[] => legalMoves(parseFen(fen).position).map(f
 describe('legal moves and in_check (shared/fixtures/movegen.json)', () => {
   for (const c of fixture.cases) {
     it(`${c.id}: ${c.note}`, () => {
-      const position = parseFen(c.fen).position;
+      const position = parseFen(c.fen, { mode: c.fen_mode ?? 'strict' }).position;
       expect(legalMoves(position).map(formatIccsMove)).toEqual(c.legal_moves);
       expect(isInCheck(position)).toBe(c.in_check);
     });
@@ -33,7 +33,7 @@ describe('legal moves and in_check (shared/fixtures/movegen.json)', () => {
 
   it('every fixture is invariant under mirror and color swap', () => {
     for (const c of fixture.cases) {
-      const p = parseFen(c.fen).position;
+      const p = parseFen(c.fen, { mode: c.fen_mode ?? 'strict' }).position;
       for (const [tp, tm] of [
         [mirrorPosition, mirrorMove],
         [colorSwapPosition, colorSwapMove],

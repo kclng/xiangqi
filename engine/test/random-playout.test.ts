@@ -35,6 +35,18 @@ function rng(seed: number): () => number {
 const GAMES = 120;
 const MAX_PLIES = 200;
 
+/**
+ * Start positions: the initial position for most games, and every few games a
+ * permissive-only position (extra pieces, soldiers on unusual squares) of the
+ * kind dataset import will feed the engine.
+ */
+const STARTS = [
+  'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1',
+  'rnbakabnr/9/1c2c2c1/p1p1p1p1p/9/9/PP2P1P1P/1C2N2C1/P8/RNBAKABNR w - - 0 1',
+  'rnbakabnr/9/1c5c1/pp2p1p1p/9/9/P1P1P1P1P/1C2R2C1/9/RNBAKABNR b - - 0 1',
+];
+const startFor = (game: number): string => STARTS[game % 4 === 3 ? 1 + ((game >> 2) % 2) : 0]!;
+
 describe('random playouts against the reference generator', () => {
   it(`${GAMES} seeded games agree at every ply`, { timeout: 120_000 }, () => {
     let plies = 0;
@@ -42,15 +54,19 @@ describe('random playouts against the reference generator', () => {
     let terminal = 0;
     for (let game = 0; game < GAMES; game++) {
       const rand = rng(1000 + game);
-      let p = initialPosition();
+      let p =
+        game % 4 === 3
+          ? parseFen(startFor(game), { mode: 'permissive' }).position
+          : initialPosition();
       for (let ply = 0; ply < MAX_PLIES; ply++) {
         const fen = formatFen(p);
         const where = `game ${game}, ply ${ply}, ${fen}`;
-        const moves = legalMoves(p).map(formatIccsMove);
+        const list = legalMoves(p);
+        const moves = list.map(formatIccsMove);
         const { grid, red } = gridFromFen(fen);
         expect(moves, where).toEqual(legal(grid, red));
         expect(isInCheck(p), where).toBe(inCheck(grid, red));
-        expect(formatFen(parseFen(fen).position), where).toBe(fen);
+        expect(formatFen(parseFen(fen, { mode: 'permissive' }).position), where).toBe(fen);
         if (ply % 10 === 0) {
           const m = legalMoves(mirrorPosition(p)).map(formatIccsMove);
           expect(m, where).toEqual(
@@ -67,7 +83,6 @@ describe('random playouts against the reference generator', () => {
         }
         if (isInCheck(p)) checks++;
         plies++;
-        const list = legalMoves(p);
         if (list.length === 0 || p.halfmove >= 120) {
           terminal++;
           break;

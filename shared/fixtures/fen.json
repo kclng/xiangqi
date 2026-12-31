@@ -1682,6 +1682,78 @@
         "kind": "handcrafted",
         "source": "derived by hand from the rules in spec §4.2 and contract v0"
       }
+    },
+    {
+      "id": "movegen-permissive-extra-cannons-soldiers/permissive",
+      "mode": "permissive",
+      "input": "5k3/9/9/9/4C4/9/1P7/9/P8/C2K4C w - - 0 1",
+      "expect": "accept",
+      "canonical": "5k3/9/9/9/4C4/9/1P7/9/P8/C2K4C w - - 0 1",
+      "normalizations": [],
+      "note": "permissive-only movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-permissive-extra-cannons-soldiers/strict",
+      "mode": "strict",
+      "input": "5k3/9/9/9/4C4/9/1P7/9/P8/C2K4C w - - 0 1",
+      "expect": "reject",
+      "note": "too many pieces or a soldier on a never square",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-permissive-four-advisors/permissive",
+      "mode": "permissive",
+      "input": "3k5/9/9/9/9/9/9/3A1A3/4K4/3A1A3 w - - 0 1",
+      "expect": "accept",
+      "canonical": "3k5/9/9/9/9/9/9/3A1A3/4K4/3A1A3 w - - 0 1",
+      "normalizations": [],
+      "note": "permissive-only movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-permissive-four-advisors/strict",
+      "mode": "strict",
+      "input": "3k5/9/9/9/9/9/9/3A1A3/4K4/3A1A3 w - - 0 1",
+      "expect": "reject",
+      "note": "too many pieces or a soldier on a never square",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-permissive-five-advisors-stalemate/permissive",
+      "mode": "permissive",
+      "input": "3k5/9/9/9/9/9/9/3A1A3/4A4/3AKA3 w - - 0 1",
+      "expect": "accept",
+      "canonical": "3k5/9/9/9/9/9/9/3A1A3/4A4/3AKA3 w - - 0 1",
+      "normalizations": [],
+      "note": "permissive-only movegen fixture position",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "movegen-permissive-five-advisors-stalemate/strict",
+      "mode": "strict",
+      "input": "3k5/9/9/9/9/9/9/3A1A3/4A4/3AKA3 w - - 0 1",
+      "expect": "reject",
+      "note": "too many pieces or a soldier on a never square",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
     }
   ]
 }
