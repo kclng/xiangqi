@@ -89,7 +89,9 @@ Added in review and ratified by Kevin, including keeping it in v0:
    2^53 − 1. JavaScript cannot tell `300.0` from `300`, so this is the only rule
    both languages can follow. It clarifies contract v0 without a version bump.
 
-## Milestone 2, PR 1 — proposed, not yet ratified
+## Milestone 2, PR 1, 2026-12-31
+
+Ratified by Kevin.
 
 1. **Milestone 2 is three PRs:** board UI for two players on one device; then Pages
    deployment, saved games and shareable positions; then the bots. Deploying
