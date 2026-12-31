@@ -42,6 +42,7 @@ export interface GameOptions {
 }
 
 let fromTrack: (initial: Position, track: Track) => GameState;
+let unwrap: (game: GameState) => Track;
 
 /** An immutable game: every change returns a new GameState. */
 export class GameState {
@@ -58,6 +59,7 @@ export class GameState {
 
   static {
     fromTrack = (initial, track) => new GameState(initial, track);
+    unwrap = (game) => game.#track;
   }
 
   private constructor(initial: Position, track: Track, status: GameStatus = track.status) {
@@ -163,6 +165,11 @@ export class GameState {
       throw new RangeError(`the game is over: ${this.result} by ${String(this.reason)}`);
     }
   }
+}
+
+/** Package-internal: the game's track. Callers must `clone()` it before playing on it. */
+export function trackOf(game: GameState): Track {
+  return unwrap(game);
 }
 
 /** Contract §6: null, or an integer from 1 to 2^53 − 1. */

@@ -8,21 +8,21 @@ reason. Remove an item once it is done.
 
 From PR 2b:
 
-- **Search API for the bot worker.** Decided in PR 2b: search drives one mutable
-  `Track` (`engine/src/internal/track.ts`, make/unmake with full adjudication),
-  not `GameState` or `legalMoves`/`playMove`. `Track` is internal for now. Export
-  a thin wrapper together with the alpha-beta bot that uses it, so its shape
-  (move ordering, when to skip the mate test at leaves) comes from a real caller.
-  `Track.make` judges every node in full (mate test, position key, repetition
-  scan), so expect to split it: search needs a `make` that skips the mate test
-  where it already generates moves. The measured 4 µs per node is on a server
-  CPU; measure on the iPhone before setting search budgets.
 - **`GameState` conveniences**, once the UI shows what it needs: a `ply` getter
   (`moves` builds a new array on each access), and whether the method
   `game.legalMoves()` and the function `legalMoves(position)` are too easy to mix up
   (the function ignores the end of the game).
-- **Zobrist hash**, only if alpha-beta gets a transposition table. Repetition does
-  not need one: it uses the exact `positionKey`.
+- **Transposition table and Zobrist hash**, only if the search turns out too slow on the
+  iPhone. Plain alpha-beta reaches depth 6 in about 2 s on a server. Repetition does not
+  need a hash: it uses the exact `positionKey`.
+
+From Milestone 2, PR 3:
+
+- **Measure the search on the iPhone** before fixing the depth of each level. Aim for a few
+  seconds for a typical move at the hardest one, far below the 60 s cap.
+- **Always the same games.** `search` is deterministic, so a player who beats it once can
+  win again the same way. Decide in the bots PR whether the levels need some variety, for
+  example a random choice among nearly equal moves, and keep it off for evaluation.
 
 From Milestone 2, PR 1:
 

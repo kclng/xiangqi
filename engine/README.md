@@ -6,7 +6,8 @@ reference for the training pipeline's own implementation.
 **Status:** Milestone 1 complete. Board, FEN (strict and permissive), legal
 move generation, check and attack detection, mirror/color-swap transforms,
 perft, game state with `house-v1` adjudication (repetition, perpetual check,
-no-capture, ply cap), and game records.
+no-capture, ply cap), and game records. Milestone 2 adds an alpha-beta search and two
+simple bots.
 
 ## Playing a game
 
@@ -44,6 +45,41 @@ when loading and saving a game, keep `record.provenance` and pass it to
 stay shared.
 
 To undo a move, keep the earlier `GameState`, or replay fewer moves.
+
+## Search and bots
+
+```ts
+const { move, score, line } = search(game, { depth: 4 });
+search(game, { depth: 6, shouldStop: () => performance.now() > deadline });
+```
+
+| Function                               | What it does                                                       |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| `search(game, { depth, shouldStop? })` | the best move `depth` plies ahead, with its score and line of play |
+| `greedyMove(game, random)`             | a move that wins at once, or takes the most valuable piece         |
+| `randomMove(game, random)`             | any legal move                                                     |
+
+- **Scores** are for the side to move, in hundredths of a soldier. A forced win in n
+  plies is `WIN_SCORE - n`, a forced loss `n - WIN_SCORE`, a draw 0.
+- **Deterministic.** Without a stop, the same game and depth give the same result on any
+  device. `greedyMove` and `randomMove` take their random numbers from the caller.
+- **The game so far counts.** A search from a `GameState` sees repetition, perpetual check
+  and the no-capture draw coming, with the same code that decides real games.
+- **Stopping.** `search` blocks until it is done, so the web app runs it in a worker.
+  `shouldStop` is for time limits: it ends with the last depth finished, and depth 1
+  always is, which can take seconds in absurd positions. Killing the worker is how to
+  cancel, and the backstop for a strict limit.
+
+How it works (`src/internal/alphabeta.ts`): iterative deepening to a fixed depth. Then only
+captures are followed, or every move when in check, so that no exchange is cut off half
+way. The best line so far, captures, killer moves and the history heuristic decide which
+moves to try first. The evaluation (`src/internal/evaluate.ts`) is material plus a bonus
+for each piece's square, in numbers written for this project. A stalemate is not seen once
+only captures are followed.
+
+There is no transposition table, so no Zobrist hash either. On the development server,
+with several searches running, depth 5 took 0.1 to 0.3 s for a median move (1.6 s at most), and
+depth 6 took 2 s (13 s at most) over 35 positions from games.
 
 ## Positions
 
@@ -95,8 +131,8 @@ behavior, not this structure.
 `src/internal/track.ts` holds the adjudication: a mutable board plus the history
 `house-v1` needs, with `make`/`unmake`. `GameState` wraps one and never changes
 it. Applying a move copies the history, which is cheap at human speed but not
-per search node; search (Milestone 2) and record replay drive a single `Track`
-instead. Repetition compares exact position keys, not hashes, so a collision
+per search node; search and record replay drive a single `Track` instead. Search uses
+`tryMake`, which skips the test for a legal reply, and asks `judgeHistory` itself. Repetition compares exact position keys, not hashes, so a collision
 can never decide a game.
 
 ### Tests
@@ -110,6 +146,11 @@ can never decide a game.
 - `test/game-playout.test.ts`: 400 seeded games, half of them biased towards checks and
   repetition, in which the status must match a naive reference adjudicator after
   every ply, and `unmake` must restore the game exactly.
+- `test/search.test.ts`: scores must equal those of a plain minimax without pruning,
+  written on the public API, in chosen positions (repetition, perpetual check, the
+  no-capture draw) and in random ones. Also forced wins, stopping and determinism.
+- `test/bots-match.test.ts`: seeded matches in which each bot must clearly beat the one
+  below it.
 
 ## Error convention
 

@@ -29,4 +29,8 @@ export { GameState } from './game.js';
 export type { GameRecord } from './record.js';
 export { CONTRACT_VERSION, GameRecordError, readGameRecord, toGameRecord } from './record.js';
 export { colorSwapMove, colorSwapPosition, mirrorMove, mirrorPosition } from './transforms.js';
+export type { SearchOptions, SearchResult } from './search.js';
+export { MAX_SEARCH_DEPTH, WIN_SCORE, search } from './search.js';
+export type { Random } from './bots.js';
+export { greedyMove, randomMove } from './bots.js';
 export { perft, perftDivide } from './perft.js';

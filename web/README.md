@@ -4,7 +4,7 @@ Static Vite + React + TypeScript app for playing Xiangqi, to be hosted on GitHub
 Pages. See §3.2 of the [spec](../docs/claude-spec-handoff-v4.md).
 
 **Status:** Milestone 2, PR 2. Two people can play a full game on one device, close
-the page and carry on later, and share a position as a link. Bots come in PR 3.
+the page and carry on later, and share a position as a link. Bots come in PR 4.
 
 ```sh
 npm run dev     # from the repository root; no engine build needed
