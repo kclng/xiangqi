@@ -23,13 +23,14 @@ export interface View {
   readonly session: Session;
   /** Something to tell the player, or null. Goes away with the next action. */
   readonly notice: string | null;
-  /** Why the game is not being saved, or null. Stays until a save works. */
+  /** Why the game is not or cannot be saved, or null. Stays until a save works. */
   readonly unsaved: string | null;
 }
 
 const UPDATED = 'This game was updated in another tab.';
 const DROPPED = 'This game was updated in another tab. Look at the board, then try again.';
-const FOUND = 'Your saved game can be read again, so here it is.';
+const FOUND =
+  'Your saved game can be read again, so here it is. It replaces what was on the board.';
 const UNREADABLE = 'Your saved game could not be read, so this is a new one.';
 const NOT_SAVED = 'Not being saved: browser storage is full or turned off.';
 const LOCKED = 'Not being saved: this page cannot read the game saved before. Try reloading.';
@@ -49,7 +50,10 @@ export class Controller {
   constructor(store: Store | null) {
     this.#store = store;
     this.#known = this.#read();
-    if (this.#known === undefined) this.#blocked = NOT_SAVED;
+    if (this.#known === undefined) {
+      this.#blocked = NOT_SAVED;
+      this.#view = { ...this.#view, unsaved: NOT_SAVED };
+    }
     if (typeof this.#known !== 'string') return;
     try {
       this.#view = { ...this.#view, session: parseSession(this.#known) };
@@ -59,7 +63,9 @@ export class Controller {
         this.#blocked = LOCKED;
         this.#known = null; // so that every sync looks at it again
       }
-      this.#show(this.#view.session, UNREADABLE, true);
+      // Only over what was read. If another tab has just saved, the next sync finds it.
+      const save = this.#blocked !== null || this.#read() === this.#known;
+      this.#show(this.#view.session, UNREADABLE, save);
     }
   }
 
@@ -90,7 +96,8 @@ export class Controller {
   /** Open a position link. Returns false, changing nothing, if `hash` is not one. */
   openLink(hash: string, confirm: (question: string) => boolean): boolean {
     if (!isPositionLink(hash)) return false;
-    const before = this.#view.notice;
+    // Said at the start, just before the link in the address bar is opened.
+    const before = this.#view.notice === UNREADABLE ? UNREADABLE : null;
     let updated = this.sync();
     for (;;) {
       const { session } = this.#view;
@@ -139,7 +146,10 @@ export class Controller {
         }
       }
     }
-    if (this.#view.unsaved) this.#show(this.#view.session, this.#view.notice, true);
+    // Saves nothing while blocked, but says so.
+    if (this.#view.unsaved || this.#blocked) {
+      this.#show(this.#view.session, this.#view.notice, true);
+    }
     return false;
   }
 

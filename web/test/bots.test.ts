@@ -18,7 +18,6 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 const later = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
 const start = GameState.start();
-const move = parseIccsMove('h2e2');
 
 describe('think', () => {
   const never = (): boolean => false;
@@ -82,6 +81,7 @@ class FakeWorker implements WorkerLike {
 }
 
 describe('workerBots', () => {
+  const move = parseIccsMove('h9g7');
   const setUp = () => {
     const workers: FakeWorker[] = [];
     const chooseMove = workerBots(() => {
@@ -93,7 +93,7 @@ describe('workerBots', () => {
   const request = (id: number, limitMs = LIMIT_MS): MoveRequest => ({
     id,
     bot: 'hard',
-    game: start.applyMove(move),
+    game: start.applyMove(parseIccsMove('h2e2')),
     seed: 5,
     limitMs,
   });
@@ -149,7 +149,11 @@ describe('workerBots', () => {
     const done = vi.fn();
     void chooseMove(request(1), signal).then(done);
     expect(workers[0]!.questions[0]!.limitMs).toBe(LIMIT_MS - 5000);
-    await later(LIMIT_MS - 1000);
+    for (let ms = 1000; ms < LIMIT_MS; ms += 1000) {
+      await later(1000);
+      workers[0]!.answer({ id: 1, alive: true });
+    }
+    expect(workers).toHaveLength(1);
     expect(done).not.toHaveBeenCalled();
     await later(1000);
     expect(done).toHaveBeenCalledWith({
@@ -160,6 +164,47 @@ describe('workerBots', () => {
     expect(workers[0]!.killed).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('replaces a worker that goes silent, and asks again with the time left', async () => {
+    const { workers, chooseMove } = setUp();
+    const answer = chooseMove(request(1), signal);
+    await later(9000);
+    workers[0]!.answer({ id: 1, alive: true });
+    await later(9000);
+    expect(workers).toHaveLength(1);
+    await later(1000);
+    expect(workers).toHaveLength(2);
+    expect(workers[0]!.killed).toBe(true);
+    expect(workers[1]!.questions[0]).toMatchObject({ id: 1, limitMs: LIMIT_MS - 19_000 - 5000 });
+    workers[1]!.answer({ id: 1, move });
+    expect((await answer).move).toEqual(move);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('notices that a worker breaks down while it waits', async () => {
+    const { workers, chooseMove } = setUp();
+    const answer = chooseMove(request(1), signal);
+    workers[0]!.answer({ id: 1, move });
+    await answer;
+    workers[0]!.fail('out of memory');
+    expect(workers[0]!.killed).toBe(true);
+    void chooseMove(request(2), signal);
+    expect(workers).toHaveLength(2);
+  });
+
+  it.each([null, {}, { id: 1 }, { id: 1, move: null }, { id: 1, move: { from: 0, to: 89 } }])(
+    'does not trust an answer like %j',
+    async (data) => {
+      const { workers, chooseMove } = setUp();
+      const abort = new AbortController();
+      const answer = chooseMove(request(1), abort.signal);
+      workers[0]!.answer(data as object);
+      if (data && !('id' in data)) abort.abort(new Error('ignored')); // not for this request
+      await expect(answer).rejects.toThrow();
+      expect(workers[0]!.killed).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
 
   it('reports a worker that breaks down, and does not use it again', async () => {
     const { workers, chooseMove } = setUp();
@@ -172,6 +217,7 @@ describe('workerBots', () => {
       throw new Error('no workers here');
     });
     await expect(broken(request(1), signal)).rejects.toThrow('no workers');
+    expect(vi.getTimerCount()).toBe(1); // only the second request above
   });
 });
 

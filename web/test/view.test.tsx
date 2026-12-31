@@ -205,6 +205,29 @@ describe('statusText', () => {
   });
 });
 
+describe('statusText against a bot', () => {
+  const bot: Opponent = { bot: 'hard', color: 'black', seed: 1 };
+  const MATE = '4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90';
+  const CHECKS = ['e1f1', 'f9e9', 'f1e1', 'e9f9'];
+  it.each<[GameState, Opponent['color'], string]>([
+    [at(MATE, 'b7b9'), 'black', 'You win by checkmate'],
+    [at(MATE, 'b7b9'), 'red', 'Hard wins by checkmate'],
+    [GameState.start().resign('red'), 'black', 'Hard wins: you resigned'],
+    [at('3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90', 'i7i8'), 'black', 'You win: Hard has no legal move'],
+    [at('3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90', 'i7i8'), 'red', 'Hard wins: you have no legal move'],
+    [
+      at('5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1', ...CHECKS, ...CHECKS),
+      'red',
+      'You win: Hard gave perpetual check',
+    ],
+    [GameState.start(), 'black', 'Your move'],
+    [GameState.start(), 'red', 'Hard is thinking…'],
+    [at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1', 'i0i9'), 'red', 'Your move, you are in check'],
+  ])('%#', (game, color, text) => {
+    expect(statusText(game, { ...bot, color })).toBe(text);
+  });
+});
+
 describe('glyph', () => {
   it('uses Simplified characters, with the traditional pairs for each side', () => {
     const row = (color: 'red' | 'black'): string =>

@@ -200,6 +200,14 @@ describe('links', () => {
     expect(notice(tab)).toBe('Hello');
   });
 
+  it('drops what was said before about another link', () => {
+    const tab = new Controller(new FakeStore());
+    tab.openLink('#fen=nonsense', never);
+    expect(notice(tab)).toContain('valid position');
+    tab.openLink(LINK, never);
+    expect(notice(tab)).toBe(null);
+  });
+
   it('saves the opened position', () => {
     const store = new FakeStore();
     expect(new Controller(store).openLink(LINK, never)).toBe(true);
@@ -290,6 +298,29 @@ describe('storage that fails for a while', () => {
     expect(saved(store)).toBe('h2e2');
   });
 
+  it('says that the saved game replaces the one on the board', () => {
+    const store = new FakeStore();
+    tap(new Controller(store), 'h2', 'e2');
+    store.unreadable = true;
+    const tab = new Controller(store);
+    tap(tab, 'b2', 'e2');
+    store.unreadable = false;
+    tab.sync();
+    expect(moves(tab)).toBe('h2e2');
+    expect(notice(tab)).toContain('replaces what was on the board');
+  });
+
+  it('says at once that saving has stopped, not only at the next move', () => {
+    const store = new FakeStore();
+    const tab = new Controller(store);
+    store.unreadable = true;
+    tab.sync();
+    expect(unsaved(tab)).toContain('Not being saved');
+    store.unreadable = false;
+    tab.sync();
+    expect(unsaved(tab)).toBe(null);
+  });
+
   it('does not write while it cannot read, even in the middle of a game', () => {
     const { store, tab, other } = (() => {
       const store = new FakeStore();
@@ -341,6 +372,21 @@ describe('recovery', () => {
     expect(notice(new Controller(store))).toBe(null); // said once
     tap(tab, 'h2', 'e2');
     expect(saved(store)).toBe('h2e2');
+  });
+
+  it('does not write over a game saved while it sets the unreadable one aside', () => {
+    const store = new FakeStore();
+    store.setItem(KEY, '{oops');
+    const other = formatSession(newSession());
+    const tab = new Controller({
+      getItem: (key) => store.getItem(key),
+      setItem: (key, value) => {
+        store.setItem(key, value);
+        if (key === UNREADABLE_KEY) store.setItem(KEY, other);
+      },
+    });
+    expect(notice(tab)).toContain('could not be read');
+    expect(store.getItem(KEY)).toBe(other);
   });
 
   it('keeps every unreadable game it sets aside', () => {
@@ -400,8 +446,8 @@ describe('recovery', () => {
     for (const store of [null, blocked]) {
       const tab = new Controller(store);
       expect(notice(tab)).toBe(null);
+      expect(unsaved(tab)).toContain('Not being saved'); // before anything is lost
       tap(tab, 'h2', 'e2');
-      expect(unsaved(tab)).toContain('Not being saved');
       tap(tab, 'h9', 'g7');
       expect(unsaved(tab)).toContain('Not being saved');
       expect(moves(tab)).toBe('h2e2 h9g7');

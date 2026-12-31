@@ -60,15 +60,23 @@ The app imports the engine's TypeScript source through an alias (in
 | Medium | search 3 plies deep, temperature 5, which only varies its games            |
 | Hard   | search 5 plies deep, temperature 5                                         |
 
-The dialog calls a ply a "move". In matches with alternating colors, each beat the one
-below it: Easy won 200 of 200 games against Greedy, Medium 101 to 3 with 4 draws against
-Easy, and Hard 10 to 1 against Medium.
+The dialog calls a ply a "move": Medium looks at its own move, the reply, and its next
+move. Results of `scripts/bot-match.mjs`, which plays the bots as the app sets them up, with
+alternating colors and one seed per game:
+
+| Match          | Seeds    | Wins | Losses | Draws |
+| -------------- | -------- | ---- | ------ | ----- |
+| Easy v. Greedy | 1 to 100 | 100  | 0      | 0     |
+| Medium v. Easy | 1 to 100 | 96   | 1      | 3     |
+| Hard v. Medium | 1 to 18  | 17   | 1      | 0     |
 
 - **Every game has a random seed**, saved with it. After a reload, or an undo and the same
   move, the bot plays the same reply.
 - **60 seconds is the most a bot may take**, not counting time the page is asleep. The
   worker is told to finish 5 seconds earlier, with the deepest search it has completed. If
   it does not answer by the limit, it is killed and the greedy bot's move is played.
+- **A worker that dies is replaced.** A phone may stop it without telling the page, so it
+  sends a sign of life every second. After 10 seconds of silence a new one takes over.
 - **All tabs that show a game think about its next move.** They come to the same one, and
   the first to finish plays it.
 - **The worker is part of the page's script**, not a file of its own. Such a file could be

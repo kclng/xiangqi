@@ -6,7 +6,11 @@
 
 import type { GameState, Move } from '@xiangqi/engine';
 
-/** In order of strength. The ids are in saved games, so do not rename them. */
+/**
+ * In order of strength. The ids are in saved games, so do not rename them. An older page
+ * refuses a game with an id it does not know, as it does a newer format, so adding a bot
+ * needs no new format version.
+ */
 export const BOTS = {
   random: { name: 'Random', about: 'plays any legal move' },
   greedy: { name: 'Greedy', about: 'takes the most valuable piece' },

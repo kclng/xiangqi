@@ -57,16 +57,23 @@ export function statusText(
   }
   if (result === 'draw') return `Draw: ${DRAWS[reason] ?? reason}`;
   const winner: Color = result === 'red_win' ? 'red' : 'black';
-  const loser = colorName(opposite(winner));
+  const name = (side: Color): string => {
+    if (!opponent) return colorName(side);
+    return side === opponent.color ? BOTS[opponent.bot].name : 'You';
+  };
+  const wins = `${name(winner)} ${name(winner) === 'You' ? 'win' : 'wins'}`;
+  const loser = name(opposite(winner));
+  const has = loser === 'You' ? 'you have' : `${loser} has`;
+  const who = loser === 'You' ? 'you' : loser;
   switch (reason) {
     case 'checkmate':
-      return `${colorName(winner)} wins by checkmate`;
+      return `${wins} by checkmate`;
     case 'stalemate':
-      return `${colorName(winner)} wins: ${loser} has no legal move`;
+      return `${wins}: ${has} no legal move`;
     case 'perpetual_check':
-      return `${colorName(winner)} wins: ${loser} gave perpetual check`;
+      return `${wins}: ${who} gave perpetual check`;
     case 'resignation':
-      return `${colorName(winner)} wins: ${loser} resigned`;
+      return `${wins}: ${who} resigned`;
   }
 }
 

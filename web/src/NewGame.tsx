@@ -1,5 +1,5 @@
 import { type Color, opposite } from '@xiangqi/engine';
-import { useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { BOTS, BOT_IDS, type BotId } from './bots.js';
 import { type Opponent, type Session, currentGame } from './session.js';
 import { colorName } from './text.js';
@@ -25,7 +25,10 @@ export function NewGame({ session, onStart, onClose }: Props) {
     dialog.current?.querySelector<HTMLElement>('input:checked')?.focus();
   }, []);
 
-  const start = (): void => {
+  const start = (event: FormEvent): void => {
+    // Close first, as starting removes this dialog.
+    event.preventDefault();
+    dialog.current?.close();
     if (bot === null) return onStart(null);
     const [seed] = crypto.getRandomValues(new Uint32Array(1));
     onStart({ bot, color: opposite(color), seed: seed! });
@@ -34,7 +37,7 @@ export function NewGame({ session, onStart, onClose }: Props) {
   return (
     // Closing goes through the dialog's own close(), which gives the focus back.
     <dialog className="new" ref={dialog} onClose={onClose} aria-labelledby="new-title">
-      <form method="dialog" onSubmit={start}>
+      <form onSubmit={start}>
         <h2 id="new-title">New game</h2>
         {played && !currentGame(session).isOver && <p>This ends the game you are playing.</p>}
         <fieldset>

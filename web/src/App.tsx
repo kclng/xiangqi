@@ -43,7 +43,9 @@ export function App({ controller, bots }: { controller: Controller; bots: BotPla
   const toMove = game.position.sideToMove;
   const { opponent } = session;
   const last = game.moves.at(-1);
-  const [choosing, setChoosing] = useState(false);
+  // The first state of the game that the new game dialog was opened on. If another tab
+  // changes the game, that is a new object, and the dialog goes away.
+  const [choosing, setChoosing] = useState<GameState | null>(null);
   const destinations = targets(session);
 
   /** The session after a look at storage, so that no question is about an old board. */
@@ -104,8 +106,7 @@ export function App({ controller, bots }: { controller: Controller; bots: BotPla
           <button
             type="button"
             onClick={() => {
-              latest();
-              setChoosing(true);
+              setChoosing(latest().states[0]!);
             }}
           >
             New game
@@ -114,7 +115,11 @@ export function App({ controller, bots }: { controller: Controller; bots: BotPla
             Share
           </button>
         </div>
-        {bot.state === 'failed' && (
+        <p className="warning" role="status">
+          {mounted && unsaved}
+        </p>
+        {/* In place of the moves: a small screen has no room for both. */}
+        {bot.state === 'failed' ? (
           <button
             type="button"
             className="retry"
@@ -125,11 +130,7 @@ export function App({ controller, bots }: { controller: Controller; bots: BotPla
           >
             Try again
           </button>
-        )}
-        <p className="warning" role="status">
-          {mounted && unsaved}
-        </p>
-        {game.moves.length > 0 ? (
+        ) : game.moves.length > 0 ? (
           <MoveList game={game} />
         ) : (
           !game.isOver && <p className="hint">{hintText(game, opponent)}</p>
@@ -142,11 +143,14 @@ export function App({ controller, bots }: { controller: Controller; bots: BotPla
           </a>
         </p>
       </div>
-      {choosing && (
+      {choosing === session.states[0] && (
         <NewGame
           session={session}
-          onStart={(choice) => dispatch({ type: 'new', opponent: choice })}
-          onClose={() => setChoosing(false)}
+          onStart={(choice) => {
+            dispatch({ type: 'new', opponent: choice });
+            focusBoard();
+          }}
+          onClose={() => setChoosing(null)}
         />
       )}
       <div className="notices" role="status">

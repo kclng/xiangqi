@@ -50,6 +50,9 @@ From Milestone 2, PR 1:
 - **A link cut inside its last number** opens with a wrong move number. That changes little:
   only the numbering of the moves.
 - **After the iPhone test, decide:**
+  - whether Easy is easy enough for a casual player. Even at depth 1 with temperature 100, the
+    search beat Greedy 200 to 0, so a gentler level needs another idea, such as playing
+    Greedy's or a random move now and then;
   - whether a linked position can be played against a bot (it always opens as a game
     between two people now);
   - whether to show how far a bot has got while it thinks (`search` would need a callback
@@ -78,6 +81,12 @@ From Milestone 2, PR 1:
 
 ## Milestone 3 and later (training)
 
+- **The network bot behind `ChooseMove`** needs a few things the current bots do not: which
+  checkpoint to use, loading and warm-up before the first move, and progress for the
+  download. Cancelling kills the worker, which would throw away a loaded model. So it will
+  want a cancel message that the search checks, and killing only as the last resort.
+- **Who played** (bot, settings, seed) is saved next to the game record, not in its
+  `provenance`. Put it there once records leave the browser, for example as training data.
 - **No learned resignation** (Kevin, `docs/decisions.md`, PR 2b decision 3). Keep
   resigning out of the policy encoding and the training targets when the
   encoding is frozen in Milestone 3.

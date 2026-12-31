@@ -463,10 +463,15 @@ main {
   margin-right: 28px;
 }
 
+/* Always in sight, also when the dialog has to scroll. */
 .answers {
+  position: sticky;
+  bottom: -14px;
   display: flex;
   gap: 8px;
-  margin-top: 12px;
+  margin: 12px 0 -14px;
+  padding-bottom: 14px;
+  background: var(--page);
 }
 
 .answers .go {
@@ -513,11 +518,7 @@ main {
   }
 
   .answers {
-    position: sticky;
-    bottom: -8px;
-    margin: 6px 0 -8px;
-    padding-bottom: 8px;
-    background: var(--page);
+    margin-top: 6px;
   }
 }
 
