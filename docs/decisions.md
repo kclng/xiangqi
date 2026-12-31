@@ -72,6 +72,8 @@ None changes contract v0.
    network never chooses to resign: there is no resign entry in the policy
    output, and no training target for it. The engine already keeps them apart:
    `resign` is a separate call, never one of `legalMoves()`.
+   Automatic resign cutoffs in self-play (a fixed threshold on the network's
+   value, spec §5, Milestone 5) are disabled for now too.
 
 4. **A Black move at fullmove 999,999 stays refused** (PR 2a decision 1), so a
    game record that contains one is rejected, although contract §6 does not
