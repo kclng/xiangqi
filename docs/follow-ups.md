@@ -46,6 +46,27 @@ From Milestone 2, PR 1:
   - Closing and reopening Safari keeps the game; so does the home-screen app.
 - **Marking movable pieces before selection:** decide after the iPhone test. Marking
   every own piece would mislead for blocked ones.
+- **From Muse's re-review of #5 (at `7460c52`), for the bots PR.** The first two are gaps
+  in a rule we promise, so fix them first:
+  1. A declined link can still open: if another tab saves a fresh or finished game while
+     the question is open, `Controller.openLink` goes round again and no longer asks.
+     Ask again only after a yes. Test decline, then change.
+  2. `Controller` treats a failed read of storage like an empty one, so it could overwrite
+     a game it never saw. Tell them apart, and do not write after a failed read.
+  3. Notices around links: a "not being saved" notice survives a save that worked, and
+     "updated in another tab" is lost when the sync happens while a link opens.
+  4. Sync before Share and before the resign and new-game questions, which can describe
+     an old board. Say so when a flip, resignation or new game was dropped.
+  5. The "not being saved" notice goes away at the next tap, and saving is only tried
+     again at the next change. Consider a lasting notice and a retry.
+  6. Re-running only the failed `deploy` job works for one day, as long as its artifact is
+     kept. Document it.
+  7. Small: the licenses link is 30px high, and hidden on short portrait screens even
+     after the game; a link cut inside its last number opens with a wrong move number;
+     `shareLink` recognizes a closed share sheet only by `DOMException`;
+     `formatSession` runs outside the `try` in `#save`, which matters once provenance has
+     content; startup reads and writes storage further apart than the README's "few
+     milliseconds"; decision 4 does not mention that each tab keeps its own orientation.
 - **Bots PR:** consider drag to move and stronger tap feedback. Selection is the only
   confirmation of a tap today.
 - **Android home screen:** no `maskable` icon, so the launcher may trim the disc's rim, and

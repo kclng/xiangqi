@@ -132,4 +132,4 @@ Soft-ratified by Kevin.
 5. **The app can be added to the home screen** (icon and manifest), but has no offline
    support and no service worker, which stays out of scope (spec §3.2).
 6. **Dependabot opens grouped updates once a month**, with major versions as separate
-   pull requests. Kevin merges them like any other.
+   pull requests, grouped only for packages that must move together. Kevin merges them like any other.
