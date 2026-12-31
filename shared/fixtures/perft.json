@@ -1,0 +1,52 @@
+{
+  "schema": "xiangqi-fixtures/perft",
+  "fixture_schema_version": 1,
+  "contract_version": 0,
+  "cases": [
+    {
+      "id": "initial",
+      "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "depths": {
+        "1": 44,
+        "2": 1920,
+        "3": 79666,
+        "4": 3290240
+      },
+      "provenance": {
+        "kind": "published",
+        "source": "spec §4.4 (published perft counts for the initial position, as listed on the Chess Programming Wiki 'Chinese Chess Perft Results' page); depth 4 also in Fairy-Stockfish tests/perft.sh",
+        "url": "https://github.com/fairy-stockfish/Fairy-Stockfish/blob/master/tests/perft.sh"
+      },
+      "original_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "dialect": "canonical"
+    },
+    {
+      "id": "fsf-xiangqi-2",
+      "fen": "1rbaka2R/5r3/6n2/2p1p1p2/4P1bP1/PpC3Bc1/1nPR2P2/2N2AN2/1c2K1p2/2BAC4 w - - 0 1",
+      "depths": {
+        "4": 4485547
+      },
+      "provenance": {
+        "kind": "published",
+        "source": "Fairy-Stockfish tests/perft.sh, xiangqi position 2 (original FEN dialect identical to canonical)",
+        "url": "https://github.com/fairy-stockfish/Fairy-Stockfish/blob/master/tests/perft.sh"
+      },
+      "original_fen": "1rbaka2R/5r3/6n2/2p1p1p2/4P1bP1/PpC3Bc1/1nPR2P2/2N2AN2/1c2K1p2/2BAC4 w - - 0 1",
+      "dialect": "Fairy-Stockfish / Pikafish FEN (identical to canonical)"
+    },
+    {
+      "id": "fsf-xiangqi-3",
+      "fen": "4kcP1N/8n/3rb4/9/9/9/9/3p1A3/4K4/5CB2 w - - 0 1",
+      "depths": {
+        "4": 92741
+      },
+      "provenance": {
+        "kind": "published",
+        "source": "Fairy-Stockfish tests/perft.sh, xiangqi position 3 (original FEN dialect identical to canonical)",
+        "url": "https://github.com/fairy-stockfish/Fairy-Stockfish/blob/master/tests/perft.sh"
+      },
+      "original_fen": "4kcP1N/8n/3rb4/9/9/9/9/3p1A3/4K4/5CB2 w - - 0 1",
+      "dialect": "Fairy-Stockfish / Pikafish FEN (identical to canonical)"
+    }
+  ]
+}

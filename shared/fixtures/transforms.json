@@ -1,0 +1,57 @@
+{
+  "schema": "xiangqi-fixtures/transforms",
+  "fixture_schema_version": 1,
+  "contract_version": 0,
+  "description": "Mirror (file -> 8 - file) and color swap (rank -> 9 - rank, colors and side swapped); counters unchanged.",
+  "positions": [
+    {
+      "id": "initial",
+      "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "mirror": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "color_swap": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 0 1",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "soldiers",
+      "fen": "5k2P/9/9/9/2P6/9/P8/9/9/3K5 w - - 3 7",
+      "mirror": "P2k5/9/9/9/6P2/9/8P/9/9/5K3 w - - 3 7",
+      "color_swap": "3k5/9/9/p8/9/2p6/9/9/9/5K2p b - - 3 7",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    }
+  ],
+  "moves": [
+    {
+      "move": "h2e2",
+      "mirror": "b2e2",
+      "color_swap": "h7e7",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "move": "b0c2",
+      "mirror": "h0g2",
+      "color_swap": "b9c7",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "move": "e0e1",
+      "mirror": "e0e1",
+      "color_swap": "e9e8",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    }
+  ]
+}
