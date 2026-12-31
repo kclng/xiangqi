@@ -61,11 +61,13 @@ search(game, { depth: 4, temperature: 5, random: randomFor(game, seed) });
 | `randomMove(game, random)`             | any legal move                                                     |
 
 - **Scores** are for the side to move, in hundredths of a soldier. A forced win in n
-  plies is `WIN_SCORE - n`, a forced loss `n - WIN_SCORE`, a draw 0.
+  plies is `WIN_SCORE - n`, a forced loss `n - WIN_SCORE`, a draw 0. `isForced(score)`
+  tells forced results from evaluations.
 - **Repeatable.** Without a stop, the same game and depth give the same result on any
   device. All randomness comes from the caller. `randomFor(game, seed)` gives numbers that
-  depend only on the seed and the ply, so a game can be replayed, or resumed after a
-  reload or an undo, with the same choices.
+  depend only on the seed and the position with its move counters, so a game can be
+  replayed, or resumed after a reload or an undo, with the same choices. A position link
+  keeps the numbers too, but not the earlier moves that count for repetition.
 - **Temperature** makes the search vary its moves. At the default 0 it plays the best move.
   Above that, a move is chosen with a probability proportional to
   `exp(score / temperature)`: at 5, a move that is 5 hundredths of a soldier worse is
@@ -74,9 +76,9 @@ search(game, { depth: 4, temperature: 5, random: randomFor(game, seed) });
 - **The game so far counts.** A search from a `GameState` sees repetition, perpetual check
   and the no-capture draw coming, with the same code that decides real games.
 - **Stopping.** `search` blocks until it is done, so the web app runs it in a worker.
-  `shouldStop` is for time limits: it ends with the last depth finished, and depth 1
-  always is, which can take seconds in absurd positions. Killing the worker is how to
-  cancel, and the backstop for a strict limit.
+  `shouldStop` is for time limits: the search ends with the last depth finished. If even
+  depth 1 was not, which takes a made-up position, it plays the greedy bot's move and
+  reports depth 0. Killing the worker is how to cancel.
 
 How it works (`src/internal/alphabeta.ts`): iterative deepening to a fixed depth. Then only
 captures are followed, or every move when in check, so that no exchange is cut off half
@@ -85,23 +87,29 @@ moves to try first. The evaluation (`src/internal/evaluate.ts`) is material plus
 for each piece's square, in numbers written for this project. A stalemate is not seen once
 only captures are followed.
 
-There is no transposition table, so no Zobrist hash either. On the development server,
-with several searches running, depth 5 took 0.1 to 0.3 s for a median move (1.6 s at most), and
-depth 6 took 2 s (13 s at most) over 35 positions from games.
+There is no transposition table, so no Zobrist hash either. Time per move on the
+development server, three processes at once, in positions 10 to 60 plies into games played
+at depth 3 from random openings:
 
-A temperature costs no extra time: every first move gets a random bonus from the Gumbel
+| Depth | Median | Slowest | Positions |
+| ----- | ------ | ------- | --------- |
+| 5     | 0.2 s  | 1.6 s   | 57        |
+| 6     | 1.9 s  | 12.9 s  | 46        |
+
+A temperature needs no extra searches: every first move gets a random bonus from the Gumbel
 distribution, scaled by the temperature, and one search finds the highest sum. That chooses
-exactly as described above. What it costs in strength, at depth 3 against the same bot at
-temperature 0, over about 60 games each (so give or take 6 points):
+exactly as described above. It visits about 3% more positions at 5 to 25, and fewer at very
+high temperatures. What it costs in strength, at depth 3 against the same bot at
+temperature 0:
 
-| Temperature | Points won | Different first 6 plies, from 40 seeds |
-| ----------- | ---------- | -------------------------------------- |
-| 0           | 50%        | 1                                      |
-| 3           | 53%        | 24                                     |
-| 5           | 55%        | 29                                     |
-| 10          | 35%        | 39                                     |
-| 25          | 13%        | 40                                     |
-| 60          | 3%         | 40                                     |
+| Temperature | Points won | Games | Different first 6 plies, from 40 seeds |
+| ----------- | ---------- | ----- | -------------------------------------- |
+| 3           | 47%        | 57    | 29                                     |
+| 5           | 48%        | 111   | 36                                     |
+| 10          | 34%        | 112   | 39                                     |
+| 25          | 20%        | 65    | 40                                     |
+
+Give or take 5 points for 110 games, 6 for 60.
 
 ## Positions
 
@@ -168,9 +176,11 @@ can never decide a game.
 - `test/game-playout.test.ts`: 400 seeded games, half of them biased towards checks and
   repetition, in which the status must match a naive reference adjudicator after
   every ply, and `unmake` must restore the game exactly.
-- `test/search.test.ts`: scores must equal those of a plain minimax without pruning,
-  written on the public API, in chosen positions (repetition, perpetual check, the
-  no-capture draw) and in random ones. Also forced wins, stopping and determinism.
+- `test/search.test.ts`: scores must equal those of a plain minimax without pruning, in
+  chosen positions (repetition, perpetual check, the no-capture draw) and in random ones.
+  The minimax plays on the public API but shares the evaluation and the rule for where to
+  stop looking, so it proves the search, not that those two are wise. The evaluation has
+  its own tests. Also forced wins, stopping, repeatability and the temperature formula.
 - `test/bots-match.test.ts`: seeded matches in which each bot must clearly beat the one
   below it.
 

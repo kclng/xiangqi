@@ -37,7 +37,6 @@ export class AlphaBeta {
   readonly #history = new Int32Array(90 << 7);
   /** The best line of the last finished iteration, tried first in the next one. */
   #previous: readonly number[] = [];
-  #polling = false;
 
   /**
    * `track` is played on and restored, except after a stop: then throw it away.
@@ -54,9 +53,8 @@ export class AlphaBeta {
     this.#bonus = bonus;
   }
 
-  /** Search `depth` plies. Null if stopped, which cannot happen at depth 1. */
+  /** Search `depth` plies. Null if stopped. */
   iterate(depth: number): Line | null {
-    this.#polling = depth > 1;
     const moves: number[] = [];
     try {
       const score = this.#root(depth, moves);
@@ -118,7 +116,7 @@ export class AlphaBeta {
     onPrevious: boolean,
   ): number {
     this.nodes++;
-    if (this.#polling && this.nodes % POLL === 0 && this.#shouldStop()) throw STOPPED;
+    if (this.nodes % POLL === 0 && this.#shouldStop()) throw STOPPED;
     const track = this.#track;
     const { board, inCheck } = track;
     line.length = 0;
@@ -174,7 +172,8 @@ export class AlphaBeta {
       if (m === first) return 3e9;
       const victim = MATERIAL[Math.abs(squares[moveTo(m)]!)]!;
       // Most valuable victim first, then least valuable attacker.
-      if (victim > 0) return 2e9 + victim * 16 - Math.abs(squares[moveFrom(m)]!);
+      // (The factor makes any difference between victims outweigh the attacker.)
+      if (victim > 0) return 2e9 + victim * 32 - MATERIAL[Math.abs(squares[moveFrom(m)]!)]!;
       if (capturesOnly) return -1;
       if (m === killers?.[0]) return 1e9 + 1;
       if (m === killers?.[1]) return 1e9;

@@ -37,7 +37,7 @@ export const MATERIAL: readonly number[] = (() => {
  * Bonuses as Red sees the board: rank 9 at the top, files a to e. Files f to i
  * mirror d to a. `.` marks squares the piece cannot reach.
  */
-const PLACEMENT: Readonly<Record<number, string>> = {
+export const PLACEMENT: Readonly<Record<number, string>> = {
   [GENERAL]: `
       .    .    .    .    .
       .    .    .    .    .

@@ -18,8 +18,19 @@ From PR 2b:
 
 From Milestone 2, PR 3:
 
-- **Measure the search on the iPhone** before fixing the depth of each level. Aim for a few
-  seconds for a typical move at the hardest one, far below the 60 s cap.
+- **Measure the search on the iPhone** before fixing the depth of each level, and choose by
+  the slowest moves, not the typical ones. A level is only equally strong on every device if
+  the 60 s cap never cuts it short. If the iPhone is 2 to 4 times slower than the server,
+  depth 6 could take up to about 50 s, so depth 5 is the likelier top level.
+- **Always have a move.** `search` returns one however early `shouldStop` ends it. If the
+  app has to kill the worker at the cap instead, it plays `greedyMove`, worked out outside
+  the worker.
+- **Keep alpha-beta's options out of the bot interface.** Depth and temperature belong to
+  this bot. The network bot needs others behind the same `chooseMove`.
+- **Decide whether to show progress.** `search` reports nothing until it is done. If the app
+  should show the depth reached, it needs a callback after each depth.
+- **Allocations in the search** (`placementKey` builds a string for every move), only if the
+  iPhone turns out too slow.
 - **Choose each level's temperature**, and give every game against a bot its own seed, saved
   with the game. About 5 varies the openings at no measurable cost in strength. Keep it at
   0, or use fixed seeds, when measuring.

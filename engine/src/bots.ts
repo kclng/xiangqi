@@ -16,8 +16,8 @@ export function randomMove(game: GameState, random: Random): Move {
 
 /**
  * A move that wins at once, or else captures the most valuable piece, without a thought
- * for the reply. Equally good moves are equally likely. Throws RangeError if the game is
- * over.
+ * for the reply. It avoids a move that loses at once, by perpetual check. Equally good
+ * moves are equally likely. Throws RangeError if the game is over.
  */
 export function greedyMove(game: GameState, random: Random): Move {
   let best: Move[] = [];
@@ -35,7 +35,9 @@ export function greedyMove(game: GameState, random: Random): Move {
 
 function worthOf(game: GameState, move: Move): number {
   const { result } = game.applyMove(move);
-  if (result === (game.position.sideToMove === 'red' ? 'red_win' : 'black_win')) return Infinity;
+  if (result === 'red_win' || result === 'black_win') {
+    return (result === 'red_win') === (game.position.sideToMove === 'red') ? Infinity : -Infinity;
+  }
   const captured = game.position.pieceAt(move.to);
   return captured ? MATERIAL[Math.abs(codeFromPiece(captured))]! : 0;
 }

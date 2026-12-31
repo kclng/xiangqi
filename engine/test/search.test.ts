@@ -6,8 +6,10 @@ import {
   type Move,
   WIN_SCORE,
   colorSwapPosition,
+  formatFen,
   formatIccsMove,
   greedyMove,
+  isForced,
   mirrorPosition,
   parseFen,
   parseIccsMove,
@@ -15,7 +17,7 @@ import {
   randomMove,
   search,
 } from '../src/index.js';
-import { evaluate } from '../src/internal/evaluate.js';
+import { PLACEMENT, evaluate, gain } from '../src/internal/evaluate.js';
 import { boardOf } from '../src/position.js';
 import { rng } from './rng.js';
 
@@ -31,6 +33,8 @@ const iccs = (moves: readonly Move[]): string => moves.map(formatIccsMove).join(
 /**
  * What `search` must return, worked out the slow way: every line in full, on the public
  * API, evaluating the whole board each time. No pruning, ordering or incremental work.
+ * It shares `evaluate` and the rule for where to stop looking with the search, so it
+ * cannot show whether those are any good.
  */
 function minimax(game: GameState, depth: number, ply = 0, budget = { left: Infinity }): number {
   if (--budget.left < 0) throw new Error('too many positions');
@@ -50,6 +54,12 @@ function minimax(game: GameState, depth: number, ply = 0, budget = { left: Infin
     best = Math.max(best, 0 - minimax(game.applyMove(move), depth - 1, ply + 1, budget));
   }
   return best;
+}
+
+/** The line has to be legal, and to end in a position that is worth the score. */
+function expectLineWorth({ line, score, depth }: ReturnType<typeof search>, game: GameState) {
+  const end = minimax(play(game, line), depth - line.length, line.length);
+  expect(line.length % 2 === 0 ? end : 0 - end).toBe(score);
 }
 
 describe('search agrees with plain minimax', () => {
@@ -91,10 +101,11 @@ describe('search agrees with plain minimax', () => {
     for (let d = 1; d <= depth; d++) {
       const result = search(game, { depth: d });
       if (result.depth === d) expect(result.score).toBe(minimax(game, d));
+      else expect(isForced(result.score) || game.legalMoves().length === 1).toBe(true);
       // The move and the line have to be worth the score.
       const after = play(game, [result.move]);
       expect(-minimax(after, result.depth - 1, 1) + 0).toBe(result.score);
-      expect(() => play(game, result.line)).not.toThrow();
+      expectLineWorth(result, game);
     }
   });
 
@@ -115,7 +126,9 @@ describe('search agrees with plain minimax', () => {
         } catch {
           break; // too many exchanges to follow without pruning
         }
-        expect(search(game, { depth }).score).toBe(expected);
+        const result = search(game, { depth });
+        expect(result.score).toBe(expected);
+        expectLineWorth(result, game);
         compared++;
       }
     }
@@ -192,6 +205,18 @@ describe('search', () => {
     expect(later.nodes).toBeGreaterThanOrEqual(nodes);
   });
 
+  it('can be stopped before depth 1 is finished, and still has a move', () => {
+    // Made up to have endless exchanges: depth 1 visits about two million positions.
+    const game = start(
+      '2b1Pab2/4PP3/2Na1k3/3n3P1/1c2pcrN1/p1n2r3/Pp4R2/B2K2RC1/2C6/1pBA1A1p1 w - - 0 1',
+    );
+    const result = search(game, { depth: 6, shouldStop: () => true });
+    expect(result).toMatchObject({ depth: 0, move: greedyMove(game, () => 0) });
+    expect(result.nodes).toBeLessThanOrEqual(1024);
+    expect(result.score).toBe(evaluate(boardOf(game.position)));
+    expect(result.line).toEqual([result.move]);
+  });
+
   it('does not think long about an only move', () => {
     const game = start('3k5/9/9/9/9/9/9/9/R8/1R3K3 b - - 0 1', 'd9e9', 'b0b9');
     expect(game.legalMoves()).toHaveLength(1);
@@ -210,31 +235,39 @@ describe('temperature', () => {
   const choose = (game: GameState, depth: number, temperature: number, seed: number) =>
     search(game, { depth, temperature, random: randomFor(game, seed) });
 
-  it('chooses each move as often as exp(score / temperature) says', () => {
-    const game = start('3k5/9/9/9/9/9/9/9/2p6/R4K3 w - - 0 1');
-    const temperature = 60;
-    const scores = new Map(
-      game
-        .legalMoves()
-        .map((move) => [formatIccsMove(move), 0 - minimax(game.applyMove(move), 1, 1)] as const),
-    );
-    const weight = (score: number): number => Math.exp(score / temperature);
-    const total = [...scores.values()].reduce((sum, score) => sum + weight(score), 0);
-    const samples = 4000;
-    const counts = new Map<string, number>();
-    for (let seed = 0; seed < samples; seed++) {
-      const { move, score } = choose(game, 2, temperature, seed);
-      const name = formatIccsMove(move);
-      expect(score).toBe(scores.get(name)); // the real score, without the random part
-      counts.set(name, (counts.get(name) ?? 0) + 1);
-    }
-    expect(counts.size).toBeGreaterThan(5);
-    for (const [name, score] of scores) {
-      const expected = weight(score) / total;
-      const slack = 4 * Math.sqrt((expected * (1 - expected)) / samples) + 0.005;
-      expect(Math.abs((counts.get(name) ?? 0) / samples - expected)).toBeLessThan(slack);
-    }
-  });
+  it.each([
+    ['3k5/9/9/9/9/9/9/9/2p6/R4K3 w - - 0 1', 60],
+    ['4k4/9/9/4p4/9/9/4P4/9/9/2B1K1B2 w - - 0 1', 5],
+    ['4k4/9/9/4p4/9/9/4P4/9/9/2B1K1B2 w - - 0 1', 1],
+  ])(
+    'chooses as often as exp(score / temperature) says: %s at %d',
+    (fen, temperature) => {
+      const game = start(fen);
+      const scores = new Map(
+        game
+          .legalMoves()
+          .map((move) => [formatIccsMove(move), 0 - minimax(game.applyMove(move), 1, 1)] as const),
+      );
+      const highest = Math.max(...scores.values());
+      const weight = (score: number): number => Math.exp((score - highest) / temperature);
+      const total = [...scores.values()].reduce((sum, score) => sum + weight(score), 0);
+      const samples = 10_000;
+      const counts = new Map<string, number>();
+      for (let seed = 0; seed < samples; seed++) {
+        const { move, score } = choose(game, 2, temperature, seed);
+        const name = formatIccsMove(move);
+        expect(score).toBe(scores.get(name)); // the real score, without the random part
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+      }
+      expect(counts.size).toBeGreaterThan(1);
+      for (const [name, score] of scores) {
+        const expected = weight(score) / total;
+        const slack = 4 * Math.sqrt((expected * (1 - expected)) / samples) + 0.001;
+        expect(Math.abs((counts.get(name) ?? 0) / samples - expected)).toBeLessThan(slack);
+      }
+    },
+    30_000,
+  );
 
   it('repeats itself for the same seed, and varies between seeds', () => {
     const game = GameState.start();
@@ -279,10 +312,22 @@ describe('temperature', () => {
       expect(() => randomFor(game, seed)).toThrow(RangeError);
     }
     expect(() => search(game, { depth: 1, temperature: 10 })).toThrow(RangeError);
+    for (const bad of [1, -0.1, NaN]) {
+      expect(() => search(game, { depth: 1, temperature: 10, random: () => bad })).toThrow(
+        RangeError,
+      );
+    }
   });
 });
 
 describe('randomFor', () => {
+  it('is the same after a position link, and unrelated after another move', () => {
+    const at = (...moves: string[]): GameState => start(INITIAL_FEN, ...moves);
+    const linked = start(formatFen(at('h2e2', 'h9g7').position));
+    expect(randomFor(linked, 5)()).toBe(randomFor(at('h2e2', 'h9g7'), 5)());
+    expect(randomFor(at('h2e2', 'b9c7'), 5)()).not.toBe(randomFor(at('h2e2', 'h9g7'), 5)());
+  });
+
   it('depends on the seed and the ply, and is spread evenly', () => {
     const game = GameState.start();
     const later = game.applyMove(parseIccsMove('h2e2'));
@@ -297,6 +342,33 @@ describe('randomFor', () => {
 });
 
 describe('the evaluation', () => {
+  it('has a number or a dot for all 50 squares of every table', () => {
+    expect(Object.keys(PLACEMENT)).toHaveLength(7);
+    for (const table of Object.values(PLACEMENT)) {
+      const cells = table.trim().split(/\s+/);
+      expect(cells).toHaveLength(50);
+      for (const cell of cells) expect(cell).toMatch(/^(\.|-?\d+)$/);
+    }
+  });
+
+  it('changes by the gain of each move, and is the same for both colors and mirrored', () => {
+    const random = rng(3);
+    for (let i = 0; i < 20; i++) {
+      let game = GameState.start();
+      while (!game.isOver && game.moves.length < 150) {
+        const { position } = game;
+        const board = boardOf(position);
+        const before = evaluate(board);
+        expect(evaluate(boardOf(mirrorPosition(position)))).toBe(before);
+        expect(evaluate(boardOf(colorSwapPosition(position)))).toBe(before);
+        const move = randomMove(game, random);
+        const after = before + gain(board, board.side, move.from, move.to);
+        game = game.applyMove(move);
+        expect(evaluate(boardOf(game.position))).toBe(0 - after);
+      }
+    }
+  });
+
   it('has its tables the right way up: soldiers gain by advancing, for both sides', () => {
     const value = (board: string, side: string): number =>
       evaluate(boardOf(start(`${board} ${side} - - 0 1`).position));
@@ -317,6 +389,18 @@ describe('the simple bots', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 1000; i++) seen.add(iccs([randomMove(game, random)]));
     expect([...seen].sort()).toEqual(game.legalMoves().map(formatIccsMove));
+  });
+
+  it('greedy does not lose at once by perpetual check', () => {
+    const game = start(
+      '5k3/9/9/9/9/9/p8/9/5R3/3K5 b - - 0 1',
+      ...['f9e9', 'f1e1', 'e9f9', 'e1f1', 'f9e9', 'f1e1', 'e9f9'],
+    );
+    expect(game.applyMove(parseIccsMove('e1f1')).result).toBe('black_win');
+    const chosen = new Set<string>();
+    for (let seed = 0; seed < 300; seed++) chosen.add(iccs([greedyMove(game, rng(seed))]));
+    expect(chosen.size).toBe(game.legalMoves().length - 1);
+    expect(chosen).not.toContain('e1f1');
   });
 
   it('greedy takes the most valuable piece, but a win first', () => {
