@@ -135,9 +135,21 @@ The parser has two modes. **Strict** accepts only canonical FEN describing a
 realistic position. **Permissive** is for importing positions from other
 sources, and accepts more.
 
+This table is exhaustive. "Realistic" means exactly the position checks in the
+table, and nothing more: neither mode checks whether a position could be
+reached from the initial position (for example, material combinations that no
+real game produces). An implementation must not add further checks.
+
+**Whitespace.** Only ASCII space (U+0020) and tab (U+0009) separate fields.
+Permissive mode also strips leading and trailing space, tab, CR and LF (so a
+line read from a file, with its line ending, is accepted). Any other whitespace
+(a CR or LF between fields, a non-breaking space, other Unicode spaces) is
+rejected in both modes.
+
 | Input                                                            | Strict | Permissive                                                     |
 | ---------------------------------------------------------------- | ------ | -------------------------------------------------------------- |
 | Canonical FEN, realistic position                                | accept | accept                                                         |
+| Empty input, or only whitespace (0 fields)                       | reject | reject                                                         |
 | Leading/trailing whitespace, or runs of spaces/tabs              | reject | accept, normalized (`whitespace`)                              |
 | 1 field (board only)                                             | reject | accept; fills `w`, `0`, `1` (`filled_side`, `filled_counters`) |
 | 2 fields (board, side)                                           | reject | accept; fills `0`, `1` (`filled_counters`)                     |
@@ -168,13 +180,26 @@ the normal rules.
 
 ### 3.3 Normalization report
 
-Permissive parsing returns, with the position, a list of normalizations in the
-order they were applied. Each entry has a `kind` from the table above
-(`whitespace`, `filled_side`, `filled_counters`, `alias_piece`, `alias_side`,
-`merged_digits`) and a human-readable `detail`. Strict parsing, and permissive
-parsing of canonical input, return an empty list. A caller that knows the real
-side to move for a board-only FEN should supply it rather than accept the
-filled-in `w`.
+Permissive parsing returns, with the position, a list of normalizations. Each
+entry has a `kind` and a human-readable `detail`. Strict parsing, and permissive
+parsing of canonical input, return an empty list.
+
+The **sequence of kinds** is part of the contract, and fixtures compare it
+exactly. `detail` is for people and is never compared. Entries appear in this
+order, with this granularity:
+
+1. `whitespace`: at most one entry, if any whitespace was stripped or
+   collapsed anywhere in the input.
+2. Board field, scanned from rank 9 to rank 0 and from file `a` to file `i`:
+   - `alias_piece`: one entry per aliased piece letter, in scan order;
+   - `merged_digits`: one entry per run of two or more adjacent digits, in
+     scan order (interleaved with `alias_piece` entries by position).
+3. Side field: `alias_side` if the side was `r`, or `filled_side` if the side
+   field was missing (at most one of the two).
+4. Counters: `filled_counters`, one entry if the counters were missing.
+
+A caller that knows the real side to move for a board-only FEN should supply it
+rather than accept the filled-in `w`.
 
 Decided by Kevin on 2026-12-31; the permissive rules may be revisited if dataset
 import needs it (with a version bump).
@@ -192,7 +217,7 @@ finished game also has a `reason`, and the pairings are fixed:
 | `resignation`     | `red_win` or `black_win` | the side that did not resign                                    |
 | `repetition`      | `draw`                   | (§5.1)                                                          |
 | `no_capture`      | `draw`                   | (§5.2)                                                          |
-| `ply_cap`         | `draw`                   | (§5.3)                                                          |
+| `ply_cap`         | `draw`                   | (§5.4)                                                          |
 | `agreement`       | `draw`                   |                                                                 |
 
 `ongoing` always has `reason: null`; a finished game never does. Any other
@@ -246,7 +271,22 @@ repetition result.
 
 Decided by Kevin on 2026-12-31.
 
-### 5.3 Ply cap (training and evaluation games only)
+### 5.3 Status of a position loaded from FEN
+
+A game started from a FEN has no earlier history: its initial position is
+occurrence 1 (§5.1), and no repetition result is possible on load. Its initial
+status is decided in this order:
+
+1. The side to move has no legal moves: the side to move has lost, reason
+   `checkmate` if in check, otherwise `stalemate`. This applies even if the
+   halfmove counter is 120.
+2. Otherwise, the halfmove counter is 120: `draw`, reason `no_capture`.
+3. Otherwise: `ongoing`.
+
+The ply cap never applies on load, because its count starts at 0 and a cap is
+at least 1 (§6).
+
+### 5.4 Ply cap (training and evaluation games only)
 
 - Training and evaluation games may set a ply cap (default 300). Games in the
   web app have none.
@@ -281,13 +321,30 @@ A finished or unfinished game is stored as JSON:
 
 - `contract_version`: the version of this contract the record follows (`0`).
 - `ruleset`: ruleset ID (`house-v1`).
-- `initial_fen`: canonical FEN of the starting position.
-- `moves_iccs`: the moves played, in order, in ICCS notation.
-- `ply_cap`: the ply cap in force (§5.3), or `null` for none.
-- `result` and `reason`: one of the valid pairings in §4.
-- `provenance`: free-form object saying where the game came from (for
-  example the app version, the bot checkpoint IDs, or a dataset source). Its
-  fields are defined by whichever milestone first produces such records.
+- `initial_fen`: the starting position, written in canonical FEN (§3.1). It
+  must be a position that permissive parsing accepts with an empty
+  normalization report. So a record may start from a position that strict
+  parsing would reject (an imported one with an extra piece, say), and loaders
+  must accept it. Records the web app writes always start from positions that
+  strict parsing accepts.
+- `moves_iccs`: the moves played, in order, in ICCS notation (§2.2). Every move
+  must be legal in the position it is played from, and there are no moves after
+  the game has ended.
+- `ply_cap`: the ply cap in force (§5.4): `null` for none, or an integer of at
+  least 1. Zero, negative numbers, non-integers and strings are invalid.
+- `result` and `reason`: one of the valid pairings in §4. For the reasons that
+  the rules decide (`checkmate`, `stalemate`, `perpetual_check`, `repetition`,
+  `no_capture`, `ply_cap`), replaying the moves must give exactly this result
+  and reason after the last move. `resignation` and `agreement` may only appear
+  where replaying gives `ongoing`. `ongoing` must match a replay that is still
+  `ongoing`.
+- `provenance`: an object saying where the game came from (for example the app
+  version, the bot checkpoint IDs, or a dataset source). Required, but may be
+  `{}`. Its contents are free-form; their fields are defined by whichever
+  milestone first produces such records.
+
+All eight fields are required. A record with any other top-level field is
+invalid under contract v0; adding a field means a new contract version.
 
 This JSON form is for interchange and web storage. Bulk training data may use a
 more compact form, provided it converts losslessly to and from this one.
@@ -298,5 +355,5 @@ more compact form, provided it converts losslessly to and from this one.
   (including counters and history), FEN grammar with the strict/permissive
   accept/reject table and normalization report, status model with fixed
   result/reason pairings, `house-v1` (repetition, perpetual check,
-  no-capture counter, ply cap and precedence), game-record format with
-  `contract_version` and `ply_cap`.
+  no-capture counter, loaded-position status, ply cap and precedence),
+  game-record format with `contract_version`, `ply_cap` and validation rules.

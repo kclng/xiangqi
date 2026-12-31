@@ -9,12 +9,17 @@ PR 2.
 
 ## Error convention
 
-Functions that take untrusted input validate it and throw a built-in error:
+Functions that take untrusted input validate it and throw a built-in error.
+The error class follows the **kind of input**, not the kind of problem:
 
-- `SyntaxError` for malformed text, such as a bad square name or ICCS move
-  (an ICCS move with the same from and to square counts as malformed);
-- `RangeError` for a numeric argument out of range, or a `Move` object that
-  could not be written as valid ICCS.
+- input given as **text** (a square name, an ICCS move, later a FEN): any
+  problem throws `SyntaxError`;
+- input given as **numbers or objects** (a file or rank, a square index, a
+  `Move`): any problem throws `RangeError`.
+
+So the same problem can raise either class. A move with identical from and to
+squares throws `SyntaxError` from `parseIccsMove('e0e0')`, and `RangeError`
+from `formatIccsMove({ from: 4, to: 4 })`. Tests check both.
 
 The FEN parser in PR 2 keeps this split. If it needs to carry more detail (for
 example which field failed), it will use error subclasses of these two, so

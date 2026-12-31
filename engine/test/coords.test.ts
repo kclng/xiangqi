@@ -43,7 +43,7 @@ describe('square indexing (contract §2)', () => {
   });
 });
 
-describe('transforms (contract §2.3)', () => {
+describe('transforms (contract §2.4)', () => {
   it('mirror maps file → 8 - file and is an involution', () => {
     expect(squareName(mirrorSquare(parseSquare('a0')))).toBe('i0');
     expect(squareName(mirrorSquare(parseSquare('h2')))).toBe('b2');

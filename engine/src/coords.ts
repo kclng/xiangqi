@@ -1,9 +1,10 @@
 /**
  * Board coordinates, per docs/contract.md §2 (contract v0).
  *
- * Errors: invalid input throws a built-in error. Malformed text, including an
- * ICCS move whose from and to are the same, throws SyntaxError; a numeric
- * argument out of range throws RangeError. See engine/README.md.
+ * Errors (see engine/README.md): the error class follows the kind of input,
+ * not the kind of problem. Bad text input throws SyntaxError; bad number or
+ * object input throws RangeError. So identical from/to is a SyntaxError in
+ * parseIccsMove (text) and a RangeError in formatIccsMove (a Move object).
  *
  * Files a–i = 0..8 from Red's left to right (Red at the bottom).
  * Ranks 0..9 from Red's back rank to Black's back rank.

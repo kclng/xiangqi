@@ -14,7 +14,8 @@ __pycache__/
 !.env.example
 *.pem
 *.key
-.npmrc
+# (.npmrc is not ignored: a project .npmrc holds settings, never tokens.
+# Put tokens in your user-level ~/.npmrc.)
 
 # Training outputs. Checkpoints are committed only under models/, by hand,
 # within the size caps in spec §3.4; everything else stays out of git.
@@ -28,11 +29,18 @@ __pycache__/
 *.npy
 *.parquet
 *.h5
-runs/
-wandb/
-data/
-datasets/
-replay/
+# Output folders, anchored so that source folders with the same name
+# elsewhere (for example web/src/data/) are not ignored.
+/runs/
+/wandb/
+/data/
+/datasets/
+/replay/
+/training/runs/
+/training/wandb/
+/training/data/
+/training/datasets/
+/training/replay/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
