@@ -36,3 +36,17 @@ From the PR 1 review, deferred at the time:
   lists "resign/adjudication thresholds"; leave the resign threshold disabled, so
   self-play games are played until the rules or the ply cap end them. Revisit
   with Kevin only if self-play throughput makes it worth it.
+- **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
+  choice itself waits for the benchmark at the spec §3.1 decision gate).
+  Simulation and inference are coupled, so design them together:
+  1. Fix a batched interface first: many games run in parallel, search hands over
+     positions and gets evaluations back, and nothing else knows what is behind it.
+  2. Write plain Python first. It has to pass the shared fixtures, and it is the
+     check for any faster version.
+  3. Measure move generation, search, encoding and GPU time separately, then
+     choose. Leaning C++ for the whole self-play loop (it could also compile to
+     WebAssembly for the web app); Numba if only move generation or encoding is
+     slow.
+  4. For supervised training, look at data loading, encoding and mirroring, then
+     mixed precision and `torch.compile`; the training step is already compiled
+     GPU code.
