@@ -19,7 +19,7 @@ The rules contract shared by all implementations is
 | Folder             | What it holds                                       | Status         |
 | ------------------ | --------------------------------------------------- | -------------- |
 | `engine/`          | TypeScript rules core (npm workspace package)       | rules complete |
-| `web/`             | Vite + React static app for GitHub Pages            | Milestone 2    |
+| `web/`             | Vite + React static app for GitHub Pages            | in progress    |
 | `training/`        | Python + PyTorch training, self-play and evaluation | Milestone 3    |
 | `shared/fixtures/` | Versioned JSON test cases shared across languages   | rules complete |
 | `models/`          | `manifest.json` and exported checkpoints            | Milestone 4    |
@@ -33,15 +33,17 @@ without a commit; moving to a new major is a deliberate PR.
 
 ```sh
 npm ci                # install dependencies
+npm run dev           # run the web app locally
+npm run check         # everything CI runs, in the same order; or one by one:
 npm test              # run all tests
 npm run build         # build all packages
-npm run smoke         # import the built engine package and run it
+npm run smoke         # check the built engine package and web app
 npm run typecheck     # type-check, including tests
 npm run lint          # ESLint
 npm run format:check  # Prettier check (npm run format to fix)
 ```
 
-CI runs the same commands on every pull request and on `main`.
+CI runs `npm run check` on every pull request and on `main`.
 
 ## Milestones
 
@@ -51,6 +53,9 @@ CI runs the same commands on every pull request and on `main`.
   - [x] PR 2b: game state, adjudication, game records, game fixtures
 - [ ] **2. Playable web app against baseline bots** (random, greedy,
       alpha-beta), deployed to GitHub Pages
+  - [x] PR 1: board UI, two players on one device
+  - [ ] PR 2: Pages deployment, saved games, shareable positions
+  - [ ] PR 3: baseline bots, in a worker
 - [ ] **3. Training skeleton**: Python rules implementation, NN encoding
       contract, end-to-end CPU smoke test, iPhone inference benchmark
 - [ ] **4. Supervised / distillation pretraining**: first real checkpoint,

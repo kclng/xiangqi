@@ -21,14 +21,21 @@ default to "TBD — do not publish".
 Packages installed through npm (and, from Milestone 3, Python packages) are
 not vendored into this repository; each is distributed under its own license.
 
-| Package            | Use                                  | License    |
-| ------------------ | ------------------------------------ | ---------- |
-| typescript         | dev: compiler                        | Apache-2.0 |
-| vitest             | dev: tests                           | MIT        |
-| eslint, @eslint/js | dev: lint                            | MIT        |
-| typescript-eslint  | dev: lint                            | MIT        |
-| prettier           | dev: formatting                      | MIT        |
-| @types/node        | dev: Node type definitions for tests | MIT        |
+| Package                        | Use                                  | License    |
+| ------------------------------ | ------------------------------------ | ---------- |
+| react, react-dom               | web app, bundled into the build      | MIT        |
+| vite, @vitejs/plugin-react     | dev: web build                       | MIT        |
+| @types/react, @types/react-dom | dev: type definitions                | MIT        |
+| typescript                     | dev: compiler                        | Apache-2.0 |
+| vitest                         | dev: tests                           | MIT        |
+| eslint, @eslint/js             | dev: lint                            | MIT        |
+| typescript-eslint              | dev: lint                            | MIT        |
+| prettier                       | dev: formatting                      | MIT        |
+| @types/node                    | dev: Node type definitions for tests | MIT        |
 
 This table lists direct dependencies only and is updated in the same PR that
 adds or removes one.
+
+The built web app contains code from some of these packages and from their own
+dependencies. The build writes the license text of everything it bundles to
+`licenses.md`, which is published next to the app.

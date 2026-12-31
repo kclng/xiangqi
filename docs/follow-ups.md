@@ -26,14 +26,46 @@ From PR 2b:
 
 From the PR 1 review, deferred at the time:
 
-- A `development`/source export condition (or Vite alias) for `@xiangqi/engine`,
-  so Vite dev mode does not depend on a fresh `dist/`.
-- One root `check` script used by CI, the PR template and the README, instead
-  of repeating the command list.
 - Dependabot for npm and GitHub Actions, grouped, so the pinned action SHAs and
   caret ranges do not go stale.
-- When `web/` ships bundled code, the licenses of bundled transitive
-  dependencies become attribution obligations in `NOTICE.md`.
+
+From Milestone 2, PR 1:
+
+- **Automated browser tests.** The UI was driven by a throwaway Playwright script.
+  Decide with the bots, whose cancellation and worker behavior unit tests cannot
+  cover, whether a committed browser test is worth the dependency and CI time.
+
+  Gaps today: cancelling the confirm dialogs, and moving around the board by
+  keyboard.
+
+- **For PR 2:** file letters and rank digits along the edges of the board (decided by
+  Kevin), since the move list cannot be followed without them; a link to `licenses.md` in the app; `theme-color`, a description, a
+  home-screen icon and manifest in `index.html`; and saved games stored with
+  `toGameRecord`, not as the session's list of `GameState`s.
+- **To check in Safari on the iPhone (PR 2):** pinch and double-tap on the board, the
+  status line and a long move list; the board clear of the notch and the home
+  indicator in both orientations; characters centered in their discs; and that
+  dragging does not bounce or reload the page. So far only Chromium was tested.
+- **From Muse's follow-up review of #4 (at `f09e179`), for PR 2:**
+  1. Name the square in the selection announcement ("Red soldier on a3 selected, 1
+     legal move"). Going from one soldier straight to another with as many moves
+     leaves the text unchanged, so it is not read out again.
+  2. After the iPhone test, look again at allowing pinch-zoom from the margins, and at
+     marking movable pieces before selection (marking every own piece would mislead
+     for blocked ones).
+  3. Add markup tests for the selection live region, Flip's `aria-pressed`, the board's
+     group label, and the move list's `start` and "…" cell.
+  4. The web build check in `scripts/smoke-dist.mjs` only sees double-quoted `src` and
+     `href`, does not check that the files exist, and would reject a legitimate
+     external link. It checks license headings, not the full text.
+  5. In portrait layout only the top and bottom insets are subtracted. A landscape
+     window under 560px wide with a notch at the side would use that layout.
+  6. At large text sizes, a drag that starts on the move list never scrolls the page
+     (`pan-y` with `overscroll-behavior: contain`). The status line and margins still
+     do. Accepted for now, like the board; check it on the iPhone.
+- **Bots PR:** consider drag to move and stronger tap feedback. Selection is the only
+  confirmation of a tap today.
+- **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
 ## Milestone 3 and later (training)
 
