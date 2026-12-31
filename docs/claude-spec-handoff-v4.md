@@ -533,7 +533,7 @@ arithmetic — fixed in v4), G (RL feasibility thresholds — now gated).
 ## 9. Open questions for Kevin
 
 1. ~~Repo name~~ Decided: `xiangqi`; Kevin adds this spec to `main` at
-   `docs/spec-handoff-v4.md` himself before the first Claude session.
+   `docs/claude-spec-handoff-v4.md` himself before the first Claude session.
 2. ~~Repetition~~ Decided: `house-v1` (perpetual check loses).
 3. ~~UI glyphs~~ Decided: Simplified Chinese.
 4. iPhone move-time target: snappy (~1–3 s) or stronger/slower (~5–10 s)
@@ -550,7 +550,7 @@ arithmetic — fixed in v4), G (RL feasibility thresholds — now gated).
 
 > Preflight: this repo is `xiangqi`; repetition ruleset is `house-v1`
 > (decided). Do not start until `main` contains this spec at
-> `docs/spec-handoff-v4.md`. Read the spec in full. If it is absent,
+> `docs/claude-spec-handoff-v4.md`. Read the spec in full. If it is absent,
 > stop and ask me to add it; do not reconstruct the spec from this prompt.
 > Implement **Milestone 1, PR 1 only** (scaffold, tooling, CI, README,
 > MIT + NOTICE, `docs/contract.md` v0). Create a feature branch and open a

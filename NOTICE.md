@@ -1,0 +1,33 @@
+# Notice
+
+## Original project code
+
+Original code in this repository is licensed under the MIT License
+(see [`LICENSE`](LICENSE)). Copyright (c) 2026 Kevin.
+
+## Separate terms for data, engines and models
+
+Datasets, third-party engines and model checkpoints may carry terms of their
+own, separate from the MIT License. Their terms are recorded in their
+provenance metadata (for checkpoints, the `license` and `provenance` fields of
+`models/manifest.json`).
+
+No third-party data, engine code, weights, fonts or artwork are committed
+until a licensing review has been completed. Until then, checkpoint licenses
+default to "TBD — do not publish".
+
+## Dependencies
+
+Packages installed through npm (and, from Milestone 3, Python packages) are
+not vendored into this repository; each is distributed under its own license.
+
+| Package            | Use             | License    |
+| ------------------ | --------------- | ---------- |
+| typescript         | dev: compiler   | Apache-2.0 |
+| vitest             | dev: tests      | MIT        |
+| eslint, @eslint/js | dev: lint       | MIT        |
+| typescript-eslint  | dev: lint       | MIT        |
+| prettier           | dev: formatting | MIT        |
+
+This table lists direct dependencies only and is updated in the same PR that
+adds or removes one.

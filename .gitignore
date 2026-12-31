@@ -1,0 +1,47 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+# Python (training/, from M3)
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets: never commit (public repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# (.npmrc is not ignored: a project .npmrc holds settings, never tokens.
+# Put tokens in your user-level ~/.npmrc.)
+
+# Training outputs. Checkpoints are committed only under models/, by hand,
+# within the size caps in spec §3.4; everything else stays out of git.
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+!models/**/*.onnx
+*.npz
+*.npy
+*.parquet
+*.h5
+# Output folders, anchored so that source folders with the same name
+# elsewhere (for example web/src/data/) are not ignored.
+/runs/
+/wandb/
+/data/
+/datasets/
+/replay/
+/training/runs/
+/training/wandb/
+/training/data/
+/training/datasets/
+/training/replay/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
