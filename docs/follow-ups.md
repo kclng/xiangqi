@@ -38,7 +38,8 @@ From Milestone 2, PR 1:
   Gaps today: cancelling the confirm dialogs, and moving around the board by
   keyboard.
 
-- **For PR 2:** a link to `licenses.md` in the app; `theme-color`, a description, a
+- **For PR 2:** file letters and rank digits along the edges of the board (decided by
+  Kevin), since the move list cannot be followed without them; a link to `licenses.md` in the app; `theme-color`, a description, a
   home-screen icon and manifest in `index.html`; and saved games stored with
   `toGameRecord`, not as the session's list of `GameState`s.
 - **To check in Safari on the iPhone (PR 2):** pinch and double-tap on the board, the
