@@ -1,5 +1,6 @@
 /**
- * Slow, independent reference move generator, used only by tests.
+ * Slow, independent reference move generator and adjudicator, used only by
+ * tests.
  *
  * It shares no code with the engine (not its piece codes, tables, attack
  * detection or FEN parser), and decides legality the direct way: a move is
@@ -159,4 +160,56 @@ export function legal(grid: Grid, red: boolean): string[] {
     grid[tf]![tr] = target;
   }
   return out.sort();
+}
+
+/**
+ * Reference adjudication of a whole game under house-v1, straight from contract
+ * §5: no incremental state, every rule recomputed from the full history.
+ * Returns "<result> <reason>" after each ply, starting with ply 0. Throws if a
+ * move follows the end of the game: the rules below assume the game stops at the
+ * first third occurrence, at 120 and at the cap, and are wrong past that point.
+ */
+export function adjudicate(fen: string, moves: readonly string[], plyCap: number | null): string[] {
+  const { grid, red } = gridFromFen(fen);
+  let halfmove = Number(fen.split(' ')[4]);
+  const boards = [JSON.stringify(grid)];
+  const redToMove = [red];
+  const checked = [inCheck(grid, red)];
+  const out: string[] = [];
+  const winFor = (redWins: boolean): string => (redWins ? 'red_win' : 'black_win');
+
+  for (let n = 0; ; n++) {
+    const side = redToMove[n]!;
+    const same = boards.flatMap((b, i) => (b === boards[n] && redToMove[i] === side ? [i] : []));
+    if (legal(grid, side).length === 0) {
+      out.push(`${winFor(!side)} ${checked[n] ? 'checkmate' : 'stalemate'}`);
+    } else if (same.length >= 3) {
+      // Plies after the second occurrence, up to and including this one.
+      const plies = boards.map((_, i) => i).filter((i) => i > same[same.length - 2]!);
+      const perpetual = (byRed: boolean): boolean =>
+        plies.filter((i) => redToMove[i - 1] === byRed).every((i) => checked[i]);
+      const byRed = perpetual(true);
+      const byBlack = perpetual(false);
+      out.push(byRed === byBlack ? 'draw repetition' : `${winFor(byBlack)} perpetual_check`);
+    } else if (halfmove === 120) {
+      out.push('draw no_capture');
+    } else if (plyCap !== null && n === plyCap) {
+      out.push('draw ply_cap');
+    } else {
+      out.push('ongoing null');
+    }
+    if (n === moves.length) return out;
+    if (out[n] !== 'ongoing null') throw new Error(`move ${n + 1} follows the end: ${out[n]}`);
+
+    const move = moves[n]!;
+    const [f, r, tf, tr] = [0, 1, 2, 3].map((i) =>
+      i % 2 === 0 ? FILES.indexOf(move[i]!) : Number(move[i]),
+    ) as M;
+    halfmove = grid[tf]![tr] === null ? halfmove + 1 : 0;
+    grid[tf]![tr] = grid[f]![r]!;
+    grid[f]![r] = null;
+    boards.push(JSON.stringify(grid));
+    redToMove.push(!side);
+    checked.push(inCheck(grid, !side));
+  }
 }

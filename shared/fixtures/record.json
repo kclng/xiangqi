@@ -1,0 +1,2338 @@
+{
+  "schema": "xiangqi-fixtures/record",
+  "fixture_schema_version": 1,
+  "contract_version": 0,
+  "description": "Game records (contract §6) to accept or reject. field names the field at fault: a hint for readers and optional to check.",
+  "cases": [
+    {
+      "id": "ongoing",
+      "expect": "accept",
+      "note": "the example from contract §6",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "no-moves",
+      "expect": "accept",
+      "note": "an unplayed game",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {}
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "provenance-is-free-form",
+      "expect": "accept",
+      "note": "nested and unusual provenance contents",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "self-play",
+          "bots": [
+            "a",
+            "b"
+          ],
+          "seed": 7,
+          "nested": {
+            "x": null
+          }
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "checkmate",
+      "expect": "accept",
+      "note": "decided by the moves",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90",
+        "moves_iccs": [
+          "b7b9"
+        ],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "checkmate",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "stalemate",
+      "expect": "accept",
+      "note": "decided by the moves",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90",
+        "moves_iccs": [
+          "i7i8"
+        ],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "stalemate",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "perpetual-check",
+      "expect": "accept",
+      "note": "decided by the moves",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1",
+        "moves_iccs": [
+          "e1f1",
+          "f9e9",
+          "f1e1",
+          "e9f9",
+          "e1f1",
+          "f9e9",
+          "f1e1",
+          "e9f9"
+        ],
+        "ply_cap": null,
+        "result": "black_win",
+        "reason": "perpetual_check",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "repetition",
+      "expect": "accept",
+      "note": "decided by the moves",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "b0c2",
+          "b9c7",
+          "c2b0",
+          "c7b9",
+          "b0c2",
+          "b9c7",
+          "c2b0",
+          "c7b9"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "repetition",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "no-capture",
+      "expect": "accept",
+      "note": "decided by the moves",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 119 90",
+        "moves_iccs": [
+          "i0i1"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "no_capture",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap",
+      "expect": "accept",
+      "note": "the cap is in the record, so the result can be reproduced",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": 2,
+        "result": "draw",
+        "reason": "ply_cap",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap-not-reached",
+      "expect": "accept",
+      "note": "a cap may be recorded for an unfinished game",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": 300,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "resignation-by-red",
+      "expect": "accept",
+      "note": "Red resigns with Red to move",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "black_win",
+        "reason": "resignation",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "resignation-by-black",
+      "expect": "accept",
+      "note": "Black resigns with Red to move: either side may resign at any time",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "resignation",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "resignation-before-the-first-move",
+      "expect": "accept",
+      "note": "no moves are needed",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [],
+        "ply_cap": null,
+        "result": "black_win",
+        "reason": "resignation",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "agreement",
+      "expect": "accept",
+      "note": "a draw by agreement",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "agreement",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "decided-on-load",
+      "expect": "accept",
+      "note": "a finished starting position with no moves",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "1R2k4/R8/9/9/9/9/9/9/9/3K5 b - - 3 40",
+        "moves_iccs": [],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "checkmate",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "permissive-only-start",
+      "expect": "accept",
+      "note": "loaders accept a start that only permissive parsing accepts",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "5k3/9/9/9/9/9/9/P8/9/3K1RRR1 b - - 0 1",
+        "moves_iccs": [
+          "f9e9"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap-integral-float",
+      "expect": "accept",
+      "note": "300.0 is the integer 300 (contract §6)",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": 300.0,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "contract-version-integral-float",
+      "expect": "accept",
+      "note": "0.0 is the integer 0 (contract §6)",
+      "record": {
+        "contract_version": 0.0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap-largest",
+      "expect": "accept",
+      "note": "2^53 - 1, the largest integer every JSON reader holds exactly",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": 9007199254740991,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap-too-large",
+      "expect": "reject",
+      "field": "ply_cap",
+      "note": "2^53 is out of range (contract §6)",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": 9007199254740992,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ruleset-not-a-string",
+      "expect": "reject",
+      "field": "ruleset",
+      "note": "the ruleset is a string",
+      "record": {
+        "contract_version": 0,
+        "ruleset": 1,
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "initial-fen-number",
+      "expect": "reject",
+      "field": "initial_fen",
+      "note": "a number is not a FEN",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": 0,
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "initial-fen-object",
+      "expect": "reject",
+      "field": "initial_fen",
+      "note": "an object is not a FEN",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": {},
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "moves-null",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "null is not a list of moves",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": null,
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "moves-object",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "an object is not a list of moves",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": {},
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-number",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "moves are strings",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          2
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-object",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "moves are strings",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          {
+            "from": 25,
+            "to": 22
+          }
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "result-number",
+      "expect": "reject",
+      "field": "result",
+      "note": "the result is a string",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": 0,
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "result-false",
+      "expect": "reject",
+      "field": "result",
+      "note": "false is not a result",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": false,
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "reason-number",
+      "expect": "reject",
+      "field": "result",
+      "note": "the reason is null or a string",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": 0,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "reason-false",
+      "expect": "reject",
+      "field": "result",
+      "note": "false is not null",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": false,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "reason-empty-string",
+      "expect": "reject",
+      "field": "result",
+      "note": "an empty string is not null",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": "",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "provenance-number",
+      "expect": "reject",
+      "field": "provenance",
+      "note": "provenance is an object",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": 1
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "provenance-true",
+      "expect": "reject",
+      "field": "provenance",
+      "note": "provenance is an object",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": true
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-resignation-when-decided-on-load",
+      "expect": "reject",
+      "field": "result",
+      "note": "nobody can resign a finished game",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "1R2k4/R8/9/9/9/9/9/9/9/3K5 b - - 3 40",
+        "moves_iccs": [],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "resignation",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-agreement-when-decided-on-load",
+      "expect": "reject",
+      "field": "result",
+      "note": "the starting position is already drawn by no_capture",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 120 90",
+        "moves_iccs": [],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "agreement",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-ongoing-at-the-ply-cap",
+      "expect": "reject",
+      "field": "result",
+      "note": "the cap was reached, so the game is drawn",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": 2,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "not-an-object-null",
+      "expect": "reject",
+      "field": null,
+      "note": "null",
+      "record": null,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "not-an-object-array",
+      "expect": "reject",
+      "field": null,
+      "note": "an array",
+      "record": [
+        {
+          "contract_version": 0,
+          "ruleset": "house-v1",
+          "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+          "moves_iccs": [
+            "h2e2",
+            "h9g7"
+          ],
+          "ply_cap": null,
+          "result": "ongoing",
+          "reason": null,
+          "provenance": {
+            "source": "web-app"
+          }
+        }
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "not-an-object-string",
+      "expect": "reject",
+      "field": null,
+      "note": "a string",
+      "record": "house-v1",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "missing-contract-version",
+      "expect": "reject",
+      "field": "contract_version",
+      "note": "all eight fields are required",
+      "record": {
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "missing-ruleset",
+      "expect": "reject",
+      "field": "ruleset",
+      "note": "all eight fields are required",
+      "record": {
+        "contract_version": 0,
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "missing-initial-fen",
+      "expect": "reject",
+      "field": "initial_fen",
+      "note": "all eight fields are required",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "missing-moves-iccs",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "all eight fields are required",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "missing-ply-cap",
+      "expect": "reject",
+      "field": "ply_cap",
+      "note": "all eight fields are required",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "missing-result",
+      "expect": "reject",
+      "field": "result",
+      "note": "all eight fields are required",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "missing-reason",
+      "expect": "reject",
+      "field": "reason",
+      "note": "all eight fields are required",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "missing-provenance",
+      "expect": "reject",
+      "field": "provenance",
+      "note": "all eight fields are required",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "unknown-field",
+      "expect": "reject",
+      "field": "date",
+      "note": "any other top-level field is invalid",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        },
+        "date": "2026-12-31"
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "contract-version-1",
+      "expect": "reject",
+      "field": "contract_version",
+      "note": "the contract version is the number 0",
+      "record": {
+        "contract_version": 1,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "contract-version-string",
+      "expect": "reject",
+      "field": "contract_version",
+      "note": "the contract version is the number 0",
+      "record": {
+        "contract_version": "0",
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "contract-version-false",
+      "expect": "reject",
+      "field": "contract_version",
+      "note": "the contract version is the number 0",
+      "record": {
+        "contract_version": false,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "contract-version-null",
+      "expect": "reject",
+      "field": "contract_version",
+      "note": "the contract version is the number 0",
+      "record": {
+        "contract_version": null,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ruleset-unknown",
+      "expect": "reject",
+      "field": "ruleset",
+      "note": "only house-v1 exists",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v2",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ruleset-case",
+      "expect": "reject",
+      "field": "ruleset",
+      "note": "the ID is exact",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "House-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "initial-fen-alias",
+      "expect": "reject",
+      "field": "initial_fen",
+      "note": "needs normalization (alias_piece)",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RHBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "initial-fen-whitespace",
+      "expect": "reject",
+      "field": "initial_fen",
+      "note": "needs normalization (whitespace)",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1 ",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "initial-fen-board-only",
+      "expect": "reject",
+      "field": "initial_fen",
+      "note": "needs normalization (filled side and counters)",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "initial-fen-unplayable",
+      "expect": "reject",
+      "field": "initial_fen",
+      "note": "no Black general",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnba1abnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "initial-fen-not-a-string",
+      "expect": "reject",
+      "field": "initial_fen",
+      "note": "null is not a FEN",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": null,
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "moves-not-an-array",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "a string is not a list of moves",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": "h2e2",
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-uppercase",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "ICCS is lowercase",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "H2E2"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-with-separator",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "ICCS has no separator",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2-e2"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-not-a-string",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "moves are strings",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          null
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-illegal",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "a chariot cannot jump",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "a0a5"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-wrong-side",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "Red cannot move twice in a row",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "b2d2"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-after-checkmate",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "no moves after the game has ended",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90",
+        "moves_iccs": [
+          "b7b9",
+          "e9e8"
+        ],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "checkmate",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-after-repetition",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "no moves after the game has ended",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "b0c2",
+          "b9c7",
+          "c2b0",
+          "c7b9",
+          "b0c2",
+          "b9c7",
+          "c2b0",
+          "c7b9",
+          "h2e2"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-after-no-capture",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "no moves after the game has ended",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 119 90",
+        "moves_iccs": [
+          "i0i1",
+          "f9f8"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "no_capture",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "move-after-ply-cap",
+      "expect": "reject",
+      "field": "moves_iccs",
+      "note": "no moves after the game has ended",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": 1,
+        "result": "draw",
+        "reason": "ply_cap",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap-zero",
+      "expect": "reject",
+      "field": "ply_cap",
+      "note": "null, or an integer of at least 1",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": 0,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap-negative",
+      "expect": "reject",
+      "field": "ply_cap",
+      "note": "null, or an integer of at least 1",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": -1,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap-fraction",
+      "expect": "reject",
+      "field": "ply_cap",
+      "note": "null, or an integer of at least 1",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": 1.5,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap-string",
+      "expect": "reject",
+      "field": "ply_cap",
+      "note": "null, or an integer of at least 1",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": "300",
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "ply-cap-true",
+      "expect": "reject",
+      "field": "ply_cap",
+      "note": "null, or an integer of at least 1",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": true,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "pairing-unknown-result",
+      "expect": "reject",
+      "field": "result",
+      "note": "not a result",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "white_win",
+        "reason": "checkmate",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "pairing-unknown-reason",
+      "expect": "reject",
+      "field": "result",
+      "note": "not a reason",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "timeout",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "pairing-ongoing-with-reason",
+      "expect": "reject",
+      "field": "result",
+      "note": "ongoing always has a null reason",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": "agreement",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "pairing-finished-without-reason",
+      "expect": "reject",
+      "field": "result",
+      "note": "a finished game has a reason",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "pairing-draw-by-resignation",
+      "expect": "reject",
+      "field": "result",
+      "note": "resignation has a winner",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "resignation",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "pairing-win-by-agreement",
+      "expect": "reject",
+      "field": "result",
+      "note": "agreement is a draw",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "agreement",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "pairing-win-by-repetition",
+      "expect": "reject",
+      "field": "result",
+      "note": "repetition is a draw",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "repetition",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "pairing-draw-by-stalemate",
+      "expect": "reject",
+      "field": "result",
+      "note": "stalemate has a winner",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "stalemate",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "pairing-result-null",
+      "expect": "reject",
+      "field": "result",
+      "note": "null is not a result",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": null,
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-claims-unfinished-game-is-won",
+      "expect": "reject",
+      "field": "result",
+      "note": "the moves leave the game ongoing",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "checkmate",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-ongoing-but-decided",
+      "expect": "reject",
+      "field": "result",
+      "note": "the moves give checkmate",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90",
+        "moves_iccs": [
+          "b7b9"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-ongoing-but-decided-on-load",
+      "expect": "reject",
+      "field": "result",
+      "note": "the starting position is already drawn",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "5k3/9/9/9/9/9/9/9/9/3K4R w - - 120 90",
+        "moves_iccs": [],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-wrong-winner",
+      "expect": "reject",
+      "field": "result",
+      "note": "Red delivered the mate",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90",
+        "moves_iccs": [
+          "b7b9"
+        ],
+        "ply_cap": null,
+        "result": "black_win",
+        "reason": "checkmate",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-wrong-reason",
+      "expect": "reject",
+      "field": "result",
+      "note": "stalemate, not checkmate",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90",
+        "moves_iccs": [
+          "i7i8"
+        ],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "checkmate",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-perpetual-check-as-repetition",
+      "expect": "reject",
+      "field": "result",
+      "note": "perpetual check, not a draw",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1",
+        "moves_iccs": [
+          "e1f1",
+          "f9e9",
+          "f1e1",
+          "e9f9",
+          "e1f1",
+          "f9e9",
+          "f1e1",
+          "e9f9"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "repetition",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-ply-cap-without-cap",
+      "expect": "reject",
+      "field": "result",
+      "note": "without a cap the game is ongoing",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "ply_cap",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-resignation-after-checkmate",
+      "expect": "reject",
+      "field": "result",
+      "note": "resignation only where the moves leave the game ongoing",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90",
+        "moves_iccs": [
+          "b7b9"
+        ],
+        "ply_cap": null,
+        "result": "red_win",
+        "reason": "resignation",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "mismatch-agreement-after-draw",
+      "expect": "reject",
+      "field": "result",
+      "note": "agreement only where the moves leave the game ongoing",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "b0c2",
+          "b9c7",
+          "c2b0",
+          "c7b9",
+          "b0c2",
+          "b9c7",
+          "c2b0",
+          "c7b9"
+        ],
+        "ply_cap": null,
+        "result": "draw",
+        "reason": "agreement",
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "provenance-null",
+      "expect": "reject",
+      "field": "provenance",
+      "note": "provenance is an object",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": null
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "provenance-array",
+      "expect": "reject",
+      "field": "provenance",
+      "note": "provenance is an object",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": []
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    },
+    {
+      "id": "provenance-string",
+      "expect": "reject",
+      "field": "provenance",
+      "note": "provenance is an object",
+      "record": {
+        "contract_version": 0,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": "web-app"
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v0 §6"
+      }
+    }
+  ]
+}

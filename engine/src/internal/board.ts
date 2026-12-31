@@ -265,16 +265,27 @@ export class Board {
     out.push(packMove(from, to));
   }
 
+  /** Whether a pseudo-legal move leaves the mover's own general safe. */
+  private isSafe(m: number): boolean {
+    const s = this.side;
+    const prevHalfmove = this.halfmove;
+    const captured = this.make(m);
+    const safe = !this.inCheck(s);
+    this.unmake(m, captured, prevHalfmove);
+    return safe;
+  }
+
   /** Append the side to move's legal moves to `out`. */
   legal(out: number[]): void {
     const pseudo: number[] = [];
     this.pseudoLegal(pseudo);
-    const s = this.side;
-    for (const m of pseudo) {
-      const prevHalfmove = this.halfmove;
-      const captured = this.make(m);
-      if (!this.inCheck(s)) out.push(m);
-      this.unmake(m, captured, prevHalfmove);
-    }
+    for (const m of pseudo) if (this.isSafe(m)) out.push(m);
+  }
+
+  /** Whether the side to move has any legal move; stops at the first one. */
+  hasLegalMove(): boolean {
+    const pseudo: number[] = [];
+    this.pseudoLegal(pseudo);
+    return pseudo.some((m) => this.isSafe(m));
   }
 }

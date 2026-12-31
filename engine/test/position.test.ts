@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_HALFMOVE,
+  type Move,
   type Piece,
   Position,
   formatFen,
   initialPosition,
   isCapture,
+  isInCheck,
+  isLegalMove,
+  isSquareAttacked,
+  opposite,
   parseFen,
   parseIccsMove,
   parseSquare,
+  pieceLetter,
   playMove,
+  sortMoves,
 } from '../src/index.js';
 
 const play = (p: Position, ...moves: string[]): Position =>
@@ -125,5 +132,40 @@ describe('Position.fromPieces', () => {
   it('equals compares board, side and counters', () => {
     expect(initialPosition().equals(initialPosition())).toBe(true);
     expect(initialPosition().equals(play(initialPosition(), 'h2e2'))).toBe(false);
+  });
+
+  it('sortMoves sorts in place, and rejects invalid moves without reordering', () => {
+    const [a, b] = ['h2e2', 'b0c2'].map(parseIccsMove) as [Move, Move];
+    const moves = [a, b];
+    expect(sortMoves(moves)).toBe(moves);
+    expect(moves).toEqual([b, a]);
+    for (const bad of [
+      { from: 4, to: 4 },
+      { from: -1, to: 4 },
+      { from: 4, to: 90 },
+    ]) {
+      const list = [a, b, bad];
+      expect(() => sortMoves(list)).toThrow(RangeError);
+      expect(list).toEqual([a, b, bad]);
+      expect(() => sortMoves([bad])).toThrow(RangeError); // even with nothing to compare
+    }
+  });
+
+  it('rejects unknown colors instead of reading them as Black', () => {
+    const p = initialPosition();
+    const green = 'green' as 'red';
+    expect(() => isInCheck(p, green)).toThrow(RangeError);
+    expect(() => isSquareAttacked(p, 0, green)).toThrow(RangeError);
+    expect(() => p.generalSquare(green)).toThrow(RangeError);
+    expect(() => opposite(green)).toThrow(RangeError);
+    expect(() => pieceLetter({ color: green, type: 'horse' })).toThrow(RangeError);
+    expect(() => pieceLetter({ color: 'red', type: 'pawn' as 'soldier' })).toThrow(RangeError);
+    expect([opposite('red'), opposite('black')]).toEqual(['black', 'red']);
+  });
+
+  it('treats a missing move as an illegal one', () => {
+    const none = null as unknown as Move;
+    expect(isLegalMove(initialPosition(), none)).toBe(false);
+    expect(() => playMove(initialPosition(), none)).toThrow(RangeError);
   });
 });

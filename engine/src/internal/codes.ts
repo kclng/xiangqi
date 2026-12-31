@@ -18,6 +18,9 @@ export const CHARIOT = 5;
 export const CANNON = 6;
 export const SOLDIER = 7;
 
+/** FEN letter by piece code + 7: Black (lowercase), empty, Red (uppercase). */
+export const PIECE_LETTERS = 'pcrnbak.KABNRCP';
+
 const TYPES: readonly PieceType[] = [
   'general',
   'advisor',
@@ -57,8 +60,11 @@ export function codeFromPiece(piece: Piece): number {
   return piece.color === 'red' ? type : -type;
 }
 
+/** Throws RangeError for anything but the two colors (plain JavaScript callers). */
 export function sideFromColor(color: Color): Side {
-  return color === 'red' ? RED : BLACK;
+  if (color === 'red') return RED;
+  if (color === 'black') return BLACK;
+  throw new RangeError(`invalid color: ${String(color)}`);
 }
 
 export function colorFromSide(side: Side): Color {

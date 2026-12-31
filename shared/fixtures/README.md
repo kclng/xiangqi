@@ -20,8 +20,9 @@ Every file starts with:
 ```
 
 A loader must refuse a file whose `schema`, `fixture_schema_version` or
-`contract_version` it does not know, and should check that case ids are unique
-and every case has a provenance (the TypeScript loader does). `fixture_schema_version` changes when a
+`contract_version` it does not know, and should check that the case list is there
+and not empty, that case ids are unique and that every case has a provenance
+with a source (the TypeScript loader does). `fixture_schema_version` changes when a
 file's layout changes; `contract_version` when the expected answers change
 because the contract changed.
 
@@ -35,15 +36,23 @@ Every case has a `provenance` object:
 
 ## Files
 
-| File              | Cases                                                                                                                                                                                                                                                 |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `perft.json`      | `{ id, fen, original_fen, dialect, depths: { "<depth>": count } }`: leaf counts of the legal-move tree. `original_fen` is the FEN as the source wrote it.                                                                                             |
-| `movegen.json`    | `{ id, fen, fen_mode?, note, in_check, legal_moves }`: the side to move's legal moves in ICCS, sorted as strings. `fen_mode` is `"permissive"` for positions only permissive parsing accepts (default `"strict"`).                                    |
-| `fen.json`        | `{ id, mode, input, expect, note }`, plus for `expect: "accept"`: `canonical` (the FEN the parser must write back) and `normalizations` (the exact sequence of normalization kinds, contract §3.3). Only accept/reject is checked for rejected cases. |
-| `transforms.json` | `positions: { id, fen, mirror, color_swap }` (canonical FENs) and `moves: { move, mirror, color_swap }` (ICCS).                                                                                                                                       |
+| File              | Cases                                                                                                                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `perft.json`      | `{ id, fen, original_fen, dialect, depths: { "<depth>": count } }`: leaf counts of the legal-move tree. `original_fen` is the FEN as the source wrote it.                                                                                                                                     |
+| `movegen.json`    | `{ id, fen, fen_mode?, note, in_check, legal_moves }`: the side to move's legal moves in ICCS, sorted as strings. `fen_mode` is `"permissive"` for positions only permissive parsing accepts (default `"strict"`).                                                                            |
+| `fen.json`        | `{ id, mode, input, expect, note }`, plus for `expect: "accept"`: `canonical` (the FEN the parser must write back) and `normalizations` (the exact sequence of normalization kinds, contract §3.3). Only accept/reject is checked for rejected cases.                                         |
+| `transforms.json` | `positions: { id, fen, mirror, color_swap }` (canonical FENs) and `moves: { move, mirror, color_swap }` (ICCS).                                                                                                                                                                               |
+| `game.json`       | `{ id, initial_fen, fen_mode?, ply_cap, moves_iccs, note, fens, result, reason, in_check, occurrences }`: a game under `house-v1`. `fens` is the FEN after each ply; the rest describes the end: status, whether the side to move is in check, and how often the final position has occurred. |
+| `record.json`     | `{ id, expect, field?, note, record }`: game records to accept or reject (contract §6). `field` (rejected cases) names the field at fault, `null` if the record is not an object; like `FenError.code`, it is a hint and optional to check.                                                   |
 
-Game-state fixtures (repetition, perpetual check, no-capture, ply cap, game
-records) arrive with Milestone 1, PR 2b.
+In `game.json`, the status before every ply is `ongoing`, since no move can
+follow the end of a game; only the status after the last ply is spelled out. A
+runner should check that too, and should run every case mirrored and
+color-swapped (contract §2.4).
+
+In `record.json`, `record` can be any JSON value. Numbers follow contract §6: a
+Python loader must accept `300.0` as 300, and must not take `true` and `false` for
+1 and 0. There are cases for both.
 
 ## Sources
 
@@ -53,4 +62,8 @@ records) arrive with Milestone 1, PR 2b.
   [`tests/perft.sh`](https://github.com/fairy-stockfish/Fairy-Stockfish/blob/master/tests/perft.sh)
   (GPL-3.0 project; only the positions and counts, which are facts, are used
   here, not its code). Their FENs are already canonical.
+- `game.json`: positions, moves and outcomes composed by hand from the contract,
+  except two mutual-check cycles found by computer search and then checked by
+  hand (their provenance says so). The FENs after each ply were filled in by a
+  script that only moves pieces; no expected value came from the engine.
 - Everything else: handcrafted.

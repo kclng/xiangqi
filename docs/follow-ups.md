@@ -4,34 +4,25 @@ Review notes and deferred items, by the PR or milestone that should pick them
 up. Each is either folded into that PR or deferred again there, with the
 reason. Remove an item once it is done.
 
-## Milestone 1, PR 2b (game state and adjudication)
-
-From Muse's follow-up review of PR 2a (#2, at `9cec13a`). None block anything.
-
-1. **`sortMoves` no longer validates its input.** Since it switched to a
-   numeric sort key, invalid or identical squares sort silently instead of
-   throwing `RangeError`. Restore the validation or document that it takes
-   moves as given (its in-place sort is already documented).
-2. **Unknown colors become Black** in `isInCheck(color)`,
-   `isSquareAttacked(by)` and `generalSquare(color)`, through `sideFromColor`.
-   This only happens from plain JavaScript, but is inconsistent with the
-   stricter `Position.fromPieces`. One guard in `sideFromColor` covers all
-   three.
-3. **ESLint gaps.** `no-restricted-imports` does not catch dynamic `import()`
-   or `require`; the bare built-in list omits `buffer`, `stream`, `util`,
-   `assert`, `events`, `http` and others; and the `process` and `Buffer`
-   globals in `engine/src` are not caught. The build config's `types: []` is
-   the backstop today. Cheap hardening.
-4. **Fixture loader edges.** An empty `provenance.source` passes (only its type
-   is checked), and a fixture file with no `cases` list passes the loader and
-   fails later in the tests.
-5. **Search-facing API.** Decide what the Milestone 2 bot worker calls per
-   search node before it is built on `legalMoves`/`playMove`: the game state
-   sits on the internal packed make/unmake.
-6. **Repetition identity.** Add an identity/hash API (Zobrist) for repetition,
-   so nobody repurposes `Position.equals`, which includes the counters.
-
 ## Milestone 2 (web app)
+
+From PR 2b:
+
+- **Search API for the bot worker.** Decided in PR 2b: search drives one mutable
+  `Track` (`engine/src/internal/track.ts`, make/unmake with full adjudication),
+  not `GameState` or `legalMoves`/`playMove`. `Track` is internal for now. Export
+  a thin wrapper together with the alpha-beta bot that uses it, so its shape
+  (move ordering, when to skip the mate test at leaves) comes from a real caller.
+  `Track.make` judges every node in full (mate test, position key, repetition
+  scan), so expect to split it: search needs a `make` that skips the mate test
+  where it already generates moves. The measured 4 µs per node is on a server
+  CPU; measure on the iPhone before setting search budgets.
+- **`GameState` conveniences**, once the UI shows what it needs: a `ply` getter
+  (`moves` builds a new array on each access), and whether the method
+  `game.legalMoves()` and the function `legalMoves(position)` are too easy to mix up
+  (the function ignores the end of the game).
+- **Zobrist hash**, only if alpha-beta gets a transposition table. Repetition does
+  not need one: it uses the exact `positionKey`.
 
 From the PR 1 review, deferred at the time:
 
@@ -43,3 +34,30 @@ From the PR 1 review, deferred at the time:
   caret ranges do not go stale.
 - When `web/` ships bundled code, the licenses of bundled transitive
   dependencies become attribution obligations in `NOTICE.md`.
+
+## Milestone 3 and later (training)
+
+- **No learned resignation** (Kevin, `docs/decisions.md`, PR 2b decision 3). Keep
+  resigning out of the policy encoding and the training targets when the
+  encoding is frozen in Milestone 3.
+- **No resign cutoff in self-play for now** (same decision). Spec §5, Milestone 5
+  lists "resign/adjudication thresholds"; leave the resign threshold disabled, so
+  self-play games are played until the rules or the ply cap end them. Revisit
+  with Kevin only if self-play throughput makes it worth it.
+- **Transforming whole games.** The engine has no `mirrorGame`/`colorSwapGame`; the
+  game fixture tests do it move by move (contract §2.4). Add them if data
+  augmentation needs whole games rather than positions.
+- **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
+  choice itself waits for the benchmark at the spec §3.1 decision gate).
+  Simulation and inference are coupled, so design them together:
+  1. Fix a batched interface first: many games run in parallel, search hands over
+     positions and gets evaluations back, and nothing else knows what is behind it.
+  2. Write plain Python first. It has to pass the shared fixtures, and it is the
+     check for any faster version.
+  3. Measure move generation, search, encoding and GPU time separately, then
+     choose. Leaning C++ for the whole self-play loop (it could also compile to
+     WebAssembly for the web app); Numba if only move generation or encoding is
+     slow.
+  4. For supervised training, look at data loading, encoding and mirroring, then
+     mixed precision and `torch.compile`; the training step is already compiled
+     GPU code.

@@ -19,6 +19,7 @@ import {
   RED,
   SOLDIER,
 } from './internal/codes.js';
+import { placementKey } from './internal/placement.js';
 import { type PositionProblemCode, positionProblem } from './internal/validate.js';
 import { MAX_HALFMOVE, type Position, boardOf, positionFromBoard } from './position.js';
 
@@ -78,7 +79,6 @@ const CANONICAL_LETTERS: Readonly<Record<string, number>> = {
   P: SOLDIER,
 };
 const PIECE_ALIASES: Readonly<Record<string, string>> = { E: 'B', H: 'N' };
-const LETTER_OF_TYPE = ['', 'K', 'A', 'B', 'N', 'R', 'C', 'P'];
 
 const COUNTER_RE = /^(0|[1-9][0-9]*)$/;
 const FULLMOVE_RE = /^[1-9][0-9]{0,5}$/;
@@ -239,28 +239,7 @@ function parseBoard(field: string, permissive: boolean, notes: Normalization[]):
 /** Canonical FEN (contract §3.1). */
 export function formatFen(position: Position): string {
   const board = boardOf(position);
-  const rows: string[] = [];
-  for (let rank = RANKS - 1; rank >= 0; rank--) {
-    let row = '';
-    let empty = 0;
-    for (let file = 0; file < FILES; file++) {
-      const code = board.squares[rank * FILES + file]!;
-      if (code === 0) {
-        empty++;
-        continue;
-      }
-      if (empty > 0) {
-        row += String(empty);
-        empty = 0;
-      }
-      const letter = LETTER_OF_TYPE[Math.abs(code)]!;
-      row += code > 0 ? letter : letter.toLowerCase();
-    }
-    if (empty > 0) row += String(empty);
-    rows.push(row);
-  }
-  const side = board.side === RED ? 'w' : 'b';
-  return `${rows.join('/')} ${side} - - ${board.halfmove} ${board.fullmove}`;
+  return `${placementKey(board)} - - ${board.halfmove} ${board.fullmove}`;
 }
 
 let initial: Position | undefined;
