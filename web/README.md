@@ -3,21 +3,24 @@
 Static Vite + React + TypeScript app for playing Xiangqi, to be hosted on GitHub
 Pages. See §3.2 of the [spec](../docs/claude-spec-handoff-v4.md).
 
-**Status:** Milestone 2, PR 2. Two people can play a full game on one device, close
-the page and carry on later, and share a position as a link. Bots come in PR 4.
+**Status:** Milestone 2 complete, except for the test on Kevin's iPhone. Play against one
+of five bots as either side, or against a person on the same device; close the page and
+carry on later; share a position as a link.
 
 ```sh
 npm run dev     # from the repository root; no engine build needed
 npm run dev -w @xiangqi/web -- --host   # also reachable from a phone on your network
 npm test -w @xiangqi/web
 npm run build -w @xiangqi/web && npm run preview -w @xiangqi/web
+npm run test:browser   # plays the built app in Chrome, or in the browser CHROME points to
 ```
 
 ## How it is put together
 
 - `src/session.ts`: the app's state and a reducer: the game's history, the
   selected piece, and which side is at the bottom. No React or DOM. Rules come
-  only from the engine's `GameState`; undo goes back to an earlier one.
+  only from the engine's `GameState`; undo goes back to an earlier one, against a bot to the
+  player's last turn.
 - `src/Board.tsx`: one SVG drawing (hidden from screen readers) under a grid of 90
   invisible buttons, one full cell each, which take every tap and key. Flipping
   changes only where squares are drawn, never their coordinates.
@@ -27,7 +30,14 @@ npm run build -w @xiangqi/web && npm run preview -w @xiangqi/web
   two controllers in a test. The check and the write are not one atomic step; that
   would only matter for moves made in two tabs within the same few milliseconds.
 - `src/storage.ts`: the saved form of a game, an engine game record in a versioned
-  wrapper.
+  wrapper with the opponent.
+- `src/bots.ts`: the list of bots, and `ChooseMove`, the one way the app asks any bot for
+  a move. `src/brain.ts` says what each bot does.
+- `src/worker-bots.ts` and `src/worker.ts`: the two ends of the worker the bots run in.
+  Cancelling kills the worker, so the work really stops. The next move starts a new one.
+- `src/bot-player.ts`: asks the bot whenever it is to move in the game on screen, and
+  cancels as soon as that game changes.
+- `src/NewGame.tsx`: the dialog that chooses the opponent.
 - `src/link.ts`: links to a position, `#fen=` and the FEN with `_` for spaces.
   `src/browser.ts`: the share sheet and the address bar.
 - `src/App.tsx`: status line, controls and move list. `src/text.ts`: all wording.
@@ -40,6 +50,38 @@ The app imports the engine's TypeScript source through an alias (in
 `vite.config.ts` and `tsconfig.json`), so it can never run against a stale build.
 `npm run smoke` covers the built engine package.
 
+## Bots
+
+| Bot    | Plays                                                                      |
+| ------ | -------------------------------------------------------------------------- |
+| Random | any legal move                                                             |
+| Greedy | a win at once, else the most valuable capture                              |
+| Easy   | search 2 plies deep, temperature 25, so it also picks somewhat worse moves |
+| Medium | search 3 plies deep, temperature 5, which only varies its games            |
+| Hard   | search 5 plies deep, temperature 5                                         |
+
+The dialog calls a ply a "move": Medium looks at its own move, the reply, and its next
+move. Results of `scripts/bot-match.mjs`, which plays the bots as the app sets them up, with
+alternating colors and one seed per game:
+
+| Match          | Seeds    | Wins | Losses | Draws |
+| -------------- | -------- | ---- | ------ | ----- |
+| Easy v. Greedy | 1 to 100 | 100  | 0      | 0     |
+| Medium v. Easy | 1 to 100 | 96   | 1      | 3     |
+| Hard v. Medium | 1 to 18  | 17   | 1      | 0     |
+
+- **Every game has a random seed**, saved with it. After a reload, or an undo and the same
+  move, the bot plays the same reply.
+- **60 seconds is the most a bot may take**, not counting time the page is asleep. The
+  worker is told to finish 5 seconds earlier, with the deepest search it has completed. If
+  it does not answer by the limit, it is killed and the greedy bot's move is played.
+- **A worker that dies is replaced.** A phone may stop it without telling the page, so it
+  sends a sign of life every second. After 10 seconds of silence a new one takes over.
+- **All tabs that show a game think about its next move.** They come to the same one, and
+  the first to finish plays it.
+- **The worker is part of the page's script**, not a file of its own. Such a file could be
+  gone from the server after an update while an older page is still open.
+
 ## Saved games in Safari
 
 If you use Safari for seven days without opening the app, Safari may delete its saved
@@ -50,7 +92,8 @@ from Safari's.
 
 Each push to `main` that passes CI is published to GitHub Pages by the `deploy` job in
 `.github/workflows/ci.yml`, which then fetches the live page and its files. The
-repository's Pages source must be "GitHub Actions". Files in `public/` are copied as
+repository's Pages source must be "GitHub Actions". If only `deploy` fails, "Re-run failed
+jobs" works for a day, as long as GitHub keeps the build; after that, re-run all jobs. Files in `public/` are copied as
 they are. `icon.svg` is original artwork, drawn without a font; the two PNGs are
 renderings of it at 180 and 512 pixels, so redo them if it changes.
 

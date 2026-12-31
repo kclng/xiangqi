@@ -8,51 +8,23 @@ reason. Remove an item once it is done.
 
 From PR 2b:
 
-- **`GameState` conveniences**, once the UI shows what it needs: a `ply` getter
-  (`moves` builds a new array on each access), and whether the method
-  `game.legalMoves()` and the function `legalMoves(position)` are too easy to mix up
-  (the function ignores the end of the game).
 - **Transposition table and Zobrist hash**, only if the search turns out too slow on the
   iPhone. Plain alpha-beta reaches depth 6 in about 2 s on a server. Repetition does not
   need a hash: it uses the exact `positionKey`.
 
 From Milestone 2, PR 3:
 
-- **Measure the search on the iPhone** before fixing the depth of each level, and choose by
+- **Measure Hard on the iPhone.** The app shows how long each move took, below the moves
+  (on short screens, once the game is over). Depth 5 is a guess from the server. Choose by
   the slowest moves, not the typical ones. A level is only equally strong on every device if
   the 60 s cap never cuts it short. If the iPhone is 2 to 4 times slower than the server,
   depth 6 could take up to about 50 s, so depth 5 is the likelier top level.
-- **Always have a move.** `search` returns one however early `shouldStop` ends it. If the
-  app has to kill the worker at the cap instead, it plays `greedyMove`, worked out outside
-  the worker.
-- **Keep alpha-beta's options out of the bot interface.** Depth and temperature belong to
-  this bot. The network bot needs others behind the same `chooseMove`.
-- **Decide whether to show progress.** `search` reports nothing until it is done. If the app
-  should show the depth reached, it needs a callback after each depth.
 - **Allocations in the search** (`placementKey` builds a string for every move), only if the
   iPhone turns out too slow.
-- **Choose each level's temperature**, and give every game against a bot its own seed, saved
-  with the game. About 5 varies the openings at no measurable cost in strength. Keep it at
-  0, or use fixed seeds, when measuring.
-- **Small corrections from Muse's re-review of PR 3**, for PR 4:
-  - The comment on `randomFor` (`engine/src/random.ts`) says a position link gives "the same
-    choices". It gives the same random numbers. The choice can differ, because the link
-    leaves out the earlier moves that count for repetition. The README has it right.
-  - The test title "depends on the seed and the ply" (`engine/test/search.test.ts`) should
-    say "the position".
-- **Busier positions for the minimax comparison.** The node budget in "in positions from
-  random games" drops positions with many captures, which is where following exchanges
-  matters most. Add some that are small enough to work out in full.
 
 From Milestone 2, PR 1:
 
-- **Automated browser tests.** The UI was driven by a throwaway Playwright script.
-  Decide with the bots, whose cancellation and worker behavior unit tests cannot
-  cover, whether a committed browser test is worth the dependency and CI time.
-  Gaps today: cancelling the confirm dialogs, moving around the board by keyboard,
-  and the browser events that open links and keep tabs in step (what they call is
-  tested).
-- **To check in Safari on the iPhone,** once PR 2 is deployed. So far only Chromium
+- **To check in Safari on the iPhone,** once PR 4 is deployed. So far only Chromium
   was tested.
   - Pinch and double-tap on the board, the status line and a long move list. Then
     look again at allowing pinch-zoom from the margins.
@@ -64,37 +36,86 @@ From Milestone 2, PR 1:
   - Share opens the share sheet, and the link opens the same position from Messages.
   - Licenses, opened from the home-screen app, has a way back.
   - Closing and reopening Safari keeps the game; so does the home-screen app.
+  - A bot answers; the page stays usable while Hard thinks. Lock the phone or switch apps
+    while it thinks: it carries on afterwards.
+  - The new game dialog fits in both orientations, and undo takes back a full round.
+- **Licenses of code in the worker** are missing from `licenses.txt`: Vite lists only what
+  the page's own script bundles. Today the worker holds nothing but our engine. Solve it
+  before ONNX Runtime goes in (Milestone 3), and check it in `scripts/smoke-dist.mjs`.
 - **Marking movable pieces before selection:** decide after the iPhone test. Marking
   every own piece would mislead for blocked ones.
-- **From Muse's re-review of #5 (at `7460c52`), for the bots PR.** The first two are gaps
-  in a rule we promise, so fix them first:
-  1. A declined link can still open: if another tab saves a fresh or finished game while
-     the question is open, `Controller.openLink` goes round again and no longer asks.
-     Ask again only after a yes. Test decline, then change.
-  2. `Controller` treats a failed read of storage like an empty one, so it could overwrite
-     a game it never saw. Tell them apart, and do not write after a failed read.
-  3. Notices around links: a "not being saved" notice survives a save that worked, and
-     "updated in another tab" is lost when the sync happens while a link opens.
-  4. Sync before Share and before the resign and new-game questions, which can describe
-     an old board. Say so when a flip, resignation or new game was dropped.
-  5. The "not being saved" notice goes away at the next tap, and saving is only tried
-     again at the next change. Consider a lasting notice and a retry.
-  6. Re-running only the failed `deploy` job works for one day, as long as its artifact is
-     kept. Document it.
-  7. Small: the licenses link is 30px high, and hidden on short portrait screens even
-     after the game; a link cut inside its last number opens with a wrong move number;
-     `shareLink` recognizes a closed share sheet only by `DOMException`;
-     `formatSession` runs outside the `try` in `#save`, which matters once provenance has
-     content; startup reads and writes storage further apart than the README's "few
-     milliseconds"; decision 4 does not mention that each tab keeps its own orientation.
-- **Bots PR:** consider drag to move and stronger tap feedback. Selection is the only
-  confirmation of a tap today.
+- **Browser test gaps:** declining to open a link or to resign, moving around the board by
+  keyboard, and the browser events that open links and keep tabs in step (what they call
+  is tested).
+- **A link cut inside its last number** opens with a wrong move number. That changes little:
+  only the numbering of the moves.
+- **After the iPhone test, decide:**
+  - whether Easy is easy enough for a casual player. Even at depth 1 with temperature 100, the
+    search beat Greedy 200 to 0, so a gentler level needs another idea, such as playing
+    Greedy's or a random move now and then;
+  - whether a linked position can be played against a bot (it always opens as a game
+    between two people now);
+  - whether to show how far a bot has got while it thinks (`search` would need a callback
+    after each depth);
+  - drag to move and stronger tap feedback. Selection is the only confirmation of a tap.
 - **Android home screen:** no `maskable` icon, so the launcher may trim the disc's rim, and
   the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
+## Milestone 2, PR 5 (bot descriptions and small fixes)
+
+- **Describe each bot in the app** (Kevin, 2026-12-31), so that a player does not have to
+  guess from its name. Each gets a plain explanation of how it plays and a short, funny
+  description in italics. Notes:
+  - The new game dialog has one short line per bot now, and just fits a small phone. So
+    perhaps show the longer text only for the bot that is chosen.
+  - The words belong next to the names in `web/src/bots.ts`.
+  - First drafts, for Kevin to change:
+    - Random: _Has read the rules. Has not read anything else._
+    - Greedy: _Never turns down a free lunch. Never asks why it is free._
+    - Easy: _Thinks before it moves. Briefly._
+    - Medium: _Saw that coming. Did not see what came after._
+    - Hard: _Knows what you are about to do, and is a little disappointed._
+    - Person: _Unpredictable. May need snacks._
+- **Muse's notes from the re-review of PR 4,** none blocking:
+  1. If a silent worker is replaced, the thinking time shown counts only the last attempt.
+  2. In the browser test, letting go of held-back answers after an undo can bring a killed
+     worker back as the waiting one, so the next move waits 10 s. This cannot happen in a
+     real browser. Have `onmessage` in `worker-bots.ts` ignore a request that has ended.
+  3. In short landscape, the dialog's padding is 8 px but the sticky answers are offset by
+     the portrait value of 14 px, so they may sit 6 px off.
+  4. If a tab could not read a game in a newer format and then can, its own unsaved moves
+     are replaced, but the notice only says "updated in another tab". It should say that
+     the board was replaced, as the other notice does.
+  5. If storage stops being readable just while an unreadable game is set aside at the
+     start, the "not being saved" warning waits for the next sync.
+  6. A worker's answer of `{ id, alive: false }` counts as a sign of life. Check the value.
+
+## Milestone 2, PR 6 (game analysis)
+
+- **Analyze a finished game in the app** (Kevin, 2026-12-31). Step through the moves of a
+  played game and see what the computer thinks the score was after each one. Notes for
+  whoever picks it up:
+  - Most of it exists: the saved game holds every move, and `search` returns a score and
+    the line it expects. It would run in the worker, one position after another.
+  - Only once the game is over. During a game it would be a hint (decision 5 of Milestone 2,
+    PR 4).
+  - Scores are for the side to move, so turn them all to one side, and show forced wins
+    (`isForced`) as such rather than as a number.
+  - To decide: how deep to search, since a long game has over a hundred positions; whether
+    to draw a graph, point out the biggest mistakes, or show the better move; and whether
+    it works for games between two people as well.
+  - Later the network could give a chance of winning, which says more than hundredths of a
+    soldier.
+
 ## Milestone 3 and later (training)
 
+- **The network bot behind `ChooseMove`** needs a few things the current bots do not: which
+  checkpoint to use, loading and warm-up before the first move, and progress for the
+  download. Cancelling kills the worker, which would throw away a loaded model. So it will
+  want a cancel message that the search checks, and killing only as the last resort.
+- **Who played** (bot, settings, seed) is saved next to the game record, not in its
+  `provenance`. Put it there once records leave the browser, for example as training data.
 - **No learned resignation** (Kevin, `docs/decisions.md`, PR 2b decision 3). Keep
   resigning out of the policy encoding and the training targets when the
   encoding is frozen in Milestone 3.

@@ -31,12 +31,14 @@ not vendored into this repository; each is distributed under its own license.
 | eslint, @eslint/js             | dev: lint                            | MIT        |
 | typescript-eslint              | dev: lint                            | MIT        |
 | prettier                       | dev: formatting                      | MIT        |
+| playwright-core                | dev: browser test                    | Apache-2.0 |
 | @types/node                    | dev: Node type definitions for tests | MIT        |
 
 This table lists direct dependencies only and is updated in the same PR that
 adds or removes one.
 
 The built web app contains code from some of these packages and from their own
-dependencies. The build writes the license text of everything it bundles to
-`licenses.txt`, which is published next to the app and linked from its opening
-screen.
+dependencies. The build writes their license texts to `licenses.txt`, which is published
+next to the app and linked from it. The build does not look inside the bots' worker, which
+is bundled separately. Today that holds only this project's own code; see
+`docs/follow-ups.md` before adding a package to it.

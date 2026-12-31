@@ -1,0 +1,226 @@
+// Plays the built app in a real browser: what the unit tests cannot reach, above all the
+// bots' worker. Run after `npm run build`. Uses the installed Chrome, or the browser that
+// CHROME points to. Served under /xiangqi/, as on GitHub Pages.
+//
+// CI uses the Chrome of the runner image, which changes by itself. If this fails in CI on
+// a change that cannot matter, compare the browser version it prints with an older run.
+/* global document, performance, setTimeout, window */
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname } from 'node:path';
+import { chromium } from 'playwright-core';
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const dist = new URL('../web/dist/', import.meta.url);
+const server = createServer(async ({ url }, response) => {
+  const { pathname } = new URL(url, 'http://localhost');
+  const name = pathname.replace(/^\/xiangqi\/?/, '') || 'index.html';
+  try {
+    const body = await readFile(new URL(name, dist));
+    response.writeHead(200, { 'content-type': TYPES[extname(name)] ?? 'text/plain' }).end(body);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const page = `http://127.0.0.1:${server.address().port}/xiangqi/`;
+
+const { CHROME } = process.env;
+const browser = await chromium.launch(CHROME ? { executablePath: CHROME } : { channel: 'chrome' });
+
+console.log(`browser ${browser.version()}`);
+
+/** Runs in the page before the app: lets a test hold back what the worker says. */
+function holdWorker() {
+  let held = null;
+  window.hold = () => (held = []);
+  window.release = () => {
+    const calls = held;
+    held = null;
+    for (const call of calls) call();
+  };
+  const Native = window.Worker;
+  window.Worker = class extends Native {
+    get onmessage() {
+      return super.onmessage;
+    }
+    set onmessage(listener) {
+      const slow = (event) => (held ? held.push(() => listener(event)) : listener(event));
+      super.onmessage = listener && slow;
+    }
+  };
+}
+
+let pageErrors = [];
+
+/** Open the app with nothing saved, on a phone-sized touch screen. */
+async function open() {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 664 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  context.setDefaultTimeout(15_000);
+  await context.addInitScript(holdWorker);
+  const tab = await context.newPage();
+  const errors = (pageErrors = []);
+  tab.on('pageerror', (error) => errors.push(error.message));
+  tab.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  tab.on('dialog', (dialog) => dialog.accept());
+  await tab.goto(page);
+  const button = (name) => tab.getByRole('button', { name, exact: true });
+  return {
+    tab,
+    errors,
+    button,
+    tap: async (...squares) => {
+      for (const square of squares) await tab.locator(`.hits [aria-label^="${square},"]`).tap();
+    },
+    newGame: async (bot, color) => {
+      await button('New game').tap();
+      await tab.getByRole('radio', { name: bot }).tap();
+      if (color) await tab.getByRole('radio', { name: color }).tap();
+      await button('Start').tap();
+    },
+    status: (text) => tab.locator('.status', { hasText: text }).waitFor(),
+    moves: () => tab.locator('.moves span').allInnerTexts(),
+    count: (n) =>
+      tab.waitForFunction((n) => document.querySelectorAll('.moves span').length === n, n),
+  };
+}
+
+const tests = {
+  async 'plays a bot as Red: reply, undo, reload'() {
+    const app = await open();
+    await app.newGame('Medium', 'Red');
+    await app.status('Your move');
+    await app.tab.evaluate(() => window.hold());
+    await app.tap('h2', 'e2');
+    await app.status('Medium is thinking');
+    await app.tap('h9', 'g7'); // not the player's pieces
+    await app.tab.evaluate(() => window.release());
+    await app.count(2);
+    await app.status('Your move');
+    const before = await app.moves();
+    await app.tab.reload();
+    await app.status('Your move');
+    assert.deepEqual(await app.moves(), before);
+    await app.button('Undo').tap();
+    await app.count(0);
+    await app.tap('h2', 'e2');
+    await app.count(2);
+    assert.deepEqual(await app.moves(), before, 'the same seed gives the same reply');
+    return app;
+  },
+
+  async 'plays a bot as Black, with Black at the bottom'() {
+    const app = await open();
+    await app.newGame('Greedy', 'Black');
+    await app.count(1);
+    await app.status('Your move');
+    const first = await app.tab.locator('.hits button').first().getAttribute('aria-label');
+    assert.match(first, /^i0,/);
+    assert.equal(await app.button('Undo').getAttribute('aria-disabled'), 'true');
+    return app;
+  },
+
+  async 'undo while the bot thinks stops the worker'() {
+    const app = await open();
+    await app.newGame('Hard', 'Red');
+    await app.tab.evaluate(() => window.hold()); // however fast Hard is, it still thinks
+    await app.tap('h2', 'e2');
+    const worker = app.tab.workers()[0] ?? (await app.tab.waitForEvent('worker'));
+    const closed = new Promise((resolve) => worker.once('close', resolve));
+    await app.button('Undo').tap();
+    await closed;
+    await app.tab.evaluate(() => window.release());
+    await app.status('Your move');
+    await app.tap('b2', 'e2');
+    await app.count(2);
+    assert.equal((await app.moves())[0], 'b2e2');
+    assert.equal(await app.button('Try again').count(), 0);
+    return app;
+  },
+
+  async 'the page stays usable while the bot thinks'() {
+    const app = await open();
+    await app.newGame('Hard', 'Red');
+    // Slows down the page but not the worker, so that a search in the page would stand out.
+    const devtools = await app.tab.context().newCDPSession(app.tab);
+    await devtools.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    // Watch from before the move, since a frozen page could not start to.
+    await app.tab.evaluate(() => {
+      let last = performance.now();
+      window.longest = 0;
+      const look = () => {
+        window.longest = Math.max(window.longest, performance.now() - last);
+        last = performance.now();
+        setTimeout(look);
+      };
+      look();
+    });
+    await app.tap('h2', 'e2');
+    await app.count(2);
+    const longest = await app.tab.evaluate(() => window.longest);
+    assert(longest < 1000, `the page was stuck for ${longest} ms`);
+    console.log(
+      `     longest time without a response: ${Math.round(longest)} ms, slowed down 6 times`,
+    );
+    return app;
+  },
+
+  async 'a move in another tab closes the new game dialog'() {
+    const app = await open();
+    await app.tap('h2', 'e2');
+    await app.button('New game').tap();
+    await app.tab.locator('dialog').waitFor();
+    const other = await app.tab.context().newPage();
+    await other.goto(page);
+    for (const square of ['h9', 'g7']) {
+      await other.locator(`.hits [aria-label^="${square},"]`).tap();
+    }
+    await app.tab.locator('dialog').waitFor({ state: 'detached' });
+    await app.tab.getByText('updated in another tab').waitFor();
+    assert.deepEqual(await app.moves(), ['h2e2', 'h9g7']);
+    return app;
+  },
+
+  async 'cancelling the new game dialog changes nothing'() {
+    const app = await open();
+    await app.newGame('Person');
+    await app.tap('h2', 'e2');
+    await app.button('New game').tap();
+    await app.tab.getByText('This ends the game you are playing.').waitFor();
+    await app.button('Cancel').tap();
+    await app.tab.locator('dialog').waitFor({ state: 'detached' });
+    assert.deepEqual(await app.moves(), ['h2e2']);
+    await app.status('Black to move');
+    return app;
+  },
+};
+
+/** So that a test that waits for something that never happens fails, and CI goes on. */
+const tooLong = () =>
+  new Promise((_, reject) => {
+    setTimeout(() => reject(new Error('took more than 40 seconds')), 40_000).unref();
+  });
+
+let failed = 0;
+for (const [name, run] of Object.entries(tests)) {
+  try {
+    const { errors } = await Promise.race([run(), tooLong()]);
+    assert.deepEqual(errors, []);
+    console.log(`ok   ${name}`);
+  } catch (error) {
+    failed++;
+    console.error(`FAIL ${name}\n${error.stack}`);
+    if (pageErrors.length > 0) console.error('errors in the page:', pageErrors);
+  } finally {
+    // Also after a timeout, so that a stuck page cannot slow down the next test.
+    for (const context of browser.contexts()) await context.close();
+  }
+}
+await browser.close();
+server.close();
+if (failed > 0) process.exit(1);

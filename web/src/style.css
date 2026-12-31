@@ -11,6 +11,7 @@
   --ivory: #fff6e2;
   --mark: #14493c;
   --focus: #1f6f5c;
+  --warning: #9a3412;
 
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
@@ -31,6 +32,7 @@
     --edge: #495047;
     --wood: #c2945a;
     --focus: #6cc7b0;
+    --warning: #f0a57e;
   }
 }
 
@@ -291,6 +293,9 @@ main {
 
 .controls button:focus-visible,
 .notice button:focus-visible,
+.retry:focus-visible,
+.answers button:focus-visible,
+.foot a:focus-visible,
 .moves:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -302,19 +307,55 @@ main {
   text-align: center;
 }
 
-.licenses {
+.warning {
   flex: none;
-  align-self: center;
-  margin-top: auto;
-  padding: 8px 16px;
-  color: var(--muted);
+  margin: 8px 0 0;
+  color: var(--warning);
   font-size: 0.875rem;
-  line-height: 1;
+  text-align: center;
 }
 
-/* On short screens the moves need the room. It is back with a new game. */
+.warning:empty {
+  margin: 0;
+}
+
+.retry,
+.answers button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--control);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.retry {
+  flex: none;
+  margin-top: 6px;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  margin: auto 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.foot a {
+  padding: 13px 8px;
+  color: inherit;
+  line-height: 18px; /* 44px high, to tap */
+}
+
+/* On short screens the moves need the room. It is back when the game is over. */
 @media (orientation: portrait) and (max-height: 640px) {
-  .licenses.playing {
+  .foot.playing {
     display: none;
   }
 }
@@ -354,6 +395,92 @@ main {
   cursor: pointer;
 }
 
+/* The new game dialog. */
+.new {
+  width: min(360px, 100vw - 20px);
+  max-height: calc(var(--free) - 4px);
+  padding: 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.new::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.new h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.new p {
+  margin: 4px 0 0;
+}
+
+.new fieldset {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.new fieldset:disabled {
+  opacity: 0.5;
+}
+
+.new legend {
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.new label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.new input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--focus);
+}
+
+.new small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.colors label {
+  display: inline-flex;
+  margin-right: 28px;
+}
+
+/* Always in sight, also when the dialog has to scroll. */
+.answers {
+  position: sticky;
+  bottom: -14px;
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 -14px;
+  padding-bottom: 14px;
+  background: var(--page);
+}
+
+.answers .go {
+  border-color: var(--focus);
+  background: var(--focus);
+  color: var(--page);
+  font-weight: 600;
+}
+
 .moves {
   min-height: 1.6em; /* one row; after that, the page scrolls */
   margin: 10px 0 0;
@@ -376,6 +503,23 @@ main {
 
 .moves .latest {
   font-weight: 700;
+}
+
+/* On a phone held sideways, fewer rows, and the answers always in sight. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .new {
+    width: min(600px, 100vw - 20px);
+    padding: 8px 16px;
+  }
+
+  .new fieldset {
+    columns: 2;
+    margin-top: 6px;
+  }
+
+  .answers {
+    margin-top: 6px;
+  }
 }
 
 /* Wider than tall: board on the left, everything else beside it. */

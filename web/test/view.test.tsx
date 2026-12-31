@@ -10,10 +10,12 @@ import {
 } from '@xiangqi/engine';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
+import { BotPlayer } from '../src/bot-player.js';
 import { Controller } from '../src/controller.js';
-import { type Session, newSession, reduce } from '../src/session.js';
+import { NewGame } from '../src/NewGame.js';
+import { type Opponent, type Session, newSession, reduce } from '../src/session.js';
 import { formatSession } from '../src/storage.js';
-import { glyph, moveRows, selectionText, statusText } from '../src/text.js';
+import { glyph, moveRows, opponentText, selectionText, statusText } from '../src/text.js';
 
 const at = (fen: string, ...moves: string[]): GameState =>
   moves.reduce((g, m) => g.applyMove(parseIccsMove(m)), GameState.start(parseFen(fen).position));
@@ -87,8 +89,32 @@ describe('App', () => {
     if (session.selected !== null) controller.dispatch({ type: 'tap', square: session.selected });
     return controller;
   };
-  const app = (initial = newSession()): string =>
-    renderToStaticMarkup(<App controller={showing(initial)} />);
+  /** Bots that never answer. */
+  const app = (initial = newSession()): string => {
+    const controller = showing(initial);
+    const bots = new BotPlayer(controller, () => new Promise(() => undefined));
+    return renderToStaticMarkup(<App controller={controller} bots={bots} />);
+  };
+  const hard: Opponent = { bot: 'hard', color: 'black', seed: 1 };
+
+  it('says who plays, whose turn it is, and when the bot is thinking', () => {
+    const html = app({ ...newSession(), opponent: hard });
+    expect(html).toContain('Your move');
+    expect(html).toContain('You play Red.');
+    expect(html).toContain('Hard plays Black');
+    expect(app({ ...newSession(), opponent: { ...hard, color: 'red' } })).toMatch(
+      /Hard is thinking….*Hard moves first\./,
+    );
+  });
+
+  it('offers no undo before the player has moved', () => {
+    const opened = newSession(at(INITIAL_FEN, 'h2e2'));
+    const session = { ...opened, states: [GameState.start(), ...opened.states] };
+    expect(app(session)).toMatch(/aria-disabled="false"[^>]*>Undo/);
+    expect(app({ ...session, opponent: { ...hard, color: 'red' } })).toMatch(
+      /aria-disabled="true"[^>]*>Undo/,
+    );
+  });
 
   it('renders a new game', () => {
     const html = app();
@@ -129,6 +155,30 @@ describe('App', () => {
   });
 });
 
+describe('NewGame', () => {
+  const dialog = (session: Session): string =>
+    renderToStaticMarkup(
+      <NewGame session={session} onStart={() => undefined} onClose={() => undefined} />,
+    );
+  const chosen = (html: string): string[] =>
+    [...html.matchAll(/checked=""\/><span>(\w+)/g)].map((m) => m[1]!);
+  const played = newSession(at(INITIAL_FEN, 'h2e2'));
+  const session = { ...played, states: [GameState.start(), ...played.states] };
+
+  it('starts with the settings of the last game, or suggests a bot', () => {
+    expect(chosen(dialog(newSession()))).toEqual(['Medium', 'Red']);
+    expect(chosen(dialog(session))).toEqual(['Person', 'Red']);
+    const opponent: Opponent = { bot: 'greedy', color: 'red', seed: 1 };
+    expect(chosen(dialog({ ...session, opponent }))).toEqual(['Greedy', 'Black']);
+  });
+
+  it('warns only when a game in progress would be lost', () => {
+    expect(dialog(session)).toContain('This ends the game');
+    expect(dialog(newSession())).not.toContain('This ends the game');
+    expect(dialog(reduce(session, { type: 'resign' }))).not.toContain('This ends the game');
+  });
+});
+
 describe('statusText', () => {
   const CHECKS = ['e1f1', 'f9e9', 'f1e1', 'e9f9'];
   const SHUFFLE = ['b0c2', 'b9c7', 'c2b0', 'c7b9'];
@@ -155,6 +205,29 @@ describe('statusText', () => {
   });
 });
 
+describe('statusText against a bot', () => {
+  const bot: Opponent = { bot: 'hard', color: 'black', seed: 1 };
+  const MATE = '4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90';
+  const CHECKS = ['e1f1', 'f9e9', 'f1e1', 'e9f9'];
+  it.each<[GameState, Opponent['color'], string]>([
+    [at(MATE, 'b7b9'), 'black', 'You win by checkmate'],
+    [at(MATE, 'b7b9'), 'red', 'Hard wins by checkmate'],
+    [GameState.start().resign('red'), 'black', 'Hard wins: you resigned'],
+    [at('3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90', 'i7i8'), 'black', 'You win: Hard has no legal move'],
+    [at('3k5/9/8R/9/9/9/9/9/9/4K4 w - - 0 90', 'i7i8'), 'red', 'Hard wins: you have no legal move'],
+    [
+      at('5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1', ...CHECKS, ...CHECKS),
+      'red',
+      'You win: Hard gave perpetual check',
+    ],
+    [GameState.start(), 'black', 'Your move'],
+    [GameState.start(), 'red', 'Hard is thinking…'],
+    [at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1', 'i0i9'), 'red', 'Your move, you are in check'],
+  ])('%#', (game, color, text) => {
+    expect(statusText(game, { ...bot, color })).toBe(text);
+  });
+});
+
 describe('glyph', () => {
   it('uses Simplified characters, with the traditional pairs for each side', () => {
     const row = (color: 'red' | 'black'): string =>
@@ -163,6 +236,15 @@ describe('glyph', () => {
         .join('');
     expect(row('red')).toBe('帅仕相马车炮兵');
     expect(row('black')).toBe('将士象马车炮卒');
+  });
+});
+
+describe('opponentText', () => {
+  it('names the bot, its side and its last thinking time if there was any', () => {
+    const bot: Opponent = { bot: 'hard', color: 'black', seed: 1 };
+    expect(opponentText(bot, null)).toBe('Hard plays Black');
+    expect(opponentText(bot, 20)).toBe('Hard plays Black');
+    expect(opponentText(bot, 1849)).toBe('Hard plays Black · 1.8 s');
   });
 });
 

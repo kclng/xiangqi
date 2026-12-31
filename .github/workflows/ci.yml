@@ -32,6 +32,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # With the Chrome that the runner image comes with.
+      - run: npm run test:browser
       - id: page
         run: |
           echo "hash=$(sha256sum < web/dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"

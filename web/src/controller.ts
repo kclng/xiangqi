@@ -16,47 +16,56 @@ import {
   formatSession,
   parseSession,
   sameGame,
+  sameOpponent,
 } from './storage.js';
 
 export interface View {
   readonly session: Session;
-  /** Something to tell the player, or null. */
+  /** Something to tell the player, or null. Goes away with the next action. */
   readonly notice: string | null;
+  /** Why the game is not or cannot be saved, or null. Stays until a save works. */
+  readonly unsaved: string | null;
 }
 
 const UPDATED = 'This game was updated in another tab.';
+const DROPPED = 'This game was updated in another tab. Look at the board, then try again.';
+const FOUND =
+  'Your saved game can be read again, so here it is. It replaces what was on the board.';
 const UNREADABLE = 'Your saved game could not be read, so this is a new one.';
-const NOT_SAVED = 'This game is not being saved: browser storage is full or turned off.';
-const LOCKED =
-  'This game is not being saved: there is a saved game that this page cannot read. Try reloading.';
+const NOT_SAVED = 'Not being saved: browser storage is full or turned off.';
+const LOCKED = 'Not being saved: this page cannot read the game saved before. Try reloading.';
 
 export class Controller {
   readonly #store: Store | null;
   readonly #listeners = new Set<() => void>();
-  #view: View = { session: newSession(), notice: null };
-  /** What storage held when this tab last read or wrote it. */
-  #known: string | null;
-  /** Storage holds something unreadable that has no copy, so it must not be overwritten. */
-  #locked = false;
-  /** Why the last save failed, so that the player is told once and not at every move. */
-  #problem: string | null = null;
+  #view: View = { session: newSession(), notice: null, unsaved: null };
+  /** What storage held when this tab last read or wrote it; undefined if it never could. */
+  #known: string | null | undefined;
+  /**
+   * Why storage must not be written now, or null: it could not be read, or it holds
+   * something unreadable that has no copy. Either may be a game this tab never saw.
+   */
+  #blocked: string | null = null;
 
   constructor(store: Store | null) {
     this.#store = store;
     this.#known = this.#read();
-    if (this.#known === null) return;
+    if (this.#known === undefined) {
+      this.#blocked = NOT_SAVED;
+      this.#view = { ...this.#view, unsaved: NOT_SAVED };
+    }
+    if (typeof this.#known !== 'string') return;
     try {
-      this.#view = { session: parseSession(this.#known), notice: null };
+      this.#view = { ...this.#view, session: parseSession(this.#known) };
     } catch {
       // Whatever is wrong with it, the app must still start.
-      if (!this.#write(UNREADABLE_KEY, this.#known)) {
-        this.#known = null;
-        this.#locked = true;
+      if (!this.#setAside(this.#known)) {
+        this.#blocked = LOCKED;
+        this.#known = null; // so that every sync looks at it again
       }
-      this.#view = {
-        session: this.#view.session,
-        notice: join(UNREADABLE, this.#save(this.#view.session)),
-      };
+      // Only over what was read. If another tab has just saved, the next sync finds it.
+      const save = this.#blocked !== null || this.#read() === this.#known;
+      this.#show(this.#view.session, UNREADABLE, save);
     }
   }
 
@@ -68,76 +77,130 @@ export class Controller {
   };
 
   dispatch(action: Action): void {
-    if (this.sync()) return;
-    const { session } = this.#view;
+    const updated = this.sync();
+    // Turning the board is safe on any game. Everything else was meant for the old one.
+    if (updated && action.type !== 'flip') {
+      if (action.type !== 'reply') this.notify(DROPPED);
+      return;
+    }
+    const { session, notice } = this.#view;
     const next = reduce(session, action);
-    const changed = next.states !== session.states || next.flipped !== session.flipped;
-    this.#show(next, changed ? this.#save(next) : null);
+    const changed =
+      next.states !== session.states ||
+      next.flipped !== session.flipped ||
+      next.opponent !== session.opponent;
+    // Only the player's own actions dismiss a notice.
+    this.#show(next, updated || action.type === 'reply' ? notice : null, changed);
   }
 
   /** Open a position link. Returns false, changing nothing, if `hash` is not one. */
   openLink(hash: string, confirm: (question: string) => boolean): boolean {
     if (!isPositionLink(hash)) return false;
-    const before = this.#view.notice;
-    this.sync();
-    let opened = openLink(hash, this.#view.session, confirm);
-    // The game can change in another tab while the question is open. Then ask again.
-    while (this.sync()) opened = openLink(hash, this.#view.session, confirm);
-    const changed = opened.session !== this.#view.session;
-    const problem = changed ? this.#save(opened.session) : null;
-    this.#show(opened.session, join(before, opened.notice, problem));
-    return true;
+    // Said at the start, just before the link in the address bar is opened.
+    const before = this.#view.notice === UNREADABLE ? UNREADABLE : null;
+    let updated = this.sync();
+    for (;;) {
+      const { session } = this.#view;
+      const opened = openLink(hash, session, confirm);
+      const accepted = opened.session !== session;
+      // The game can change in another tab while the question is open. A no stays a no,
+      // but a yes was about the old game, so ask again.
+      if (this.sync()) {
+        updated = true;
+        if (accepted) continue;
+      }
+      if (accepted) this.#show(opened.session, join(before, opened.notice), true);
+      else this.notify(join(before, updated ? UPDATED : null, opened.notice));
+      return true;
+    }
   }
 
   /**
    * Take over the saved game if another tab has changed it, and say whether that
-   * happened. Which way the board is turned stays as it is in this tab.
+   * happened. Which way the board is turned stays as it is in this tab, except for a
+   * game against another bot. If the last save failed, try again.
    */
   sync(): boolean {
     const text = this.#read();
-    this.#locked = false;
-    if (text === this.#known) return false;
-    const { session } = this.#view;
-    let saved: Session | null = null;
-    try {
-      if (text !== null) saved = parseSession(text);
-    } catch {
-      // Perhaps from a newer version of the app, open in another tab.
-      this.#locked = true;
-      return false;
+    this.#blocked = text === undefined ? NOT_SAVED : null;
+    if (text !== undefined && text !== this.#known) {
+      const { session } = this.#view;
+      let saved: Session | null = null;
+      try {
+        if (text !== null) saved = parseSession(text);
+      } catch {
+        // Perhaps from a newer version of the app, open in another tab.
+        this.#blocked = LOCKED;
+      }
+      if (!this.#blocked) {
+        const first = this.#known === undefined;
+        this.#known = text;
+        if (saved && !sameGame(saved, session)) {
+          const flipped = sameOpponent(saved, session) ? session.flipped : saved.flipped;
+          this.#set({
+            session: { ...saved, flipped },
+            notice: first ? FOUND : UPDATED,
+            unsaved: null,
+          });
+          return true;
+        }
+      }
     }
-    this.#known = text;
-    if (!saved || sameGame(saved, session)) return false;
-    this.#show({ ...saved, flipped: session.flipped }, UPDATED);
-    return true;
+    // Saves nothing while blocked, but says so.
+    if (this.#view.unsaved || this.#blocked) {
+      this.#show(this.#view.session, this.#view.notice, true);
+    }
+    return false;
   }
 
   notify(notice: string | null): void {
     this.#show(this.#view.session, notice);
   }
 
-  #show(session: Session, notice: string | null): void {
-    this.#view = { session, notice };
+  /** `save` only right after a sync. */
+  #show(session: Session, notice: string | null, save = false): void {
+    const unsaved = save ? this.#save(session) : this.#view.unsaved;
+    this.#set({ session, notice, unsaved });
+  }
+
+  #set(view: View): void {
+    const old = this.#view;
+    if (
+      view.session === old.session &&
+      view.notice === old.notice &&
+      view.unsaved === old.unsaved
+    ) {
+      return;
+    }
+    this.#view = view;
     for (const listener of this.#listeners) listener();
   }
 
-  /** Save, right after a sync. Returns what to tell the player if that newly fails. */
+  /** Returns why the game could not be saved, or null. */
   #save(session: Session): string | null {
+    if (this.#blocked) return this.#blocked;
     const text = formatSession(session);
-    let problem: string | null = null;
-    if (this.#locked) problem = LOCKED;
-    else if (this.#write(KEY, text)) this.#known = text;
-    else problem = NOT_SAVED;
-    const isNew = problem !== this.#problem;
-    this.#problem = problem;
-    return isNew ? problem : null;
+    if (!this.#write(KEY, text)) return NOT_SAVED;
+    this.#known = text;
+    return null;
   }
 
-  #read(): string | null {
+  /** Keep an unreadable game under a key of its own, next to any earlier ones. */
+  #setAside(text: string): boolean {
+    for (let n = 1; ; n++) {
+      const key = n === 1 ? UNREADABLE_KEY : `${UNREADABLE_KEY}.${n}`;
+      const held = this.#read(key);
+      if (held === undefined) return false; // it may hold another one
+      if (held === null || held === text) return this.#write(key, text);
+    }
+  }
+
+  /** The saved text, null if there is none, or undefined if storage cannot be read. */
+  #read(key = KEY): string | null | undefined {
     try {
-      return this.#store?.getItem(KEY) ?? null;
+      return this.#store?.getItem(key);
     } catch {
-      return null;
+      return undefined;
     }
   }
 
@@ -153,4 +216,4 @@ export class Controller {
 }
 
 const join = (...notices: (string | null)[]): string | null =>
-  notices.filter((notice) => notice !== null).join(' ') || null;
+  [...new Set(notices)].filter((notice) => notice !== null).join(' ') || null;
