@@ -54,9 +54,10 @@ finding argues for it.
    general, advisor and elephant zones, the side not to move not in check), so
    no `Position` can have undefined movement, however it was built.
 
-## Milestone 1, PR 2b — proposed, not yet ratified
+## Milestone 1, PR 2b (#3), 2026-12-31
 
-Choices made while implementing; none changes contract v0.
+Soft-ratified by Kevin: these stay open to revision if a finding argues for it.
+None changes contract v0.
 
 1. **Repetition compares exact keys, not Zobrist hashes.** `positionKey` is the
    first two fields of the canonical FEN. A hash collision could end a game
@@ -66,6 +67,12 @@ Choices made while implementing; none changes contract v0.
    the bot that needs it.
 3. **Either side may resign on either turn**, including the side not to move.
    Contract §4 fixes the winner but not the timing.
+
+   **Added by Kevin at ratification: resigning is not a learned decision.** A
+   network never chooses to resign: there is no resign entry in the policy
+   output, and no training target for it. The engine already keeps them apart:
+   `resign` is a separate call, never one of `legalMoves()`.
+
 4. **A Black move at fullmove 999,999 stays refused** (PR 2a decision 1), so a
    game record that contains one is rejected, although contract §6 does not
    mention it. This is the one case where `GameState.legalMoves` can list a move
