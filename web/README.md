@@ -52,23 +52,27 @@ The app imports the engine's TypeScript source through an alias (in
 
 ## Bots
 
-| Bot    | Plays                                                                      |
-| ------ | -------------------------------------------------------------------------- |
-| Random | any legal move                                                             |
-| Greedy | a win at once, else the most valuable capture                              |
-| Easy   | search 2 plies deep, temperature 25, so it also picks somewhat worse moves |
-| Medium | search 3 plies deep, temperature 5, which only varies its games            |
-| Hard   | search 5 plies deep, temperature 5                                         |
+| Bot         | Plays                                                                      |
+| ----------- | -------------------------------------------------------------------------- |
+| Random      | any legal move                                                             |
+| Greedy      | a win at once, else the most valuable capture                              |
+| code-easy   | search 2 plies deep, temperature 25, so it also picks somewhat worse moves |
+| code-medium | search 3 plies deep, temperature 5, which only varies its games            |
+| code-hard   | search 5 plies deep, temperature 5                                         |
 
-The dialog calls a ply a "move": Medium looks at its own move, the reply, and its next
+The names, descriptions and jokes are in `src/bots.ts`. `code-` stands for a search written by
+hand; bots with a neural network will get a prefix of their own. The saved ids are still
+`easy`, `medium` and `hard`.
+
+The dialog calls a ply a "move": code-medium looks at its own move, the reply, and its next
 move. Results of `scripts/bot-match.mjs`, which plays the bots as the app sets them up, with
 alternating colors and one seed per game:
 
-| Match          | Seeds    | Wins | Losses | Draws |
-| -------------- | -------- | ---- | ------ | ----- |
-| Easy v. Greedy | 1 to 100 | 100  | 0      | 0     |
-| Medium v. Easy | 1 to 100 | 96   | 1      | 3     |
-| Hard v. Medium | 1 to 18  | 17   | 1      | 0     |
+| Match                    | Seeds    | Wins | Losses | Draws |
+| ------------------------ | -------- | ---- | ------ | ----- |
+| code-easy v. Greedy      | 1 to 100 | 100  | 0      | 0     |
+| code-medium v. code-easy | 1 to 100 | 96   | 1      | 3     |
+| code-hard v. code-medium | 1 to 18  | 17   | 1      | 0     |
 
 - **Every game has a random seed**, saved with it. After a reload, or an undo and the same
   move, the bot plays the same reply.
@@ -76,7 +80,8 @@ alternating colors and one seed per game:
   worker is told to finish 5 seconds earlier, with the deepest search it has completed. If
   it does not answer by the limit, it is killed and the greedy bot's move is played.
 - **A worker that dies is replaced.** A phone may stop it without telling the page, so it
-  sends a sign of life every second. After 10 seconds of silence a new one takes over.
+  sends a sign of life every second. After 10 seconds of silence a new one takes over. The
+  time shown includes the wait.
 - **All tabs that show a game think about its next move.** They come to the same one, and
   the first to finish plays it.
 - **The worker is part of the page's script**, not a file of its own. Such a file could be

@@ -179,3 +179,11 @@ Soft-ratified by Kevin.
 6. **A linked position opens as a game between two people**, not against a bot.
 7. **A browser test in CI** plays the built app in the runner's own Chrome. It adds one
    development dependency, `playwright-core` (Apache-2.0, not shipped in the app).
+
+## Milestone 2, PR 5
+
+1. **Bots are named after their kind** (Kevin): `code-easy`, `code-medium` and `code-hard` for
+   the hand-written search. Random and Greedy keep their names. Bots with a neural network
+   will get a prefix of their own. The ids in saved games stay as they were.
+2. **Each bot has a plain description and a joke in italics** (Kevin asked for both). The
+   dialog shows them for the chosen bot only, since a phone has no room for all six.

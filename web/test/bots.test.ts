@@ -133,6 +133,22 @@ describe('workerBots', () => {
     expect(workers).toHaveLength(2);
   });
 
+  it('does not take back a killed worker whose answer was already on its way', async () => {
+    const { workers, chooseMove } = setUp();
+    const abort = new AbortController();
+    const answer = chooseMove(request(1), abort.signal);
+    const late = new FakeWorker();
+    late.onmessage = workers[0]!.onmessage;
+    abort.abort(new Error('undo'));
+    await expect(answer).rejects.toThrow('undo');
+    late.answer({ id: 1, move });
+    const next = chooseMove(request(2), signal);
+    late.answer({ id: 1, move: null }); // nor may it disturb the next request
+    expect(workers).toHaveLength(2);
+    workers[1]!.answer({ id: 2, move });
+    expect((await next).id).toBe(2);
+  });
+
   it('a new request cancels the one before', async () => {
     const { workers, chooseMove } = setUp();
     const first = chooseMove(request(1), signal);
@@ -176,8 +192,9 @@ describe('workerBots', () => {
     expect(workers).toHaveLength(2);
     expect(workers[0]!.killed).toBe(true);
     expect(workers[1]!.questions[0]).toMatchObject({ id: 1, limitMs: LIMIT_MS - 19_000 - 5000 });
-    workers[1]!.answer({ id: 1, move });
-    expect((await answer).move).toEqual(move);
+    workers[1]!.answer({ id: 1, move, tookMs: 1200 });
+    // With the time that the first worker wasted.
+    expect(await answer).toEqual({ id: 1, move, tookMs: 20_200 });
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -192,19 +209,23 @@ describe('workerBots', () => {
     expect(workers).toHaveLength(2);
   });
 
-  it.each([null, {}, { id: 1 }, { id: 1, move: null }, { id: 1, move: { from: 0, to: 89 } }])(
-    'does not trust an answer like %j',
-    async (data) => {
-      const { workers, chooseMove } = setUp();
-      const abort = new AbortController();
-      const answer = chooseMove(request(1), abort.signal);
-      workers[0]!.answer(data as object);
-      if (data && !('id' in data)) abort.abort(new Error('ignored')); // not for this request
-      await expect(answer).rejects.toThrow();
-      expect(workers[0]!.killed).toBe(true);
-      expect(vi.getTimerCount()).toBe(0);
-    },
-  );
+  it.each([
+    null,
+    {},
+    { id: 1 },
+    { id: 1, alive: false },
+    { id: 1, move: null },
+    { id: 1, move: { from: 0, to: 89 } },
+  ])('does not trust an answer like %j', async (data) => {
+    const { workers, chooseMove } = setUp();
+    const abort = new AbortController();
+    const answer = chooseMove(request(1), abort.signal);
+    workers[0]!.answer(data as object);
+    if (data && !('id' in data)) abort.abort(new Error('ignored')); // not for this request
+    await expect(answer).rejects.toThrow();
+    expect(workers[0]!.killed).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 
   it('reports a worker that breaks down, and does not use it again', async () => {
     const { workers, chooseMove } = setUp();

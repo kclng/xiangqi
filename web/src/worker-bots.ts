@@ -52,8 +52,10 @@ export function workerBots(create: () => WorkerLike): ChooseMove {
       let worker: WorkerLike | null = null;
       let left = Math.ceil(limitMs / TICK_MS);
       let silent = 0;
+      let over = false;
 
       const finish = (): void => {
+        over = true;
         clearInterval(timer);
         signal.removeEventListener('abort', onAbort);
         cancel = () => undefined;
@@ -78,18 +80,24 @@ export function workerBots(create: () => WorkerLike): ChooseMove {
         worker = current;
         idle = null;
         silent = 0;
+        // Lost with a worker that went silent, but the player waited for it all the same.
+        const before = Math.max(limitMs - left * TICK_MS, 0);
         current.onmessage = ({ data }: MessageEvent<Answer>) =>
           safely(() => {
-            if (data.id !== id) return;
+            if (over || worker !== current || data.id !== id) return;
             silent = 0;
-            if ('alive' in data) return;
+            if ('alive' in data) {
+              if (data.alive) return;
+              throw new Error('The answer makes no sense.');
+            }
             game.applyMove(data.move); // throws if it is not a legal move
             finish();
             // It may still die while it waits for the next request.
             current.onmessage = null;
             current.onerror = current.onmessageerror = () => drop(current);
             idle = current;
-            resolve(data);
+            const { tookMs } = data;
+            resolve(tookMs === undefined ? data : { ...data, tookMs: before + tookMs });
           });
         current.onerror = (event) => cancel(new Error(event.message || 'The worker failed.'));
         current.onmessageerror = () => cancel(new Error('The answer could not be read.'));
