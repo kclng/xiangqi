@@ -14,8 +14,8 @@ From PR 2b:
 
 From Milestone 2, PR 3:
 
-- **Measure code-hard on the iPhone.** The app shows how long each move took, below the moves
-  (on short screens, once the game is over). Depth 5 is a guess from the server. Choose by
+- **Measure code-hard on the iPhone.** The app shows how long each move took, next to
+  the bot's name. Depth 5 is a guess from the server. Choose by
   the slowest moves, not the typical ones. A level is only equally strong on every device if
   the 60 s cap never cuts it short. If the iPhone is 2 to 4 times slower than the server,
   depth 6 could take up to about 50 s, so depth 5 is the likelier top level.

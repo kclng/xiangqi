@@ -84,6 +84,7 @@ async function open() {
       await button('Start').tap();
     },
     status: (text) => tab.locator('.status', { hasText: text }).waitFor(),
+    verdict: (text) => tab.locator('.verdict', { hasText: text }).waitFor(),
     moves: () => tab.locator('.moves span').allInnerTexts(),
     count: (n) =>
       tab.waitForFunction((n) => document.querySelectorAll('.moves span').length === n, n),
@@ -105,6 +106,7 @@ const tests = {
     const before = await app.moves();
     await app.tab.reload();
     await app.status('Your move');
+    await app.tab.locator('.player.active', { hasText: 'your move' }).waitFor();
     assert.deepEqual(await app.moves(), before);
     await app.button('Undo').tap();
     await app.count(0);
@@ -176,26 +178,28 @@ const tests = {
     for (const move of ['h2h9', 'b9c7', 'a0a1']) await app.tap(move.slice(0, 2), move.slice(2));
     await app.button('Resign').tap();
     await app.button('Analyze').tap();
-    await app.status('2. Red a0a1');
+    await app.verdict('2. Red a0a1');
     await app.tab.getByText('Better: h9h8').waitFor();
     await app.tab.locator('.progress').waitFor({ state: 'detached' });
     await app.button('Previous move').tap();
-    await app.status('1. Black b9c7');
+    await app.verdict('1. Black b9c7');
     await app.button('Better move').tap();
-    await app.status('1. Black i9h9 instead');
+    await app.verdict('1. Black i9h9 instead');
     assert.equal(await app.tab.locator('.hits [aria-label="h9, Black chariot"]').count(), 1);
     // The graph: a tap at its left end goes to the start, and arrow keys move on from there.
     const graph = app.tab.getByRole('slider');
     const { height } = await graph.boundingBox();
     await graph.tap({ position: { x: 3, y: height / 2 } });
-    await app.status('Start of the game');
+    await app.verdict('Start of the game');
     await app.tab.keyboard.press('ArrowRight');
-    await app.status('1. Red h2h9');
+    await app.verdict('1. Red h2h9');
     const mark = await app.tab.locator('.mark').last().boundingBox();
     await app.tab.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
-    await app.status('2. Red a0a1');
+    await app.verdict('2. Red a0a1');
     await app.button('Done').tap();
     await app.status('Red wins: Black resigned');
+    const taken = app.tab.locator('.player', { hasText: 'won' }).locator('.captured i');
+    assert.deepEqual(await taken.allInnerTexts(), ['马']);
     assert.deepEqual(await app.moves(), ['h2h9', 'b9c7', 'a0a1']);
     return app;
   },

@@ -1,7 +1,15 @@
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
-import type { GameState } from '@xiangqi/engine';
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { Color, GameState } from '@xiangqi/engine';
 import { type AnalysisView, DECIDED, type Ply } from './analysis.js';
 import { Board } from './Board.js';
+import { Player } from './Players.js';
 import { leadText, mistakeText, moveText, statusText } from './text.js';
 import type { Opponent } from './session.js';
 
@@ -39,18 +47,17 @@ export function Review(props: Props) {
     .filter(Boolean)
     .join('. ');
 
+  const shown = instead ? positions[at - 1]!.applyMove(instead) : positions[at]!;
+  // Whose turn it was matters less here than what was just played, so nobody is lit up.
+  const player = (side: Color) => (
+    <Player side={side} opponent={opponent} game={shown} active={false} text="" />
+  );
+
   return (
     <>
-      <p className="status over" role="status">
-        {moveText(positions, at, instead)}
-      </p>
-      <Board
-        game={instead ? positions[at - 1]!.applyMove(instead) : positions[at]!}
-        selected={null}
-        targets={[]}
-        flipped={flipped}
-        onTap={() => undefined}
-      />
+      {player(flipped ? 'red' : 'black')}
+      <Board game={shown} selected={null} targets={[]} flipped={flipped} onTap={() => undefined} />
+      {player(flipped ? 'black' : 'red')}
       <div className="side">
         <div className="controls">
           <button
@@ -85,17 +92,19 @@ export function Review(props: Props) {
             Done
           </button>
         </div>
-        <Graph plies={plies} at={at} onGo={go} text={moveText(positions, at)} />
+        <Graph plies={plies} at={at} onGo={go} text={moveText(positions, at)}>
+          {state === 'working' && (
+            <span className="progress">
+              {scored < plies.length
+                ? `Analyzing: ${scored} of ${plies.length} positions`
+                : 'Analyzing: a closer look at some moves'}
+            </span>
+          )}
+        </Graph>
         <p className="verdict" role="status">
-          {verdict}
+          <b className="which">{moveText(positions, at, instead)}</b>
+          {verdict && ` · ${verdict}`}
         </p>
-        {state === 'working' && (
-          <p className="progress">
-            {scored < plies.length
-              ? `Analyzing: ${scored} of ${plies.length} positions`
-              : 'Analyzing: a closer look at some moves'}
-          </p>
-        )}
         {state === 'failed' && (
           <button type="button" className="retry" onClick={onRetry}>
             The analysis stopped. Try again
@@ -111,6 +120,7 @@ interface GraphProps {
   readonly at: number;
   readonly onGo: (ply: number) => void;
   readonly text: string;
+  readonly children: ReactNode;
 }
 
 /** Drawing units: 100 for each move, and 100 from even to decided. */
@@ -119,7 +129,7 @@ const HEIGHT = 100;
 const NEAR = 14;
 
 /** Who was ahead over the whole game: Red above the middle, Black below. A slider. */
-function Graph({ plies, at, onGo, text }: GraphProps) {
+function Graph({ plies, at, onGo, text, children }: GraphProps) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), []);
   const last = plies.length - 1;
@@ -192,6 +202,7 @@ function Graph({ plies, at, onGo, text }: GraphProps) {
       </svg>
       <span className="who">Red</span>
       <span className="who below">Black</span>
+      {children}
       {plies.map(
         (ply, i) =>
           ply.mistake?.marked && (

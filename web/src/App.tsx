@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { type GameState, formatIccsMove } from '@xiangqi/engine';
+import { type Color, type GameState, formatIccsMove } from '@xiangqi/engine';
 import { Review } from './Review.js';
 import type { Analyst } from './analysis.js';
 import { Board } from './Board.js';
@@ -7,9 +7,10 @@ import type { BotPlayer } from './bot-player.js';
 import { openAddress, shareLink } from './browser.js';
 import type { Controller } from './controller.js';
 import { positionLink } from './link.js';
+import { Player } from './Players.js';
 import { NewGame } from './NewGame.js';
 import { type Action, currentGame, resigning, targets, undoTo } from './session.js';
-import { colorName, hintText, moveRows, opponentText, selectionText, statusText } from './text.js';
+import { colorName, hintText, moveRows, playerText, selectionText, statusText } from './text.js';
 
 interface Props {
   readonly controller: Controller;
@@ -76,8 +77,18 @@ export function App({ controller, bots, analyst }: Props) {
     if (message && controller.view().session === now) controller.notify(message);
   };
 
+  const player = (side: Color) => (
+    <Player
+      side={side}
+      opponent={opponent}
+      game={game}
+      active={!game.isOver && side === toMove}
+      text={playerText(game, side, opponent, bot)}
+    />
+  );
+
   return (
-    <main>
+    <main className={analysis ? 'reviewing' : undefined}>
       {analysis ? (
         <Review
           analysis={analysis}
@@ -94,13 +105,10 @@ export function App({ controller, bots, analyst }: Props) {
         />
       ) : (
         <>
-          <p className={`status ${game.isOver ? 'over' : toMove}`} role="status">
-            {last && <span className="unseen">Last move {formatIccsMove(last)}. </span>}
-            {statusText(game, opponent, bot.state)}
-          </p>
           <p className="unseen" role="status">
             {selectionText(game, session.selected, destinations)}
           </p>
+          {player(session.flipped ? 'red' : 'black')}
           <Board
             game={game}
             selected={session.selected}
@@ -108,6 +116,7 @@ export function App({ controller, bots, analyst }: Props) {
             flipped={session.flipped}
             onTap={(square) => dispatch({ type: 'tap', square })}
           />
+          {player(session.flipped ? 'black' : 'red')}
           <div className="side">
             {/* aria-disabled, not disabled: a button that disables itself loses keyboard focus. */}
             <div className="controls">
@@ -147,6 +156,12 @@ export function App({ controller, bots, analyst }: Props) {
                 Share
               </button>
             </div>
+            {/* While the game is on, the players' own lines say this. Always there for screen
+                readers. */}
+            <p className={game.isOver ? 'status' : 'status unseen'} role="status">
+              {last && <span className="unseen">Last move {formatIccsMove(last)}. </span>}
+              {statusText(game, opponent, bot.state)}
+            </p>
             <p className="warning" role="status">
               {mounted && unsaved}
             </p>
@@ -168,8 +183,7 @@ export function App({ controller, bots, analyst }: Props) {
               !game.isOver && <p className="hint">{hintText(game, opponent)}</p>
             )}
             {/* A new tab: the home-screen app has no back button. */}
-            <p className={game.moves.length > 0 && !game.isOver ? 'foot playing' : 'foot'}>
-              {opponent && <span>{opponentText(opponent, bot.tookMs)}</span>}
+            <p className={game.moves.length > 0 ? 'foot playing' : 'foot'}>
               <a href="./licenses.txt" target="_blank" rel="noopener">
                 Licenses
               </a>

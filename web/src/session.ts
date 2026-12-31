@@ -1,6 +1,14 @@
 /** What the app shows, as plain data and a reducer. No React and no DOM here. */
 
-import { type Color, GameState, type Move, type Square, opposite } from '@xiangqi/engine';
+import {
+  type Color,
+  GameState,
+  type Move,
+  type Piece,
+  type PieceType,
+  type Square,
+  opposite,
+} from '@xiangqi/engine';
 import type { BotId } from './bots.js';
 
 /** The bot in this game. */
@@ -75,6 +83,27 @@ export function undoTo({ states, opponent }: Session): number | null {
   }
   // Resigned before the player's first turn, while the bot was to start.
   return states.at(-1)!.reason === 'resignation' ? states.length - 1 : null;
+}
+
+/** The most valuable first. */
+const VALUE: readonly PieceType[] = [
+  'chariot',
+  'cannon',
+  'horse',
+  'elephant',
+  'advisor',
+  'soldier',
+];
+
+/** The pieces that `side` has taken since the start of the game. */
+export function captured(game: GameState, side: Color): Piece[] {
+  const color = opposite(side);
+  const count = (position: GameState['position'], type: PieceType): number =>
+    position.pieces().filter(({ piece }) => piece.color === color && piece.type === type).length;
+  return VALUE.flatMap((type) => {
+    const gone = count(game.initialPosition, type) - count(game.position, type);
+    return Array.from({ length: gone }, () => ({ color, type }));
+  });
 }
 
 /** Where the selected piece may go. */

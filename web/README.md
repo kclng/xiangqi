@@ -24,6 +24,8 @@ npm run test:browser   # plays the built app in Chrome, or in the browser CHROME
 - `src/Board.tsx`: one SVG drawing (hidden from screen readers) under a grid of 90
   invisible buttons, one full cell each, which take every tap and key. Flipping
   changes only where squares are drawn, never their coordinates.
+- `src/Players.tsx`: the two players, above and below the board: picture, name, turn and
+  captured pieces. The pictures are drawn for this app.
 - `src/controller.ts`: owns what is on screen and keeps it in step with the saved game,
   which all tabs share. It checks storage right before every change, so that an old tab
   cannot overwrite a newer game, and saves at once. No React or DOM, so two tabs are
@@ -43,7 +45,7 @@ npm run test:browser   # plays the built app in Chrome, or in the browser CHROME
 - `src/NewGame.tsx`: the dialog that chooses the opponent.
 - `src/link.ts`: links to a position, `#fen=` and the FEN with `_` for spaces.
   `src/browser.ts`: the share sheet and the address bar.
-- `src/App.tsx`: status line, controls and move list. `src/text.ts`: all wording.
+- `src/App.tsx`: puts the screen together, with controls and move list. `src/text.ts`: all wording.
 - `src/style.css`: sizes the board to fit a phone screen without scrolling, in both
   orientations. Very small windows scroll instead of shrinking the board further.
   Pinch-zoom is off, because the board takes every touch and a zoomed page could

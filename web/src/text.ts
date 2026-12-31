@@ -81,17 +81,45 @@ export function statusText(
   }
 }
 
-/** Who plays what, and how long the bot's last move took. */
-export function opponentText({ bot, color }: Opponent, tookMs: number | null): string {
-  const text = `${BOTS[bot].name} plays ${colorName(color)}`;
-  // Not worth mentioning when it rounds to nothing.
-  return tookMs === null || tookMs < 50 ? text : `${text} · ${(tookMs / 1000).toFixed(1)} s`;
+/** What to call a side: the bot's name and "user", or the color between two people. */
+export function playerName(side: Color, opponent: Opponent | null): string {
+  if (!opponent) return colorName(side);
+  return side === opponent.color ? BOTS[opponent.bot].name : 'user';
+}
+
+/** What a side is doing, next to its name. `statusText` says the same in a sentence. */
+export function playerText(
+  game: GameState,
+  side: Color,
+  opponent: Opponent | null,
+  bot: BotView,
+): string {
+  const { result } = game;
+  if (result === 'draw') return 'draw';
+  if (result !== 'ongoing') return (result === 'red_win') === (side === 'red') ? 'won' : 'lost';
+  const isBot = side === opponent?.color;
+  if (side !== game.position.sideToMove) {
+    // Not worth mentioning when it rounds to nothing.
+    const { tookMs } = bot;
+    return isBot && tookMs !== null && tookMs >= 50 ? `${(tookMs / 1000).toFixed(1)} s` : '';
+  }
+  if (isBot) return bot.state === 'failed' ? 'ran into a problem' : 'thinking…';
+  const turn = opponent ? 'your move' : 'to move';
+  return game.inCheck ? `${turn}, in check` : turn;
+}
+
+/** For screen readers. */
+export function capturedText(pieces: readonly Piece[]): string {
+  const counts = new Map<PieceType, number>();
+  for (const { type } of pieces) counts.set(type, (counts.get(type) ?? 0) + 1);
+  const parts = [...counts].map(([type, n]) => (n === 1 ? `1 ${type}` : `${n} ${type}s`));
+  return `Captured: ${parts.join(', ')}`;
 }
 
 /** What to do first, shown until there are moves. */
 export function hintText(game: GameState, opponent: Opponent | null): string {
   const side = colorName(game.position.sideToMove);
-  if (!opponent) return `${side} moves first. Tap a piece, or New game to play a bot.`;
+  if (!opponent) return 'Tap a piece, or New game to play a bot.';
   if (opponent.color === game.position.sideToMove) return `${BOTS[opponent.bot].name} moves first.`;
   return `You play ${side}. Tap a piece to start.`;
 }

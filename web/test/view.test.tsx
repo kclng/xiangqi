@@ -12,19 +12,21 @@ import {
 import { Analyst } from '../src/analysis.js';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
-import { BotPlayer } from '../src/bot-player.js';
+import { BotPlayer, type BotView } from '../src/bot-player.js';
 import { BOTS, BOT_IDS } from '../src/bots.js';
 import { Controller } from '../src/controller.js';
 import { NewGame } from '../src/NewGame.js';
-import { type Opponent, type Session, newSession, reduce } from '../src/session.js';
+import { type Opponent, type Session, captured, newSession, reduce } from '../src/session.js';
 import { formatSession } from '../src/storage.js';
 import {
+  capturedText,
   glyph,
   leadText,
   mistakeText,
   moveRows,
   moveText,
-  opponentText,
+  playerName,
+  playerText,
   selectionText,
   statusText,
 } from '../src/text.js';
@@ -91,6 +93,20 @@ describe('Coordinates', () => {
   });
 });
 
+describe('the last move', () => {
+  it('has an arrow from where the piece stood, whichever way the board is turned', () => {
+    const arrow = (flipped: boolean, ...moves: string[]): string | undefined => {
+      const props = { selected: null, targets: [], flipped, onTap: () => undefined };
+      const html = renderToStaticMarkup(<Board game={at(INITIAL_FEN, ...moves)} {...props} />);
+      return /class="arrow".*?transform="(.*?)"/.exec(html)?.[1];
+    };
+    expect(arrow(false)).toBe(undefined);
+    expect(arrow(false, 'h2e2')).toBe('translate(750 750) rotate(180)');
+    expect(arrow(true, 'h2e2')).toBe('translate(150 250) rotate(0)');
+    expect(arrow(false, 'a3a4')).toBe('translate(50 650) rotate(-90)');
+  });
+});
+
 describe('App', () => {
   /** A controller as it is after loading `session`, plus a selection if there is one. */
   const showing = (session: Session): Controller => {
@@ -115,7 +131,9 @@ describe('App', () => {
     const html = app({ ...newSession(), opponent: hard });
     expect(html).toContain('Your move');
     expect(html).toContain('You play Red.');
-    expect(html).toContain('code-hard plays Black');
+    expect(html).toMatch(/code-hard<\/b><small>Black<.*user<\/b><small>Red · your move</);
+    expect(html).toContain('<div class="player active"><span class="picture red"');
+    expect(html.match(/player active/g)).toHaveLength(1);
     expect(app({ ...newSession(), opponent: { ...hard, color: 'red' } })).toMatch(
       /code-hard is thinking….*code-hard moves first\./,
     );
@@ -139,7 +157,7 @@ describe('App', () => {
     expect(app(over)).not.toContain('Resign<');
     expect(app(reduce(newSession(), { type: 'resign' }))).not.toContain('Analyze<');
     const html = app(over, true);
-    expect(html).toContain('1. Black h9g7</p>');
+    expect(html).toContain('1. Black h9g7</b>');
     expect(html).toContain('Black wins: Red resigned</p>');
     expect(html).toContain('Analyzing: 0 of 3 positions');
     expect(html).toContain('aria-valuemax="2" aria-valuenow="2" aria-valuetext="1. Black h9g7"');
@@ -149,7 +167,8 @@ describe('App', () => {
     const html = app();
     expect(html).toContain('Red to move');
     expect(html).toContain('New game');
-    expect(html).toContain('Red moves first.');
+    expect(html).toContain('Tap a piece, or New game');
+    expect(html).toMatch(/Black<\/b>.*Red<\/b><small>to move</);
     expect(html).toContain('href="./licenses.txt"');
     expect(html).toMatch(/aria-disabled="true"[^>]*>Undo/);
     expect(html).toMatch(/aria-disabled="false"[^>]*>Resign/);
@@ -318,12 +337,52 @@ describe('glyph', () => {
   });
 });
 
-describe('opponentText', () => {
-  it('names the bot, its side and its last thinking time if there was any', () => {
-    const bot: Opponent = { bot: 'hard', color: 'black', seed: 1 };
-    expect(opponentText(bot, null)).toBe('code-hard plays Black');
-    expect(opponentText(bot, 20)).toBe('code-hard plays Black');
-    expect(opponentText(bot, 1849)).toBe('code-hard plays Black · 1.8 s');
+describe('the players', () => {
+  const opponent: Opponent = { bot: 'hard', color: 'black', seed: 1 };
+  const waiting = { state: 'waiting', tookMs: null } as const;
+  const both = (game: GameState, against: Opponent | null, bot: BotView = waiting): string[] =>
+    (['red', 'black'] as const).map((side) => playerText(game, side, against, bot));
+
+  it('are named after the bot and the user, or by color', () => {
+    expect(playerName('black', opponent)).toBe('code-hard');
+    expect(playerName('red', opponent)).toBe('user');
+    expect(playerName('red', null)).toBe('Red');
+  });
+
+  it('say whose turn it is, how long the bot thought, and how the game ended', () => {
+    const start = GameState.start();
+    const moved = at(INITIAL_FEN, 'h2e2');
+    expect(both(start, null)).toEqual(['to move', '']);
+    expect(both(start, opponent)).toEqual(['your move', '']);
+    expect(both(start, opponent, { state: 'waiting', tookMs: 20 })).toEqual(['your move', '']);
+    expect(both(start, opponent, { state: 'waiting', tookMs: 1849 })).toEqual([
+      'your move',
+      '1.8 s',
+    ]);
+    expect(both(moved, opponent, { state: 'thinking', tookMs: null })).toEqual(['', 'thinking…']);
+    expect(both(moved, opponent, { state: 'failed', tookMs: null })).toEqual([
+      '',
+      'ran into a problem',
+    ]);
+    expect(both(at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1', 'i0i9'), null)).toEqual([
+      '',
+      'to move, in check',
+    ]);
+    expect(both(start.resign('red'), opponent)).toEqual(['lost', 'won']);
+    expect(both(start.agreeDraw(), null)).toEqual(['draw', 'draw']);
+  });
+
+  it('show what they captured in this game, the most valuable first', () => {
+    const game = at(
+      INITIAL_FEN,
+      ...['c3c4', 'c6c5', 'c4c5', 'a6a5', 'h2h9', 'i9h9', 'b2b9', 'a9b9'],
+    );
+    const types = (side: 'red' | 'black') => captured(game, side).map((piece) => piece.type);
+    expect(types('red')).toEqual(['horse', 'horse', 'soldier']);
+    expect(types('black')).toEqual(['cannon', 'cannon']);
+    expect(capturedText(captured(game, 'red'))).toBe('Captured: 2 horses, 1 soldier');
+    // Pieces that a linked position lacks were not captured in this game.
+    expect(captured(at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1'), 'red')).toEqual([]);
   });
 });
 

@@ -200,3 +200,7 @@ mistakes with the better move, and games between two people too. The details are
 3. **A mistake costs at least 2 soldiers**, and the graph marks the three worst of each side.
    Beyond a lead of 10 soldiers nothing counts as a mistake, because the game is decided.
 4. **The analysis is not saved.** It takes seconds, and is made again when asked for.
+5. **The players are shown above and below the board** (Kevin): picture, name, turn and
+   captured pieces. The player is called "user" next to a bot. The side to move is lit up.
+   This replaces the line at the top; the result appears below the board.
+6. **A faint arrow shows the last move** (Kevin), next to the corner marks.
