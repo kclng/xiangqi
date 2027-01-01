@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameState, WIN_SCORE, parseFen, parseSquare } from '@xiangqi/engine';
 import type { ChooseMove } from '../src/bots.js';
-import { Coach, KEY, shareOf } from '../src/coach.js';
+import { Coach, LEARNING_KEY, shareOf } from '../src/coach.js';
 import { Controller } from '../src/controller.js';
 import { newSession } from '../src/session.js';
 import { formatSession } from '../src/storage.js';
@@ -22,16 +22,16 @@ const setUp = (fen?: string) => {
   const asked: {
     what: string;
     signal: AbortSignal;
-    answer: (score?: number) => Promise<unknown>;
+    answer: (score?: number, cut?: boolean) => Promise<unknown>;
   }[] = [];
   const chooseMove: ChooseMove = ({ id, bot, game }, signal) =>
     new Promise((resolve, reject) => {
       asked.push({
         what: `${bot} ${game.moves.length}`,
         signal,
-        answer: (score) => {
+        answer: (score, cut = false) => {
           const move = game.legalMoves()[0]!;
-          resolve({ id, move, ...(score !== undefined && { score }) });
+          resolve({ id, move, cut, ...(score !== undefined && { score }) });
           return pause();
         },
       });
@@ -56,7 +56,7 @@ describe('Coach', () => {
     expect(asked).toHaveLength(0);
     coach.toggle();
     expect(what()).toEqual(['analyst-deep 1']);
-    expect(JSON.parse(store.getItem(KEY)!)).toEqual({ on: true, by: 'hard' });
+    expect(JSON.parse(store.getItem(LEARNING_KEY)!)).toEqual({ on: true, by: 'hard' });
     expect(new Coach(controller, () => new Promise(() => undefined), store).view().on).toBe(true);
     coach.toggle();
     expect(asked[0]!.signal.aborted).toBe(true);
@@ -97,6 +97,24 @@ describe('Coach', () => {
     controller.dispatch({ type: 'resign' });
     expect(coach.view().lead).toBe(-WIN_SCORE);
     expect(what()).toEqual(['analyst-deep 0', 'analyst-deep 1']);
+  });
+
+  it('says when the score is of an earlier position, also when time ran out', async () => {
+    const { coach, asked, play, what } = setUp();
+    coach.toggle();
+    expect(coach.view().old).toBe(false);
+    await asked[0]!.answer(40);
+    play('h2', 'e2');
+    expect(coach.view()).toMatchObject({ lead: 40, old: true });
+    await asked[1]!.answer(-60);
+    expect(coach.view()).toMatchObject({ lead: 60, old: false });
+    play('h9', 'g7');
+    await asked[2]!.answer(300, true);
+    expect(coach.view()).toMatchObject({ lead: 60, old: true, failed: false });
+    // The move is still worth showing, with a word of warning, and without another search.
+    coach.suggest();
+    expect(coach.view().tip).toMatchObject({ hurried: true });
+    expect(what()).toHaveLength(3);
   });
 
   it('looks past a position with only one move', async () => {

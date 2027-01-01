@@ -173,7 +173,7 @@ const tests = {
     const app = await open();
     const says = (text) => app.tab.locator('.action', { hasText: text }).waitFor();
     const bar = () => app.tab.locator('.lead-bar span').evaluate((span) => span.style.height);
-    await app.button('Learning mode').tap();
+    await app.button('Learn').tap();
     // Red takes a horse, and could lose the cannon for it.
     await app.tap('h2', 'h9');
     await app.tab.getByRole('img', { name: 'is ahead' }).waitFor();

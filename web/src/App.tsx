@@ -92,17 +92,31 @@ export function App({ controller, bots, analyst, coach }: Props) {
   const { tip } = learning;
   const sight =
     learning.on && session.selected !== null && !game.isOver
-      ? sightOf(game.position, session.selected)
+      ? sightOf(game.position, session.selected, destinations)
       : null;
-  /** What learning mode says in place of the last move. */
-  const lesson = ((): readonly [string, string] | null => {
-    if (learning.failed) return ['The computer ran into a problem.', 'Tap Hint to try again.'];
+  /** The hint of learning mode. While the bot is to move, there is nothing to try again. */
+  const hint = ((): readonly [string, string] | null => {
+    if (learning.failed && !botToMove(session))
+      return ['The computer ran into a problem.', 'Tap Hint to try again.'];
     if (learning.step > 0 || learning.suggesting) {
       if (!tip) return ['Looking at the position…', BOTS[learning.by].name];
       return learning.suggesting ? suggestionText(tip) : tipText(tip, learning.step);
     }
-    return sight && sightText(sight);
+    return null;
   })();
+  /** In place of the last move, which the board shows as well. */
+  const lesson = hint ?? (sight && sightText(sight));
+  /** What the box says, and the piece in it, if it is about one. */
+  const box = lesson
+    ? { piece: null, title: lesson[0], text: lesson[1], lang: undefined }
+    : action
+      ? {
+          piece: action.piece,
+          title: withoutColor(action.english),
+          text: action.chinese,
+          lang: 'zh-Hans',
+        }
+      : { piece: null, title: null, text: hintText(game, opponent), lang: undefined };
 
   /** The session after a look at storage, so that no question is about an old board. */
   const latest = () => {
@@ -170,7 +184,9 @@ export function App({ controller, bots, analyst, coach }: Props) {
             flipped={session.flipped}
             onTap={(square) => dispatch({ type: 'tap', square })}
           >
-            {learning.on && <LeadBar lead={learning.lead} flipped={session.flipped} />}
+            {learning.on && (
+              <LeadBar lead={learning.lead} old={learning.old} flipped={session.flipped} />
+            )}
           </Board>
           {player(session.flipped ? 'black' : 'red')}
           <div className="side">
@@ -223,24 +239,15 @@ export function App({ controller, bots, analyst, coach }: Props) {
             </div>
             <div className="now">
               <div className={lesson ? 'action lesson' : 'action'} aria-hidden="true">
-                {!lesson && action?.piece && (
-                  <i className={`disc ${action.piece.color}`} lang="zh-Hans">
-                    {glyph(action.piece)}
+                {box.piece && (
+                  <i className={`disc ${box.piece.color}`} lang="zh-Hans">
+                    {glyph(box.piece)}
                   </i>
                 )}
-                {lesson ? (
-                  <p>
-                    <b>{lesson[0]}</b>
-                    <span>{lesson[1]}</span>
-                  </p>
-                ) : action ? (
-                  <p>
-                    <b>{withoutColor(action.english)}</b>
-                    <span lang="zh-Hans">{action.chinese}</span>
-                  </p>
-                ) : (
-                  <p>{hintText(game, opponent)}</p>
-                )}
+                <p>
+                  {box.title && <b>{box.title}</b>}
+                  <span lang={box.lang}>{box.text}</span>
+                </p>
               </div>
               <LearningButton on={learning.on} onToggle={() => coach.toggle()} />
             </div>
@@ -248,7 +255,7 @@ export function App({ controller, bots, analyst, coach }: Props) {
               <Lessons coach={coach} view={learning} enabled={!botToMove(session)} />
             )}
             <p className="unseen" role="status">
-              {lesson?.join(' ')}
+              {hint?.join(' ')}
             </p>
             {/* The same for screen readers, with whose turn it is. Always there. */}
             <p className="status unseen" role="status">

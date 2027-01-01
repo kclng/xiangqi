@@ -247,18 +247,26 @@ Learning mode, asked for by Kevin. Proposed:
 
 1. **Off by default, and remembered on the device.** It is the exception to showing no score or
    hint during a game (PR 4 decision 5, PR 6 decision 1). It is not noted with the game, since
-   games are not compared.
+   games are not compared. A tab that is already open keeps its own choice.
 2. **The bar beside the board is scored as deep as code-hard**, whoever gives the hints, so that
    it does not jump when that changes. It is full only for a forced or finished win.
+   It also follows the player's own move while the bot thinks. It is paler while it shows an
+   earlier position, also if time ran out before it had looked that deep.
 3. **A hint has three steps:** an idea ("Look for a hanging piece."), the reason ("The horse on
    e6 is not protected."), and which piece to look at. "Suggest a move" is a button of its own,
    and draws the move as an arrow.
 4. **The player chooses between code-medium, code-hard and code-veryhard for the hints**, at
    first code-hard. Weaker bots would teach mistakes. They play their best move here, without
-   the variety they have as opponents.
-5. **A hint only says what was checked on the board.** The reasons are tried in a fixed order:
-   forced results, checks, threats, captures, saving a piece, attacks, development.
+   the variety they have as opponents. If time runs out, the hint is given with a warning.
+5. **A hint only says what was checked on the board.** The first of these that is true: the only
+   move, a forced win or loss, getting out of check, a draw, stopping a mate in one, a capture, a
+   check, saving a piece, attacking one, development, a soldier's step. Captures are played out
+   on their square to see what they win, with common rough values for the pieces. If none is
+   true, it only says which piece has a good move.
 6. **A selected cannon shows its screens, and a horse its legs**, for either side and only in
-   learning mode. Purple is the color of everything that learning mode adds to the board.
+   learning mode. Only screens with something to take behind them are marked. Purple is the color
+   of everything that learning mode adds to the board.
 7. **The hint takes the place of the last move in the box**, so the board stays almost as large.
-   On a screen less than 720 px high, the list of moves is hidden in learning mode.
+   The same goes for the words about a selected cannon or horse: the board still shows the last
+   move. Where there is no room, the list of moves is hidden during the game, but not for screen
+   readers.

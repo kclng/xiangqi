@@ -107,3 +107,19 @@ export interface MoveResult extends MoveDetails {
  * Also rejects if the bot breaks down.
  */
 export type ChooseMove = (request: MoveRequest, signal: AbortSignal) => Promise<MoveResult>;
+
+/** Ask the analyst about a position. Rejects as `ChooseMove` does, and without a score. */
+export async function askScore(
+  chooseMove: ChooseMove,
+  bot: AnalystId,
+  game: GameState,
+  signal: AbortSignal,
+): Promise<MoveResult & { readonly score: number }> {
+  const request = { id: nextId(), bot, game, seed: 0, limitMs: LIMIT_MS };
+  const answer = await chooseMove(request, signal);
+  signal.throwIfAborted();
+  const { score } = answer;
+  // The move played when time runs out comes without one.
+  if (score === undefined) throw new Error('no score');
+  return { ...answer, score };
+}

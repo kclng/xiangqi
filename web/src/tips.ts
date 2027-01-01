@@ -41,18 +41,23 @@ export type Reason =
   | { readonly kind: 'escape'; readonly how: 'general' | 'capture' | 'other' }
   /** It stops a mate on the next move, by this piece. */
   | { readonly kind: 'threat'; readonly by: Placed }
-  /** It takes a piece that cannot be taken back. */
+  /** It ends the game in a draw, and nothing better was found. */
+  | { readonly kind: 'draw' }
+  /** It takes a piece, and nothing can take back. */
   | { readonly kind: 'hanging'; readonly target: Placed }
-  /** It takes a piece, and can be taken back. */
+  /** The same, but perhaps only because there is a check to answer. */
+  | { readonly kind: 'tempo'; readonly target: Placed }
+  /** It takes a piece, and can be taken back. Says how the whole exchange ends. */
   | { readonly kind: 'trade' | 'even' | 'sacrifice'; readonly target: Placed }
-  /** It saves this piece from being taken. */
-  | { readonly kind: 'protect'; readonly piece: Placed; readonly by: Placed }
   | { readonly kind: 'check' }
-  /** It attacks this piece, which is unprotected or worth more. */
+  /** The other side could win this piece, and no longer can. */
+  | { readonly kind: 'protect'; readonly piece: Placed; readonly by: Placed }
+  /** It threatens to win this piece, and is safe there itself. */
   | { readonly kind: 'attack'; readonly target: Placed }
-  /** It brings this piece out from where it started. */
+  /** It brings out a piece that has not moved yet. */
   | { readonly kind: 'develop' }
-  | { readonly kind: 'soldier'; readonly crosses: boolean }
+  | { readonly kind: 'soldier'; readonly way: 'forward' | 'across' | 'sideways' }
+  /** Nothing of the above: a general, an advisor or an elephant, or else another piece. */
   | { readonly kind: 'guard' }
   | { readonly kind: 'improve' };
 
@@ -61,6 +66,8 @@ export interface Tip {
   readonly move: Move;
   readonly piece: Piece;
   readonly reason: Reason;
+  /** Time ran out, so there may be a better one. */
+  readonly hurried: boolean;
 }
 
 /** Common rough values, in soldiers. Only for the words: the search has its own. */
@@ -73,7 +80,7 @@ const VALUE: Readonly<Record<PieceType, number>> = {
   advisor: 2,
   soldier: 1,
 };
-/** Pieces this close in value make an even trade: a horse and a cannon do. */
+/** Pieces this close in value make an even trade, as a horse and a cannon do. */
 const EVEN = 0.5;
 
 const hasCrossed = (square: Square, color: Color): boolean =>
@@ -93,13 +100,28 @@ const turnTo = (position: Position, color: Color): Position =>
 const canRetake = (position: Position, move: Move): boolean =>
   legalMoves(playMove(position, move)).some(({ to }) => to === move.to);
 
+/**
+ * What the side to move wins on `square` if both sides go on taking there, each time with
+ * the cheapest piece, for as long as it pays.
+ */
+function exchange(position: Position, square: Square): number {
+  const [cheapest] = legalMoves(position)
+    .filter(({ to }) => to === square)
+    .map((move) => ({ move, cost: valueOf(placed(position, move.from)) }))
+    .sort((a, b) => a.cost - b.cost);
+  return cheapest ? Math.max(0, gainOf(position, cheapest.move)) : 0;
+}
+/** The same for one move that takes a piece. Below 0 if it costs more than it wins. */
+const gainOf = (position: Position, move: Move): number =>
+  valueOf(placed(position, move.to)) - exchange(playMove(position, move), move.to);
+
 interface Capture {
   readonly move: Move;
   readonly target: Placed;
   readonly by: Placed;
 }
 
-/** What the side to move could take for nothing, or for a piece worth less; the best first. */
+/** What the side to move could win by taking it, the most valuable first. */
 function threats(position: Position): Capture[] {
   return legalMoves(position)
     .filter(({ to }) => position.pieceAt(to))
@@ -108,9 +130,7 @@ function threats(position: Position): Capture[] {
       target: placed(position, move.to),
       by: placed(position, move.from),
     }))
-    .filter(
-      ({ move, target, by }) => valueOf(target) > valueOf(by) + EVEN || !canRetake(position, move),
-    )
+    .filter(({ move }) => gainOf(position, move) > EVEN)
     .sort((a, b) => valueOf(b.target) - valueOf(a.target));
 }
 
@@ -118,12 +138,25 @@ function threats(position: Position): Capture[] {
 const winningMove = (position: Position): Move | undefined =>
   legalMoves(position).find((move) => legalMoves(playMove(position, move)).length === 0);
 
+/**
+ * Whether the side to move would be in check even with its own piece back on the square of
+ * `target`. Then that check is what keeps it from taking there.
+ */
+const isCheckedAnyway = (position: Position, target: Placed): boolean =>
+  isInCheck(
+    Position.fromPieces(
+      [...position.pieces().filter(({ square }) => square !== target.square), target],
+      position.sideToMove,
+    ),
+  );
+
 /** Early on, with most of the 32 pieces left: a game can also start from any position. */
 const isOpening = ({ position }: GameState): boolean =>
   position.fullmove <= 12 && position.pieces().length >= 26;
 
-/** Whether a chariot, horse or cannon is where it stands at the start of a game. */
-function isAtHome({ piece, square }: Placed): boolean {
+/** Whether a chariot, horse or cannon is still where it stands at the start of a game. */
+function isAtHome(game: GameState, { piece, square }: Placed): boolean {
+  if (game.moves.some(({ to }) => to === square)) return false; // it has come back
   const file = Math.min(fileOf(square), FILES - 1 - fileOf(square));
   const rank = piece.color === 'red' ? rankOf(square) : RANKS - 1 - rankOf(square);
   if (piece.type === 'chariot') return file === 0 && rank === 0;
@@ -131,15 +164,16 @@ function isAtHome({ piece, square }: Placed): boolean {
   return piece.type === 'cannon' && file === 1 && rank === 2;
 }
 
-/** Why `move` is good for the side to move, given what the search says it leads to. */
-export function explain(game: GameState, move: Move, score: number): Tip {
+/**
+ * Why `move` is good for the side to move, given what the search says it leads to. `cut` is
+ * whether the search ran out of time.
+ */
+export function explain(game: GameState, move: Move, score: number, cut = false): Tip {
   // Without the move counters, which could forbid looking further.
   const position = turnTo(game.position, game.position.sideToMove);
-  return {
-    move,
-    piece: position.pieceAt(move.from)!,
-    reason: reasonFor(game, position, move, score),
-  };
+  const reason = reasonFor(game, position, move, score);
+  const hurried = cut && reason.kind !== 'only';
+  return { move, piece: position.pieceAt(move.from)!, reason, hurried };
 }
 
 function reasonFor(game: GameState, position: Position, move: Move, score: number): Reason {
@@ -158,37 +192,48 @@ function reasonFor(game: GameState, position: Position, move: Move, score: numbe
     return { kind: 'escape', how };
   }
 
+  if (game.applyMove(move).result === 'draw') return { kind: 'draw' };
+
   const theirs = turnTo(position, opposite(me));
   const mate = winningMove(theirs);
   if (mate && !winningMove(after)) return { kind: 'threat', by: placed(position, mate.from) };
 
   if (taken) {
     const target = placed(position, move.to);
-    if (!canRetake(position, move)) return { kind: 'hanging', target };
-    const gain = valueOf(target) - valueOf(mover);
+    if (!canRetake(position, move)) {
+      return { kind: isCheckedAnyway(after, target) ? 'tempo' : 'hanging', target };
+    }
+    const gain = gainOf(position, move);
     return { kind: gain > EVEN ? 'trade' : gain < -EVEN ? 'sacrifice' : 'even', target };
   }
 
-  // What they could take before the move, and no longer can.
-  const left = threats(after);
-  const saved = threats(theirs).find(
-    ({ target }) =>
-      valueOf(target) > 1 &&
-      !left.some((one) => one.target.square === target.square) &&
-      !(target.square === move.from && left.some((one) => one.target.square === move.to)),
-  );
-  if (saved) return { kind: 'protect', piece: saved.target, by: saved.by };
+  // A check puts off every threat, so what follows could not be told.
   if (check) return { kind: 'check' };
 
-  const attacked = threats(turnTo(after, me)).find(
-    ({ move: next, target }) => next.from === move.to && valueOf(target) > 1,
+  // What they could win before the move, and no longer can.
+  const left = threats(after);
+  const isLeft = (square: Square): boolean => left.some(({ target }) => target.square === square);
+  const saved = threats(theirs).find(
+    ({ target }) =>
+      valueOf(target) > 1 && !isLeft(target.square === move.from ? move.to : target.square),
   );
-  if (attacked) return { kind: 'attack', target: attacked.target };
+  if (saved) return { kind: 'protect', piece: saved.target, by: saved.by };
+
+  const known = threats(position);
+  const attacked = threats(turnTo(after, me)).find(
+    ({ move: next, target }) =>
+      next.from === move.to &&
+      valueOf(target) > 1 &&
+      !known.some((one) => one.target.square === target.square),
+  );
+  if (attacked && !isLeft(move.to)) return { kind: 'attack', target: attacked.target };
 
   const { type } = mover.piece;
-  if (isOpening(game) && isAtHome(mover)) return { kind: 'develop' };
+  if (isOpening(game) && isAtHome(game, mover)) return { kind: 'develop' };
   if (type === 'soldier') {
-    return { kind: 'soldier', crosses: !hasCrossed(move.from, me) && hasCrossed(move.to, me) };
+    if (rankOf(move.from) === rankOf(move.to)) return { kind: 'soldier', way: 'sideways' };
+    const across = !hasCrossed(move.from, me) && hasCrossed(move.to, me);
+    return { kind: 'soldier', way: across ? 'across' : 'forward' };
   }
   if (type === 'general' || type === 'advisor' || type === 'elephant') return { kind: 'guard' };
   return { kind: 'improve' };
@@ -196,7 +241,7 @@ function reasonFor(game: GameState, position: Position, move: Move, score: numbe
 
 /** What decides where a cannon can take, or a horse can go. */
 export type Sight =
-  /** In each direction, the piece it can jump over, and the next one behind it. */
+  /** What it can take, and the piece it jumps over to do so. */
   | { readonly kind: 'cannon'; readonly lines: readonly { screen: Square; target: Square }[] }
   /** The points next to a horse. A piece there blocks the two moves past it. */
   | { readonly kind: 'horse'; readonly legs: readonly { square: Square; blocked: boolean }[] };
@@ -208,7 +253,12 @@ const DIRECTIONS = [
   [-1, 0],
 ] as const;
 
-export function sightOf(position: Position, square: Square): Sight | null {
+/** `targets` are the legal moves of the piece on `square`. */
+export function sightOf(
+  position: Position,
+  square: Square,
+  targets: readonly Square[],
+): Sight | null {
   const type = position.pieceAt(square)?.type;
   const on = (file: number, rank: number): boolean =>
     file >= 0 && file < FILES && rank >= 0 && rank < RANKS;
@@ -231,7 +281,8 @@ export function sightOf(position: Position, square: Square): Sight | null {
       if (position.pieceAt(next)) met.push(next);
     }
     const [screen, target] = met;
-    return screen === undefined || target === undefined ? [] : [{ screen, target }];
+    if (screen === undefined || target === undefined || !targets.includes(target)) return [];
+    return [{ screen, target }];
   });
   return { kind: 'cannon', lines };
 }

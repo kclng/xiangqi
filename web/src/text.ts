@@ -147,16 +147,19 @@ export const withoutColor = (english: string): string =>
   english.replace(/^(?:Red|Black) (.)/, (_, first: string) => first.toUpperCase());
 
 /** A hint of learning mode: first an idea, then the reason, then which piece. */
-export function tipText({ move, piece, reason }: Tip, step: number): readonly [string, string] {
+export function tipText(tip: Tip, step: number): readonly [string, string] {
+  const { move, piece, reason, hurried } = tip;
   const [idea, why] = reasonText(reason, piece);
-  if (step <= 1) return [idea, 'Tap Hint again for more.'];
+  const more = 'Tap Hint again for more.';
+  if (step <= 1) return [idea, hurried ? `Time ran out. ${more}` : more];
   return [idea, step === 2 ? why : `Look at your ${piece.type} on ${squareName(move.from)}.`];
 }
 
-/** The suggested move, with the reason. */
-export function suggestionText({ move, piece, reason }: Tip): readonly [string, string] {
+/** The suggested move, with the reason, unless it has to be taken with caution. */
+export function suggestionText({ move, piece, reason, hurried }: Tip): readonly [string, string] {
   const way = `${squareName(move.from)} → ${squareName(move.to)}`;
-  return [`Try your ${piece.type}: ${way}`, reasonText(reason, piece)[1]];
+  const why = hurried ? 'Time ran out: it may not be the best.' : reasonText(reason, piece)[1];
+  return [`Try your ${piece.type}: ${way}`, why];
 }
 
 function reasonText(reason: Reason, mover: Piece): readonly [string, string] {
@@ -183,6 +186,10 @@ function reasonText(reason: Reason, mover: Piece): readonly [string, string] {
       ];
     case 'threat':
       return ["Stop the opponent's threat.", `The ${on(reason.by)} threatens to win at once.`];
+    case 'draw':
+      return ['Look for a draw.', 'One move ends the game in a draw.'];
+    case 'tempo':
+      return ['Look for a check.', `Take the ${on(reason.target)} with check.`];
     case 'hanging':
       return ['Look for a hanging piece.', `The ${on(reason.target)} is not protected.`];
     case 'trade':
@@ -190,14 +197,14 @@ function reasonText(reason: Reason, mover: Piece): readonly [string, string] {
     case 'even':
       return ['Look for an even trade.', `You can trade for the ${on(reason.target)}.`];
     case 'sacrifice':
-      return ['Look for a bold capture.', `Taking the ${on(reason.target)} pays off later.`];
+      return ['Look for a bold capture.', `Take the ${on(reason.target)}, even at a cost.`];
     case 'protect':
       return [
         'Protect your own pieces.',
         `Your ${on(reason.piece)} is attacked by a ${reason.by.piece.type}.`,
       ];
     case 'check':
-      return ['Look for a check.', `Your ${mover.type} can give one.`];
+      return ['Look for a check.', `Moving your ${mover.type} gives one.`];
     case 'attack':
       return [
         'Put some pressure on.',
@@ -210,20 +217,27 @@ function reasonText(reason: Reason, mover: Piece): readonly [string, string] {
     case 'soldier':
       return [
         'Think about your soldiers.',
-        reason.crosses ? 'Across the river, one can also go sideways.' : 'One can step forward.',
+        {
+          forward: 'One can step forward.',
+          across: 'Across the river, one can also go sideways.',
+          sideways: 'One can step sideways.',
+        }[reason.way],
       ];
     case 'guard':
-      return ['Look after your general.', `Your ${mover.type} can stand better.`];
+      return ['Look around your general.', `Your ${mover.type} has a good move.`];
     case 'improve':
-      return ['Find a better place for a piece.', `Your ${mover.type} can do more elsewhere.`];
+      return ['Find a better place for a piece.', `Your ${mover.type} has a good move.`];
   }
 }
 
 /** What learning mode shows on the board when a cannon or a horse is selected. */
-export function sightText({ kind }: Sight): readonly [string, string] {
-  return kind === 'cannon'
-    ? ['A cannon jumps a screen to take.', 'The screen is circled.']
-    : ['A neighbor can block a horse.', '✕ marks where.'];
+export function sightText(sight: Sight): readonly [string, string] {
+  if (sight.kind === 'cannon') {
+    const some = sight.lines.length > 0;
+    return ['A cannon jumps a screen to take.', some ? 'The screen is circled.' : 'None now.'];
+  }
+  const some = sight.legs.some(({ blocked }) => blocked);
+  return ['A neighbor can block a horse.', some ? '✕ marks where.' : 'None does now.'];
 }
 
 /** What a side is doing, next to its name. `statusText` says the same in a sentence. */
@@ -287,6 +301,7 @@ const soldiers = (score: number): string => {
 /** Who is ahead. `lead` is Red's, in hundredths of a soldier, or a forced result. */
 export function leadText(lead: number): string {
   const side = colorName(lead > 0 ? 'red' : 'black');
+  if (Math.abs(lead) === WIN_SCORE) return `${side} has won`;
   if (isForced(lead)) {
     // Counts only the winner's own moves.
     const moves = Math.ceil((WIN_SCORE - Math.abs(lead)) / 2);

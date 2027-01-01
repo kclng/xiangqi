@@ -3,14 +3,15 @@
  * Off unless the player turns it on. No React and no DOM here.
  */
 
-import { type GameState, WIN_SCORE, isForced } from '@xiangqi/engine';
-import { type AnalystId, type ChooseMove, LIMIT_MS, type MoveResult, nextId } from './bots.js';
+import { type GameState, isForced } from '@xiangqi/engine';
+import { earlier, leadOf } from './analysis.js';
+import { type AnalystId, type ChooseMove, askScore } from './bots.js';
 import type { Controller } from './controller.js';
 import { botToMove, currentGame } from './session.js';
 import type { Store } from './storage.js';
 import { type Tip, explain } from './tips.js';
 
-export const KEY = 'xiangqi.learning';
+export const LEARNING_KEY = 'xiangqi.learning';
 
 /** The bots that can give hints. Weaker ones would teach mistakes. They play their best here. */
 const THINKERS = {
@@ -29,11 +30,13 @@ export const LAST_STEP = 3;
 export interface CoachView {
   readonly on: boolean;
   readonly by: CoachId;
-  /**
-   * How far Red is ahead, as in `Ply`. Of an earlier position until the new one is known;
-   * null if nothing is known yet.
-   */
+  /** How far Red is ahead, as in `Ply`. Null if nothing is known yet. */
   readonly lead: number | null;
+  /**
+   * Whether `lead` is of an earlier position: the new one is still being looked at, or time
+   * ran out before it was seen as deeply as the others.
+   */
+  readonly old: boolean;
   /** How much of a hint has been asked for, from 0 to `LAST_STEP`. */
   readonly step: number;
   /** Whether to show the move itself. */
@@ -42,6 +45,8 @@ export interface CoachView {
   readonly tip: Tip | null;
   readonly failed: boolean;
 }
+
+type Answer = Awaited<ReturnType<typeof askScore>>;
 
 const NOTHING_ASKED = { step: 0, suggesting: false, tip: null, failed: false } as const;
 
@@ -54,7 +59,7 @@ export class Coach {
   /** The game being looked at, or null when off. */
   #game: GameState | null = null;
   /** Kept, so that undo and redo need no new search. */
-  readonly #answers = new WeakMap<GameState, Map<AnalystId, MoveResult>>();
+  readonly #answers = new WeakMap<GameState, Map<AnalystId, Answer>>();
   #abort = new AbortController();
   #working = false;
 
@@ -62,7 +67,7 @@ export class Coach {
     this.#controller = controller;
     this.#chooseMove = chooseMove;
     this.#store = store;
-    this.#view = { ...readChoice(store), lead: null, ...NOTHING_ASKED };
+    this.#view = { ...readChoice(store), lead: null, old: false, ...NOTHING_ASKED };
     controller.subscribe(() => this.#look());
     this.#look();
   }
@@ -105,7 +110,7 @@ export class Coach {
   #choose(choice: Partial<Pick<CoachView, 'on' | 'by'>>): void {
     const { on, by } = { ...this.#view, ...choice };
     try {
-      this.#store?.setItem(KEY, JSON.stringify({ on, by }));
+      this.#store?.setItem(LEARNING_KEY, JSON.stringify({ on, by }));
     } catch {
       // Then it is only for as long as the page is open.
     }
@@ -137,12 +142,8 @@ export class Coach {
         this.#show(this.#known(game));
         const [about, bot] = this.#next(game);
         if (!bot) break;
-        const request = { id: nextId(), bot, game: about, seed: 0, limitMs: LIMIT_MS };
-        const answer = await this.#chooseMove(request, signal);
-        if (signal.aborted) return;
-        // The move played when time runs out comes without a score.
-        if (answer.score === undefined) throw new Error('no score');
-        const answers = this.#answers.get(about) ?? new Map<AnalystId, MoveResult>();
+        const answer = await askScore(this.#chooseMove, bot, about, signal);
+        const answers = this.#answers.get(about) ?? new Map<AnalystId, Answer>();
         this.#answers.set(about, answers.set(bot, answer));
       }
     } catch {
@@ -161,14 +162,17 @@ export class Coach {
 
   #known(game: GameState): Partial<CoachView> {
     const ahead = afterOnlyMoves(game);
-    const score = this.#answers.get(ahead)?.get(FOR_THE_BAR)?.score;
-    const lead = leadIn(ahead, score, ahead.moves.length - game.moves.length);
+    const found = this.#answers.get(ahead)?.get(FOR_THE_BAR);
+    // Less deep, it could say something else than the bar did a move ago.
+    const lead = leadOf(ahead, found?.cut ? null : found?.score);
     const { step, suggesting, by, tip } = this.#view;
     const answer = this.#answers.get(game)?.get(THINKERS[by]);
     const wanted = step > 0 || suggesting;
     return {
-      ...(lead !== null && { lead }),
-      tip: tip ?? (wanted && answer ? explain(game, answer.move, answer.score!) : null),
+      ...(lead === null
+        ? { old: this.#view.lead !== null }
+        : { lead: earlier(lead, ahead.moves.length - game.moves.length), old: false }),
+      tip: tip ?? (wanted && answer ? explain(game, answer.move, answer.score, answer.cut) : null),
     };
   }
 
@@ -197,17 +201,6 @@ function afterOnlyMoves(game: GameState): GameState {
 /** So that the same game always leads to the same object, whose score is remembered. */
 const ahead = new WeakMap<GameState, GameState>();
 
-/** How far Red is ahead `plies` before `game`, or null if that is not known yet. */
-function leadIn(game: GameState, score: number | undefined, plies: number): number | null {
-  if (game.result === 'draw') return 0;
-  let lead = game.result === 'red_win' ? WIN_SCORE : -WIN_SCORE;
-  if (!game.isOver) {
-    if (score === undefined) return null;
-    lead = game.position.sideToMove === 'red' ? score : 0 - score;
-  }
-  return isForced(lead) ? lead - Math.sign(lead) * plies : lead;
-}
-
 /** Red's share of the bar, from 0 to 1. Close games take up most of it. */
 export function shareOf(lead: number | null): number {
   if (lead === null) return 0.5;
@@ -218,7 +211,9 @@ export function shareOf(lead: number | null): number {
 
 function readChoice(store: Store | null): Pick<CoachView, 'on' | 'by'> {
   try {
-    const saved = JSON.parse(store?.getItem(KEY) ?? '{}') as Partial<Record<'on' | 'by', unknown>>;
+    const saved = JSON.parse(store?.getItem(LEARNING_KEY) ?? '{}') as Partial<
+      Record<'on' | 'by', unknown>
+    >;
     return { on: saved.on === true, by: COACH_IDS.find((id) => id === saved.by) ?? 'hard' };
   } catch {
     return { on: false, by: 'hard' };

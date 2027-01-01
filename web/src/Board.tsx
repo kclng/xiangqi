@@ -12,8 +12,8 @@ import {
   squareName,
 } from '@xiangqi/engine';
 import type { Rating } from './analysis.js';
-import type { Sight } from './tips.js';
 import { glyph, pieceName } from './text.js';
+import type { Sight } from './tips.js';
 
 /** Drawing units per board step. Intersections sit at the middle of each cell. */
 const CELL = 100;
@@ -339,8 +339,7 @@ const SightMarks = ({ sight, from, flipped }: SightProps) => {
       <g key={screen} className="sight line">
         <path className="band" d={line} />
         <path d={line} />
-        <circle className="band" cx={over.x} cy={over.y} r={45} />
-        <circle cx={over.x} cy={over.y} r={45} />
+        <Ring at={over} kind="pointed" />
       </g>
     );
   });

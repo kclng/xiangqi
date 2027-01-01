@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GameState,
   WIN_SCORE,
+  legalMoves,
   parseFen,
   parseIccsMove,
   parseSquare,
@@ -75,7 +76,7 @@ describe('explain', () => {
       'i7e7',
       0,
       'Look for a bold capture.',
-      'Taking the cannon on e7 pays off later.',
+      'Take the cannon on e7, even at a cost.',
     ],
     [
       'a piece to save',
@@ -91,7 +92,7 @@ describe('explain', () => {
       'a0a9',
       0,
       'Look for a check.',
-      'Your chariot can give one.',
+      'Moving your chariot gives one.',
     ],
     [
       'a piece to attack',
@@ -109,15 +110,79 @@ describe('explain', () => {
       'Develop your pieces.',
       'A horse is still where it started.',
     ],
+    [
+      'a check from the piece behind',
+      at('4k4/9/9/9/4P4/9/9/9/4R4/3K5 w - - 0 1'),
+      'e5d5',
+      0,
+      'Look for a check.',
+      'Moving your soldier gives one.',
+    ],
+    [
+      'a capture that uncovers a check, so that the chariot cannot take back',
+      at('4k4/9/9/9/r2nP4/9/9/9/4R4/3K5 w - - 0 40'),
+      'e5d5',
+      0,
+      'Look for a check.',
+      'Take the horse on d5 with check.',
+    ],
+    [
+      'a piece for nothing, also if taking it gives check',
+      at('3k5/9/9/3n5/9/9/9/9/9/3R1K3 w - - 0 40'),
+      'd0d6',
+      0,
+      'Look for a hanging piece.',
+      'The horse on d6 is not protected.',
+    ],
+    [
+      'a good trade',
+      at('3k5/1n7/9/r8/9/9/P8/9/9/C3K4 w - - 0 40'),
+      'a0a6',
+      0,
+      'Look for a good trade.',
+      'The chariot on a6 is worth more than it costs.',
+    ],
+    [
+      'a capture with a second chariot behind it',
+      at('r2k5/9/9/n8/9/9/9/9/R8/R3K4 w - - 0 40'),
+      'a1a6',
+      0,
+      'Look for a good trade.',
+      'The horse on a6 is worth more than it costs.',
+    ],
+    [
+      'an even trade',
+      at('3k5/1n7/9/r8/9/9/9/9/9/R3K4 w - - 0 40'),
+      'a0a6',
+      0,
+      'Look for an even trade.',
+      'You can trade for the chariot on a6.',
+    ],
+    [
+      'no attack from where the chariot is lost',
+      at('3k5/1n7/9/6n2/9/9/9/9/9/R4K3 w - - 0 40'),
+      'a0a6',
+      0,
+      'Find a better place for a piece.',
+      'Your chariot has a good move.',
+    ],
+    [
+      'a soldier across the river',
+      at('4k4/9/9/P8/9/9/9/9/9/3K5 w - - 0 40'),
+      'a6b6',
+      0,
+      'Think about your soldiers.',
+      'One can step sideways.',
+    ],
     ['a soldier', at(), 'c3c4', 0, 'Think about your soldiers.', 'One can step forward.'],
-    ['the defense', at(), 'g0e2', 0, 'Look after your general.', 'Your elephant can stand better.'],
+    ['the defense', at(), 'g0e2', 0, 'Look around your general.', 'Your elephant has a good move.'],
     [
       'nothing in particular',
       at('3k5/9/9/9/9/9/9/9/9/R4K3 w - - 0 1'),
       'a0a1',
       0,
       'Find a better place for a piece.',
-      'Your chariot can do more elsewhere.',
+      'Your chariot has a good move.',
     ],
   ])('names %s', (_, game, move, score, idea, reason) => {
     expect(why(game, move, score)).toEqual([idea, reason]);
@@ -138,18 +203,42 @@ describe('explain', () => {
       game = game.applyMove(move);
     }
     const late = at('3k5/9/9/9/9/9/9/9/9/R4K3 w - - 119 90');
-    expect(why(late, 'a0a1')[0]).toBe('Find a better place for a piece.');
+    expect(why(late, 'a0a1')[0]).toBe('Look for a draw.');
+  });
+
+  it('does not ask to develop a piece that has already been out', () => {
+    const back = at(undefined, 'h0g2', 'h9g7', 'g2h0', 'g7h9');
+    expect(why(back, 'h0g2')[0]).toBe('Find a better place for a piece.');
+    expect(why(back, 'b0c2')[0]).toBe('Develop your pieces.');
+  });
+
+  it('warns when time ran out, unless there was no choice', () => {
+    const tip = explain(at(), parseIccsMove('h0g2'), 30, true);
+    expect(tipText(tip, 1)[1]).toBe('Time ran out. Tap Hint again for more.');
+    expect(suggestionText(tip)[1]).toBe('Time ran out: it may not be the best.');
+    const only = at('5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1', 'i0i9');
+    expect(explain(only, parseIccsMove('f9f8'), -900, true).hurried).toBe(false);
   });
 });
 
 describe('sightOf', () => {
-  const sight = (square: string, fen?: string) => sightOf(at(fen).position, parseSquare(square));
+  const sight = (name: string, fen?: string) => {
+    const [{ position }, square] = [at(fen), parseSquare(name)];
+    const moves = legalMoves(position).filter(({ from }) => from === square);
+    return sightOf(
+      position,
+      square,
+      moves.map(({ to }) => to),
+    );
+  };
 
   it('finds what a cannon can jump over, and the piece behind it', () => {
     const [screen, target] = [parseSquare('h7'), parseSquare('h9')];
     expect(sight('h2')).toEqual({ kind: 'cannon', lines: [{ screen, target }] });
-    // Nothing to jump over, or nothing behind it.
+    // Not over its own horse either: there is nothing behind it. Here, nothing to jump over,
+    // and then only a piece of its own behind the screen.
     expect(sight('a0', '3k5/9/9/9/9/9/9/9/r8/C4K3 w - - 0 1')).toMatchObject({ lines: [] });
+    expect(sight('a0', '3k5/9/9/9/9/9/9/R8/r8/C4K3 w - - 0 1')).toMatchObject({ lines: [] });
   });
 
   it('finds the legs of a horse, and which are blocked', () => {

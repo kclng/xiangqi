@@ -3,8 +3,8 @@
 Static Vite + React + TypeScript app for playing Xiangqi, to be hosted on GitHub
 Pages. See §3.2 of the [spec](../docs/claude-spec-handoff-v4.md).
 
-**Status:** Milestone 2 complete, except for the test on Kevin's iPhone. Play against one
-of five bots as either side, or against a person on the same device; close the page and
+**Status:** Milestone 2 complete, except for the test on Kevin's iPhone. Play against
+a bot as either side, or against a person on the same device; close the page and
 carry on later; share a position as a link; get hints in learning mode; analyze a finished
 game.
 

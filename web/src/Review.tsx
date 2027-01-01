@@ -9,10 +9,10 @@ import {
 import type { Color, GameState, Move } from '@xiangqi/engine';
 import { type AnalysisView, DECIDED, type Ply } from './analysis.js';
 import { type Badge, Board } from './Board.js';
-import { Player } from './Players.js';
-import { leadText, lossText, mistakeText, moveText, playerText, statusText } from './text.js';
 import type { BotView } from './bot-player.js';
+import { Player } from './Players.js';
 import type { Opponent } from './session.js';
+import { leadText, lossText, mistakeText, moveText, playerText, statusText } from './text.js';
 
 interface Props {
   readonly analysis: AnalysisView;
@@ -82,7 +82,7 @@ export function Review(props: Props) {
       {player(flipped ? 'red' : 'black')}
       <Board
         game={shown}
-        earlier={shown.moves.at(-2)}
+        earlier={earlier}
         badges={badges}
         selected={null}
         targets={[]}

@@ -10,11 +10,11 @@ import {
   parseSquare,
 } from '@xiangqi/engine';
 import { Analyst, type Mistake } from '../src/analysis.js';
-import { Coach } from '../src/coach.js';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
 import { BotPlayer, type BotView } from '../src/bot-player.js';
 import { BOTS, BOT_IDS } from '../src/bots.js';
+import { Coach } from '../src/coach.js';
 import { Controller } from '../src/controller.js';
 import { NewGame } from '../src/NewGame.js';
 import {
@@ -318,10 +318,10 @@ describe('App', () => {
 
   it('has a button for learning mode, which brings a bar and hints', () => {
     const off = app();
-    expect(off).toMatch(/aria-label="Learning mode" aria-pressed="false"/);
+    expect(off).toMatch(/aria-pressed="false"><svg[^]*?<\/svg>Learn</);
     expect(off).not.toMatch(/lead-bar|>Hint</);
     const on = app(newSession(), false, true);
-    expect(on).toMatch(/aria-label="Learning mode" aria-pressed="true"/);
+    expect(on).toMatch(/aria-pressed="true"><svg[^]*?<\/svg>Learn</);
     expect(on).toMatch(/aria-label="Who is ahead is not known yet"><span style="height:50.0%"/);
     expect(on).toMatch(/aria-disabled="false">Hint</);
     // Not while the bot is to move, and not once the game is over.
@@ -342,6 +342,13 @@ describe('App', () => {
     expect(horse).toContain('aria-label="c0, Red elephant, blocks the horse"');
     expect(horse.match(/class="sight leg"/g)).toHaveLength(1);
     expect(horse.match(/class="sight blocked"/g)).toHaveLength(1);
+    expect(horse).toContain('✕ marks where.');
+    // Nothing is said to be marked that is not.
+    const pieces = (square: string, fen: string) =>
+      app(reduce(newSession(at(fen)), { type: 'tap', square: parseSquare(square) }), false, true);
+    const empty = '3k5/9/9/9/4N4/9/9/9/9/C4K3 w - - 0 1';
+    expect(pieces('a0', empty)).toContain('None now.');
+    expect(pieces('e5', empty)).toContain('None does now.');
   });
 
   it('has a live region for notices from the start', () => {

@@ -200,6 +200,7 @@ main.learning {
   right: 0;
   bottom: 0;
   left: 0;
+  border-top: 2px solid var(--ivory); /* to see where it ends without telling red from black */
   background: var(--red);
   transition: height 0.7s ease-in-out;
 }
@@ -207,15 +208,23 @@ main.learning {
 .lead-bar.flipped span {
   top: 0;
   bottom: auto;
+  border-top: 0;
+  border-bottom: 2px solid var(--ivory);
+}
+
+/* Paler while it is about an earlier position, but not for the blink that most take. */
+.lead-bar.old {
+  opacity: 0.45;
+  transition: opacity 0.3s 0.6s;
 }
 
 /* Even. */
 .lead-bar::after {
   position: absolute;
-  top: calc(50% - 1px);
+  top: calc(50% - 2px);
   right: 0;
-  left: 0;
-  height: 2px;
+  width: 4px;
+  height: 4px;
   background: var(--ivory);
   content: '';
 }
@@ -547,7 +556,9 @@ main.learning {
 /* Learning mode, in purple. */
 .arrow.suggested {
   fill: var(--sight);
-  opacity: 0.75;
+  stroke: var(--ivory);
+  stroke-width: 4;
+  opacity: 0.85;
 }
 
 .ring.pointed {
@@ -638,8 +649,15 @@ main.learning {
     font-size: 0.75rem;
   }
 
+  /* No room for the character. */
   .action .disc {
-    display: none;
+    width: 14px;
+    height: 14px;
+    font-size: 0;
+  }
+
+  .action {
+    gap: 4px;
   }
 
   .controls button {
@@ -920,10 +938,25 @@ main.learning {
   }
 }
 
-/* No room for the moves as well. */
-@media (max-height: 719px) {
-  .learning .moves,
-  .learning .foot.playing {
+/*
+ * No room for the moves below the buttons of learning mode. They are still there for screen
+ * readers, and come up when a keyboard gets to them.
+ */
+@media (max-height: 359px),
+  (max-height: 719px) and (orientation: portrait),
+  (max-height: 719px) and (max-width: 559px) {
+  .lessons ~ .moves:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .lessons ~ .foot.playing {
     display: none;
   }
 }
