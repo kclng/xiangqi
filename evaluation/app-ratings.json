@@ -13,6 +13,19 @@
       "rating": -269,
       "low": -304,
       "high": -235
+    },
+    "code-veryhard": {
+      "settings": {
+        "depth": 7,
+        "temperature": 5,
+        "random": 0,
+        "greedy": 0
+      },
+      "openings": 16,
+      "against": "code-hard",
+      "rating": 2100,
+      "low": 2014,
+      "high": 2277
     }
   }
 }

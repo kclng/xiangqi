@@ -89,9 +89,10 @@ describe('the ratings in the app', () => {
   it('are the measured ones', () => {
     const measured = { ...readRatings(), ...app.bots } as Record<string, { rating: number }>;
     expect(app.fingerprint).toBe(fingerprint());
+    expect(app.bots['code-veryhard'].settings).toEqual(APP_BOTS['code-veryhard']);
     for (const { name, rating } of Object.values(BOTS)) {
       const other = name === 'Random' ? 'random' : name;
-      expect({ name, rating }).toEqual({ name, rating: measured[other]?.rating ?? null });
+      expect({ name, rating }).toEqual({ name, rating: measured[other]?.rating });
     }
   });
 });

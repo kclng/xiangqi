@@ -55,8 +55,7 @@ export const BOTS = {
   },
   veryhard: {
     name: 'code-veryhard',
-    // Still being measured.
-    rating: null,
+    rating: 2100,
     about:
       'Looks 7 moves ahead. A move can take 10 seconds or more, up to a minute on a slow phone.',
     quip: 'Has already finished this game. Is waiting for you to catch up.',

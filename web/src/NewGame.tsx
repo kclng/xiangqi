@@ -57,9 +57,7 @@ export function NewGame({ session, onStart, onClose }: Props) {
                 <input type="radio" name="bot" checked={bot === id} onChange={() => setBot(id)} />
                 <span>
                   {(id ? BOTS[id] : PERSON).name}
-                  {id && BOTS[id].rating !== null && (
-                    <i className="rating"> ({ratingText(BOTS[id].rating)})</i>
-                  )}
+                  {id && <i className="rating"> ({ratingText(BOTS[id].rating)})</i>}
                 </span>
               </label>
             ))}
