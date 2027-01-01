@@ -102,7 +102,8 @@ describe('the datasets', () => {
       );
       const lines = linesOf(pair, recipe, 0);
       expect(sha256(lines)).toBe(made?.firstTwo);
-      for (const line of lines.trim().split('\n')) expect(() => readGameRecord(line)).not.toThrow();
+      for (const line of lines.trim().split('\n'))
+        expect(() => readGameRecord(JSON.parse(line))).not.toThrow();
     },
     30_000,
   );

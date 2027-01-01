@@ -33,12 +33,37 @@ better or worse against them than against others.
 
 ## benchmark-1
 
-22 bots and 200 openings. Only five are in the app. The others are the same search with other
+22 bots and 200 openings. Only four are in the app. The others are the same search with other
 settings: how deep it looks, and how often it plays a random move. "depth 2.25" is depth 3 for a
 quarter of its moves, and else 2. Each bot played the next two, 400 games a match, and 200 with the two
 strongest bots.
 
-RATINGS
+| Bot                 | Rating | 95% range      |
+| ------------------- | -----: | -------------- |
+| **code-hard**       |   1545 | 1496 to 1598   |
+| depth 4.5           |   1408 | 1368 to 1446   |
+| depth 4             |   1273 | 1246 to 1301   |
+| depth 3.5           |   1141 | 1114 to 1168   |
+| **code-medium**     |   1000 | by definition  |
+| depth 2.5           |    852 | 825 to 877     |
+| depth 2.25          |    773 | 742 to 800     |
+| depth 2             |    704 | 668 to 736     |
+| **code-easy**       |    535 | 498 to 571     |
+| depth 1.5           |    523 | 484 to 563     |
+| depth 1             |    368 | 324 to 412     |
+| depth 1, 10% random |    161 | 110 to 211     |
+| depth 1, 20% random |    -28 | -81 to 27      |
+| **code-beginner**   |   -156 | -216 to -95    |
+| depth 1, 30% random |   -204 | -265 to -141   |
+| depth 1, 40% random |   -338 | -406 to -274   |
+| depth 1, 50% random |   -481 | -558 to -410   |
+| depth 1, 60% random |   -650 | -724 to -582   |
+| depth 1, 70% random |   -808 | -887 to -735   |
+| depth 1, 80% random |   -970 | -1047 to -897  |
+| depth 1, 90% random |  -1162 | -1241 to -1086 |
+| random              |  -1419 | -1508 to -1338 |
+
+The bold ones are in the app.
 
 **It never changes.** With other bots, openings or ratings, old results would mean something else. An
 improvement gets a new folder and number. The same goes for a change to the engine that makes the

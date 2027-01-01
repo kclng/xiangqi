@@ -1,7 +1,7 @@
 /**
  * Makes the benchmark: `node evaluation/src/calibrate.ts`, after `npm run build`.
  *
- * It took about an hour on four cores. What is there already is not played again, so it can be
+ * It took 72 minutes on four cores. What is there already is not played again, so it can be
  * stopped at any time. The same bots, openings and engine always give the same results.
  */
 

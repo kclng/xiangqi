@@ -2,7 +2,20 @@
   "recipe": {
     "about": "code-medium against itself. To try out the training, and too small and too uniform for more than that.",
     "license": "MIT",
-    "openings": { "count": 480, "plies": 8, "firstSeed": 1000001, "limit": 50, "depth": 4 },
+    "openings": {
+      "count": 480,
+      "plies": 8,
+      "firstSeed": 1000001,
+      "limit": 50,
+      "depth": 4
+    },
     "players": [["code-medium", "code-medium"]]
+  },
+  "made": {
+    "games": 960,
+    "moves": 115954,
+    "bytes": 1109704,
+    "sha256": "7c21924bcbfceb78b8403a8885408527f168724f9e9e571037b5e634975610a8",
+    "firstTwo": "c5ef23973bc9b86b725e1e1dfbaa324c7e380e3af6c65c21a3b9af23fd21c80a"
   }
 }
