@@ -432,3 +432,15 @@ That is every dataset, rating, opening and network:
    came out, and a hash to check it with.
 4. **A test makes a small piece again** and compares it, so that a change to a bot or the rules cannot
    change old data without a word.
+
+## Reports compare with a baseline, by statistics (Kevin, 2027-01-01)
+
+1. **There is one named baseline,** with its data, settings and seeds. The report of any single run also
+   compares it with the baseline. The same tool compares any two runs, or two groups of runs.
+2. **Every difference comes with how sure it is,** and not only the numbers of both sides. Several
+   seeds for each side are part of that.
+3. **Every term is defined** in one place that the reports link to: each loss with its formula, each
+   measurement, and on which positions.
+4. **Every result names its exact data and benchmark,** with a version and a hash. Results from
+   different ones are not compared.
+5. **Reports contain playing strength,** from matches against the bots to measure with.

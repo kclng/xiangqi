@@ -244,6 +244,20 @@ From Milestone 2, PR 1:
     after a look at its license.
   - It says nothing about ratings of people. That would take rated games against people, where a bot
     is allowed.
+- **Comparing runs** (Kevin, January 2027; `docs/decisions.md`). Proposed:
+  - **Two networks on the same new games:** take the difference for each game, and draw whole games again
+    and again (bootstrap). Positions of one game are much alike, so to count them one by one makes a
+    result look surer than it is. Wilcoxon's signed-rank test over the games as a second opinion.
+  - **Matches:** the same, with the two games of an opening as one. A binomial test does not know draws,
+    or that the two belong together.
+  - **Two ideas:** each with several seeds, and an exact permutation test over the runs. Three seeds for
+    each can never give less than p = 0.10 (both sides), four 0.03 and five 0.008. So five.
+  - One main measure for each test, chosen before. Among many, one always looks good by chance.
+  - A first try, with one seed each (6×64, 1,000 steps): only the policy against policy and value. On 52
+    new games, the first has a lower policy loss by 0.038 (95%: 0.022 to 0.056). Yet they drew their
+    match at 50% (124 games; 42 to 57%). Against code-beginner, they scored 12% and 2% (102 and 106
+    games), and against the search at depth 1, 0.5% and 2.9% (192 each). So a lower loss did not
+    mean stronger play here, and one opponent alone can mislead.
 - **Training, left for when it is needed:** weights for single positions, the scores of a teacher
   next to its chances, clipping gradients if the loss ever jumps, and a place for match results in
   the report.
