@@ -14,8 +14,9 @@ node evaluation/src/calibrate.ts                                 # the benchmark
 ## What a rating means
 
 - **The scale** is that of Elo. 100 points more means 64% of the points in games against each other,
-  200 mean 76%, and 400 mean 91%. code-medium has 1000 by definition. It says nothing about the
-  ratings of people.
+  200 mean 76%, and 400 mean 91%. code-beginner has 100 by definition. Only differences
+  mean something: 0 is nothing special, and who plays worse than it is below. It says nothing about
+  the ratings of people.
 - **A game** gives 1 point for a win and ½ for a draw. It is a draw after 300 moves of both sides
   together. All other rules are those of the app.
 - **An opening** is a position after 8 random moves that a search finds about even. Both players get
@@ -40,28 +41,28 @@ strongest bots.
 
 | Bot                 | Rating | 95% range      |
 | ------------------- | -----: | -------------- |
-| **code-hard**       |   1545 | 1496 to 1598   |
-| depth 4.5           |   1408 | 1368 to 1446   |
-| depth 4             |   1273 | 1246 to 1301   |
-| depth 3.5           |   1141 | 1114 to 1168   |
-| **code-medium**     |   1000 | by definition  |
-| depth 2.5           |    852 | 825 to 877     |
-| depth 2.25          |    773 | 742 to 800     |
-| depth 2             |    704 | 668 to 736     |
-| **code-easy**       |    535 | 498 to 571     |
-| depth 1.5           |    523 | 484 to 563     |
-| depth 1             |    368 | 324 to 412     |
-| depth 1, 10% random |    161 | 110 to 211     |
-| depth 1, 20% random |    -28 | -81 to 27      |
-| **code-beginner**   |   -156 | -216 to -95    |
-| depth 1, 30% random |   -204 | -265 to -141   |
-| depth 1, 40% random |   -338 | -406 to -274   |
-| depth 1, 50% random |   -481 | -558 to -410   |
-| depth 1, 60% random |   -650 | -724 to -582   |
-| depth 1, 70% random |   -808 | -887 to -735   |
-| depth 1, 80% random |   -970 | -1047 to -897  |
-| depth 1, 90% random |  -1162 | -1241 to -1086 |
-| random              |  -1419 | -1508 to -1338 |
+| **code-hard**       |   1801 | 1718 to 1883   |
+| depth 4.5           |   1664 | 1589 to 1738   |
+| depth 4             |   1529 | 1465 to 1597   |
+| depth 3.5           |   1397 | 1333 to 1467   |
+| **code-medium**     |   1256 | 1195 to 1316   |
+| depth 2.5           |   1108 | 1054 to 1166   |
+| depth 2.25          |   1029 | 976 to 1085    |
+| depth 2             |    960 | 911 to 1012    |
+| **code-easy**       |    791 | 743 to 840     |
+| depth 1.5           |    779 | 732 to 828     |
+| depth 1             |    625 | 581 to 669     |
+| depth 1, 10% random |    417 | 385 to 451     |
+| depth 1, 20% random |    228 | 203 to 256     |
+| **code-beginner**   |    100 | by definition  |
+| depth 1, 30% random |     53 | 30 to 76       |
+| depth 1, 40% random |    -82 | -111 to -54    |
+| depth 1, 50% random |   -224 | -263 to -185   |
+| depth 1, 60% random |   -393 | -437 to -352   |
+| depth 1, 70% random |   -552 | -599 to -507   |
+| depth 1, 80% random |   -714 | -770 to -665   |
+| depth 1, 90% random |   -906 | -963 to -852   |
+| random              |  -1163 | -1228 to -1102 |
 
 The bold ones are in the app.
 

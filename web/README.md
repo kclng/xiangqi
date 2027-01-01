@@ -94,10 +94,10 @@ move. Ratings from [`evaluation/`](../evaluation/README.md), where
 
 | Bot           | Rating |
 | ------------- | -----: |
-| code-beginner |   -156 |
-| code-easy     |    535 |
-| code-medium   |   1000 |
-| code-hard     |   1545 |
+| code-beginner |    100 |
+| code-easy     |    791 |
+| code-medium   |   1256 |
+| code-hard     |   1801 |
 
 Greedy and code-veryhard have no rating there. Before, in matches with alternating colors,
 code-beginner won 90 of 100 games against Greedy, and code-veryhard 6 of 6 against code-hard.

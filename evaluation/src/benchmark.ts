@@ -15,9 +15,12 @@ import type { Match, Rating } from './ratings.ts';
 export const BENCHMARK = 'benchmark-1';
 const folder = new URL(`../${BENCHMARK}/`, import.meta.url);
 
-/** The bot whose rating is 1000 by definition. */
-export const ANCHOR = 'code-medium';
-export const ANCHOR_RATING = 1000;
+/**
+ * The bot whose rating is fixed by definition. Only differences between ratings mean something,
+ * so any bot and number would do. With this one, all bots of the app are above 0.
+ */
+export const ANCHOR = 'code-beginner';
+export const ANCHOR_RATING = 100;
 
 export interface Openings {
   readonly made: OpeningOptions;

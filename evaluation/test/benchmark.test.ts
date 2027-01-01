@@ -53,7 +53,7 @@ describe('the benchmark', () => {
     const rated = rate(matches.map(unpack), { [ANCHOR]: ANCHOR_RATING });
     expect(Object.keys(ratings)).toEqual(Object.keys(bots));
     for (const [bot, { rating, low, high }] of Object.entries(ratings)) {
-      const again = rated[bot] ?? { rating: 1000, low: 1000, high: 1000 };
+      const again = rated[bot] ?? { rating: 100, low: 100, high: 100 };
       expect([rating, low, high]).toEqual([again.rating, again.low, again.high].map(Math.round));
     }
   }, 60_000);

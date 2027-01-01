@@ -1,112 +1,112 @@
 {
   "random": {
-    "rating": -1419,
-    "low": -1508,
-    "high": -1338
+    "rating": -1163,
+    "low": -1228,
+    "high": -1102
   },
   "depth 1, 90% random": {
-    "rating": -1162,
-    "low": -1241,
-    "high": -1086
+    "rating": -906,
+    "low": -963,
+    "high": -852
   },
   "depth 1, 80% random": {
-    "rating": -970,
-    "low": -1047,
-    "high": -897
+    "rating": -714,
+    "low": -770,
+    "high": -665
   },
   "depth 1, 70% random": {
-    "rating": -808,
-    "low": -887,
-    "high": -735
+    "rating": -552,
+    "low": -599,
+    "high": -507
   },
   "depth 1, 60% random": {
-    "rating": -650,
-    "low": -724,
-    "high": -582
+    "rating": -393,
+    "low": -437,
+    "high": -352
   },
   "depth 1, 50% random": {
-    "rating": -481,
-    "low": -558,
-    "high": -410
+    "rating": -224,
+    "low": -263,
+    "high": -185
   },
   "depth 1, 40% random": {
-    "rating": -338,
-    "low": -406,
-    "high": -274
+    "rating": -82,
+    "low": -111,
+    "high": -54
   },
   "depth 1, 30% random": {
-    "rating": -204,
-    "low": -265,
-    "high": -141
+    "rating": 53,
+    "low": 30,
+    "high": 76
   },
   "code-beginner": {
-    "rating": -156,
-    "low": -216,
-    "high": -95
+    "rating": 100,
+    "low": 100,
+    "high": 100
   },
   "depth 1, 20% random": {
-    "rating": -28,
-    "low": -81,
-    "high": 27
+    "rating": 228,
+    "low": 203,
+    "high": 256
   },
   "depth 1, 10% random": {
-    "rating": 161,
-    "low": 110,
-    "high": 211
+    "rating": 417,
+    "low": 385,
+    "high": 451
   },
   "depth 1": {
-    "rating": 368,
-    "low": 324,
-    "high": 412
+    "rating": 625,
+    "low": 581,
+    "high": 669
   },
   "depth 1.5": {
-    "rating": 523,
-    "low": 484,
-    "high": 563
+    "rating": 779,
+    "low": 732,
+    "high": 828
   },
   "code-easy": {
-    "rating": 535,
-    "low": 498,
-    "high": 571
+    "rating": 791,
+    "low": 743,
+    "high": 840
   },
   "depth 2": {
-    "rating": 704,
-    "low": 668,
-    "high": 736
+    "rating": 960,
+    "low": 911,
+    "high": 1012
   },
   "depth 2.25": {
-    "rating": 773,
-    "low": 742,
-    "high": 800
+    "rating": 1029,
+    "low": 976,
+    "high": 1085
   },
   "depth 2.5": {
-    "rating": 852,
-    "low": 825,
-    "high": 877
+    "rating": 1108,
+    "low": 1054,
+    "high": 1166
   },
   "code-medium": {
-    "rating": 1000,
-    "low": 1000,
-    "high": 1000
+    "rating": 1256,
+    "low": 1195,
+    "high": 1316
   },
   "depth 3.5": {
-    "rating": 1141,
-    "low": 1114,
-    "high": 1168
+    "rating": 1397,
+    "low": 1333,
+    "high": 1467
   },
   "depth 4": {
-    "rating": 1273,
-    "low": 1246,
-    "high": 1301
+    "rating": 1529,
+    "low": 1465,
+    "high": 1597
   },
   "depth 4.5": {
-    "rating": 1408,
-    "low": 1368,
-    "high": 1446
+    "rating": 1664,
+    "low": 1589,
+    "high": 1738
   },
   "code-hard": {
-    "rating": 1545,
-    "low": 1496,
-    "high": 1598
+    "rating": 1801,
+    "low": 1718,
+    "high": 1883
   }
 }
