@@ -205,3 +205,24 @@ mistakes with the better move, and games between two people too. Soft-ratified b
    captured pieces. The player is called "user" next to a bot. The side to move is lit up.
    This replaces the line at the top; the result appears below the board.
 6. **A faint arrow shows the last move** (Kevin), next to the corner marks.
+
+## Milestone 2, PR 7
+
+Kevin played code-easy on the iPhone, found it hard, and asked for something easier.
+Proposed:
+
+1. **A new bot, `code-beginner`, below code-easy.** Making code-easy itself weaker would leave
+   too big a step up to code-medium, which already wins 96 of 100 games against it.
+2. **It plays Greedy's move 2 times in 5**, and otherwise searches like code-easy. So it takes
+   protected pieces and leaves its own hanging, as beginners do.
+3. **The player's last move keeps a fainter arrow after the bot has answered** (Kevin). The
+   bots are fast, so it was gone at once. Not between two people, nor in the analysis.
+4. **Tapping a piece that cannot be moved now shows its moves** (Kevin), in brown with hollow
+   dots, not green with solid ones. That goes for the other side's pieces, and for one's own while
+   the bot thinks. Tapping such a dot plays nothing. It shows only the rules, so it is no hint.
+5. **Redo next to undo** (Kevin). It brings back what the last undo took, against a bot a full
+   round, until another move is played. It is not saved, so a reload forgets it. Both buttons
+   are icons, since six words do not fit on a small phone.
+6. **A box below the buttons says what just happened, in English and Chinese** (Kevin): the last
+   move with what it took and whether it gives check, or the result. The Chinese line uses the
+   coordinates on the board, not the traditional notation such as 炮二平五.

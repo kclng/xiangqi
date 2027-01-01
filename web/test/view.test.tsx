@@ -16,9 +16,17 @@ import { BotPlayer, type BotView } from '../src/bot-player.js';
 import { BOTS, BOT_IDS } from '../src/bots.js';
 import { Controller } from '../src/controller.js';
 import { NewGame } from '../src/NewGame.js';
-import { type Opponent, type Session, captured, newSession, reduce } from '../src/session.js';
+import {
+  type Opponent,
+  type Session,
+  captured,
+  newSession,
+  reduce,
+  sessionOf,
+} from '../src/session.js';
 import { formatSession } from '../src/storage.js';
 import {
+  actionText,
   capturedText,
   glyph,
   leadText,
@@ -59,6 +67,27 @@ describe('Board', () => {
     expect(all).toContain('h9, Black horse, can be captured');
   });
 
+  it('shows the moves of a piece that cannot be moved now as something else', () => {
+    const html = renderToStaticMarkup(
+      <Board
+        game={at(INITIAL_FEN, 'h2e2', 'b7b0')}
+        selected={parseSquare('b0')}
+        targets={[parseSquare('b1'), parseSquare('d0')]}
+        peek
+        flipped={false}
+        onTap={() => undefined}
+      />,
+    );
+    expect(html).toContain('<svg class="peek"');
+    for (const label of [
+      'b0, Black cannon, showing its moves',
+      'b1, empty, could go here',
+      'd0, Red advisor, could be captured',
+    ]) {
+      expect(html).toContain(`"${label}"`);
+    }
+  });
+
   it('flipped, Black is at the bottom and the coordinates still name the same squares', () => {
     const all = labels(true);
     expect(all[0]).toBe('i0, Red chariot');
@@ -94,6 +123,34 @@ describe('Coordinates', () => {
 });
 
 describe('the last move', () => {
+  const text = (game: GameState, before?: GameState, opponent: Opponent | null = null) => {
+    const action = actionText(game, before, opponent);
+    return action && [action.english, action.chinese];
+  };
+
+  it('is told in English and Chinese, with what it took and whether it gives check', () => {
+    const one = at(INITIAL_FEN, 'h2e2');
+    expect(text(GameState.start())).toBe(null);
+    expect(text(one, GameState.start())).toEqual(['Red cannon h2 → e2', '红炮 h2 → e2']);
+    const before = at('5k2r/9/9/9/9/9/9/9/9/3K4R w - - 0 1');
+    expect(text(before.applyMove(parseIccsMove('i0i9')), before)).toEqual([
+      'Red chariot i0 → i9 takes chariot, check',
+      '红车 i0 → i9 吃车，将军',
+    ]);
+  });
+
+  it('gives way to the result once the game is over', () => {
+    const start = GameState.start();
+    const bot: Opponent = { bot: 'easy', color: 'black', seed: 1 };
+    expect(text(start.resign('red'), start, bot)).toEqual([
+      'code-easy wins: you resigned',
+      '红方认输，黑方胜',
+    ]);
+    expect(text(start.agreeDraw(), start)).toEqual(['Draw: both sides agreed', '和棋：双方同意']);
+    const mate = at('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90', 'b7b9');
+    expect(text(mate, start)).toEqual(['Red wins by checkmate', '黑方被将死，红方胜']);
+  });
+
   it('has an arrow from where the piece stood, whichever way the board is turned', () => {
     const arrow = (flipped: boolean, ...moves: string[]): string | undefined => {
       const props = { selected: null, targets: [], flipped, onTap: () => undefined };
@@ -127,6 +184,19 @@ describe('App', () => {
   };
   const hard: Opponent = { bot: 'hard', color: 'black', seed: 1 };
 
+  it("keeps the player's move in sight, more faintly, once a bot has answered", () => {
+    const arrows = (opponent: Opponent | null, ...moves: string[]): readonly string[] => {
+      const html = app({ ...sessionOf(at(INITIAL_FEN, ...moves), false), opponent });
+      return [...html.matchAll(/class="(arrow.*?)"/g)].map(([, name]) => name!);
+    };
+    const bot = { bot: 'easy', color: 'black', seed: 1 } as const;
+    expect(arrows(bot, 'h2e2')).toEqual(['arrow']);
+    expect(arrows(bot, 'h2e2', 'h9g7')).toEqual(['arrow faint', 'arrow']);
+    expect(arrows(bot, 'h2e2', 'h9g7', 'h0g2')).toEqual(['arrow']);
+    expect(arrows({ ...bot, color: 'red' }, 'h2e2')).toEqual(['arrow']);
+    expect(arrows(null, 'h2e2', 'h9g7')).toEqual(['arrow']);
+  });
+
   it('says who plays, whose turn it is, and when the bot is thinking', () => {
     const html = app({ ...newSession(), opponent: hard });
     expect(html).toContain('Your move');
@@ -142,9 +212,9 @@ describe('App', () => {
   it('offers no undo before the player has moved', () => {
     const opened = newSession(at(INITIAL_FEN, 'h2e2'));
     const session = { ...opened, states: [GameState.start(), ...opened.states] };
-    expect(app(session)).toMatch(/aria-disabled="false"[^>]*>Undo/);
+    expect(app(session)).toMatch(/aria-label="Undo" aria-disabled="false"/);
     expect(app({ ...session, opponent: { ...hard, color: 'red' } })).toMatch(
-      /aria-disabled="true"[^>]*>Undo/,
+      /aria-label="Undo" aria-disabled="true"/,
     );
   });
 
@@ -171,7 +241,7 @@ describe('App', () => {
     expect(html).toContain('Tap a piece, or New game');
     expect(html).toMatch(/Black<\/b>.*Red<\/b><small>to move</);
     expect(html).toContain('href="./licenses.txt"');
-    expect(html).toMatch(/aria-disabled="true"[^>]*>Undo/);
+    expect(html).toMatch(/aria-label="Undo" aria-disabled="true"/);
     expect(html).toMatch(/aria-disabled="false"[^>]*>Resign/);
   });
 

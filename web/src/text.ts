@@ -87,6 +87,47 @@ export function playerName(side: Color, opponent: Opponent | null): string {
   return side === opponent.color ? BOTS[opponent.bot].name : 'user';
 }
 
+const CHINESE_ENDS: Record<GameReason, string> = {
+  checkmate: '被将死',
+  stalemate: '被困毙',
+  perpetual_check: '长将判负',
+  resignation: '认输',
+  repetition: '局面重复三次',
+  no_capture: '双方六十回合无吃子',
+  ply_cap: '达到步数上限',
+  agreement: '双方同意',
+};
+
+/**
+ * What just happened, in English and in Chinese: the last move, or how the game ended.
+ * `before` is the state before the last move. Null if nothing has happened yet.
+ */
+export function actionText(
+  game: GameState,
+  before: GameState | undefined,
+  opponent: Opponent | null,
+): { readonly piece: Piece | null; readonly english: string; readonly chinese: string } | null {
+  const { result, reason } = game.status;
+  if (reason) {
+    const [winner, loser] = result === 'red_win' ? ['红', '黑'] : ['黑', '红'];
+    const end = CHINESE_ENDS[reason];
+    const chinese = result === 'draw' ? `和棋：${end}` : `${loser}方${end}，${winner}方胜`;
+    return { piece: null, english: statusText(game, opponent), chinese };
+  }
+  const move = game.moves.at(-1);
+  const piece = move && game.position.pieceAt(move.to);
+  if (!piece || !before) return null;
+  const taken = before.position.pieceAt(move.to);
+  const way = `${squareName(move.from)} → ${squareName(move.to)}`;
+  const english = `${pieceName(piece)} ${way}${taken ? ` takes ${taken.type}` : ''}`;
+  const chinese = `${piece.color === 'red' ? '红' : '黑'}${glyph(piece)} ${way}${taken ? ` 吃${glyph(taken)}` : ''}`;
+  return {
+    piece,
+    english: game.inCheck ? `${english}, check` : english,
+    chinese: game.inCheck ? `${chinese}，将军` : chinese,
+  };
+}
+
 /** What a side is doing, next to its name. `statusText` says the same in a sentence. */
 export function playerText(
   game: GameState,
@@ -172,11 +213,14 @@ export function selectionText(
   game: GameState,
   selected: Square | null,
   targets: readonly Square[],
+  peek = false,
 ): string {
   if (selected === null) return '';
   const piece = game.position.pieceAt(selected);
   if (!piece) return '';
   const count = targets.length === 1 ? '1 legal move' : `${targets.length} legal moves`;
+  if (peek)
+    return `${pieceName(piece)} on ${squareName(selected)}: ${count}, not yours to play now`;
   // With the square, so that going to another piece of the same kind is read out too.
   return `${pieceName(piece)} on ${squareName(selected)} selected, ${count}`;
 }

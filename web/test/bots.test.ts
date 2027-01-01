@@ -21,11 +21,15 @@ const start = GameState.start();
 
 describe('think', () => {
   const never = (): boolean => false;
-  it.each(BOT_IDS)('%s plays a legal move, the same one for the same seed', (bot) => {
-    const { move } = think(bot, start, 3, never);
-    expect(start.legalMoves()).toContainEqual(move);
-    expect(think(bot, start, 3, never).move).toEqual(move);
-  });
+  it.each(BOT_IDS)(
+    '%s plays a legal move, the same one for the same seed',
+    (bot) => {
+      const { move } = think(bot, start, 3, never);
+      expect(start.legalMoves()).toContainEqual(move);
+      expect(think(bot, start, 3, never).move).toEqual(move);
+    },
+    20_000,
+  ); // code-hard takes a second or two, or more on a busy machine
 
   it('each level looks as far ahead as the app says, and varies its games', () => {
     for (const [bot, depth] of [

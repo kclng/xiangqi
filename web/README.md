@@ -18,7 +18,7 @@ npm run test:browser   # plays the built app in Chrome, or in the browser CHROME
 ## How it is put together
 
 - `src/session.ts`: the app's state and a reducer: the game's history, the
-  selected piece, and which side is at the bottom. No React or DOM. Rules come
+  selected piece, what redo would bring back, and which side is at the bottom. No React or DOM. Rules come
   only from the engine's `GameState`; undo goes back to an earlier one, against a bot to the
   player's last turn.
 - `src/Board.tsx`: one SVG drawing (hidden from screen readers) under a grid of 90
@@ -45,7 +45,8 @@ npm run test:browser   # plays the built app in Chrome, or in the browser CHROME
 - `src/NewGame.tsx`: the dialog that chooses the opponent.
 - `src/link.ts`: links to a position, `#fen=` and the FEN with `_` for spaces.
   `src/browser.ts`: the share sheet and the address bar.
-- `src/App.tsx`: puts the screen together, with controls and move list. `src/text.ts`: all wording.
+- `src/App.tsx`: puts the screen together, with controls, what just happened, and the
+  move list. `src/text.ts`: all wording.
 - `src/style.css`: sizes the board to fit a phone screen without scrolling, in both
   orientations. Very small windows scroll instead of shrinking the board further.
   Pinch-zoom is off, because the board takes every touch and a zoomed page could
@@ -57,17 +58,18 @@ The app imports the engine's TypeScript source through an alias (in
 
 ## Bots
 
-| Bot         | Plays                                                                      |
-| ----------- | -------------------------------------------------------------------------- |
-| Random      | any legal move                                                             |
-| Greedy      | a win at once, else the most valuable capture                              |
-| code-easy   | search 2 plies deep, temperature 25, so it also picks somewhat worse moves |
-| code-medium | search 3 plies deep, temperature 5, which only varies its games            |
-| code-hard   | search 5 plies deep, temperature 5                                         |
+| Bot           | Plays                                                                      |
+| ------------- | -------------------------------------------------------------------------- |
+| Random        | any legal move                                                             |
+| Greedy        | a win at once, else the most valuable capture                              |
+| code-beginner | plays Greedy's move 2 times in 5, else code-easy's                         |
+| code-easy     | search 2 plies deep, temperature 25, so it also picks somewhat worse moves |
+| code-medium   | search 3 plies deep, temperature 5, which only varies its games            |
+| code-hard     | search 5 plies deep, temperature 5                                         |
 
 The names, descriptions and jokes are in `src/bots.ts`. `code-` stands for a search written by
-hand; bots with a neural network will get a prefix of their own. The saved ids are still
-`easy`, `medium` and `hard`.
+hand; bots with a neural network will get a prefix of their own. The saved ids are
+`beginner`, `easy`, `medium` and `hard`.
 
 The dialog calls a ply a "move": code-medium looks at its own move, the reply, and its next
 move. Results of `scripts/bot-match.mjs`, which plays the bots as the app sets them up, with

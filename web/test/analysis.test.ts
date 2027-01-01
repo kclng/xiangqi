@@ -187,6 +187,17 @@ describe('think, for the analyst', () => {
       expect(think(bot, start, 0, () => true).cut).toBe(true);
     }
   });
+
+  it('does not trust the short look at a position with one move, unless it saw the end', () => {
+    const one = gameOf('i0i9', '5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1');
+    expect(one.legalMoves()).toHaveLength(1);
+    expect(think('analyst', one, 0, () => false).cut).toBe(true);
+  });
+
+  it('spends no time on a second score in a closer look', () => {
+    const answer = think('analyst-closer', gameOf('h2e2'), 0, () => false);
+    expect(answer).not.toHaveProperty('shallow');
+  });
 });
 
 describe('Analyst', () => {

@@ -4,6 +4,7 @@ import {
   type GameState,
   type Move,
   greedyMove,
+  isForced,
   randomFor,
   randomMove,
   search,
@@ -15,10 +16,17 @@ import type { MoveDetails, Thinker } from './bots.js';
  * temperature makes the games differ; at code-easy it also makes the moves worse.
  */
 const LEVELS = {
+  beginner: { depth: 2, temperature: 25 },
   easy: { depth: 2, temperature: 25 },
   medium: { depth: 3, temperature: 5 },
   hard: { depth: 5, temperature: 5 },
 } as const;
+
+/**
+ * How often code-beginner plays Greedy's move. A shallower search or a higher temperature
+ * does not do: it still beats Greedy every time.
+ */
+const HURRY = 0.4;
 
 /** As far as code-medium looks, so that a long game takes seconds rather than minutes. */
 const ANALYST_DEPTH = 3;
@@ -33,16 +41,22 @@ export function think(
   outOfTime: () => boolean,
 ): MoveDetails & { readonly move: Move } {
   if (bot === 'analyst' || bot === 'analyst-closer') {
-    let cut = false;
-    const shouldStop = (): boolean => (cut ||= outOfTime());
-    const depth = bot === 'analyst' ? ANALYST_DEPTH : CLOSER_DEPTH;
+    let late = false;
+    const shouldStop = (): boolean => (late ||= outOfTime());
+    const closer = bot === 'analyst-closer';
+    const depth = closer ? CLOSER_DEPTH : ANALYST_DEPTH;
     const { move, score, line, depth: reached } = search(game, { depth, shouldStop });
-    const { score: shallow } = search(game, { depth: ANALYST_DEPTH - 1, shouldStop });
-    return { move, score, line, depth: reached, shallow, cut };
+    // The search does not look far when there is only one move.
+    const cut = late || (game.legalMoves().length === 1 && !isForced(score));
+    const answer = { move, score, line, depth: reached };
+    if (closer) return { ...answer, cut };
+    const { score: shallow } = search(game, { depth: depth - 1, shouldStop });
+    return { ...answer, shallow, cut: cut || late };
   }
   const random = randomFor(game, seed);
   if (bot === 'random') return { move: randomMove(game, random) };
   if (bot === 'greedy') return { move: greedyMove(game, random) };
+  if (bot === 'beginner' && random() < HURRY) return { move: greedyMove(game, random) };
   const { move, depth, score, line } = search(game, {
     ...LEVELS[bot],
     random,

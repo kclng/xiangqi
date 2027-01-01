@@ -105,9 +105,7 @@ export function Review(props: Props) {
         </div>
         {/* In place of the graph: a small screen has no room for both. */}
         {state === 'failed' ? (
-          <button type="button" className="retry" onClick={onRetry}>
-            The analysis stopped. Try again
-          </button>
+          <Retry onRetry={onRetry} />
         ) : (
           <Graph
             plies={plies}
@@ -126,6 +124,9 @@ export function Review(props: Props) {
             )}
           </Graph>
         )}
+        <p className="unseen" role="status">
+          {{ working: 'Analyzing.', done: 'The analysis is done.', failed: '' }[state]}
+        </p>
         <p className="warning" role="status">
           {unsaved}
         </p>
@@ -135,6 +136,19 @@ export function Review(props: Props) {
         </p>
       </div>
     </>
+  );
+}
+
+function Retry({ onRetry }: { onRetry: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // The graph may just have gone, and the focus with it.
+    if (document.activeElement === document.body) button.current?.focus();
+  }, []);
+  return (
+    <button ref={button} type="button" className="retry" onClick={onRetry}>
+      The analysis stopped. Try again
+    </button>
   );
 }
 

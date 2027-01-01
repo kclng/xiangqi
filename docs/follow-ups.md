@@ -8,20 +8,16 @@ reason. Remove an item once it is done.
 
 From PR 2b:
 
-- **Transposition table and Zobrist hash**, only if the search turns out too slow on the
-  iPhone. Plain alpha-beta reaches depth 6 in about 2 s on a server. Repetition does not
-  need a hash: it uses the exact `positionKey`.
+- **Transposition table and Zobrist hash**, only for looking deeper than 6 plies. The iPhone is
+  fast enough without. Repetition does not need a hash: it uses the exact `positionKey`.
 
 From Milestone 2, PR 3:
 
-- **Measure code-hard on the iPhone.** Kevin's first test (2026-12-31): code-easy answers
-  without a noticeable wait. No times for code-medium and code-hard yet. The app shows how long each move took, next to
-  the bot's name. Depth 5 is a guess from the server. Choose by
-  the slowest moves, not the typical ones. A level is only equally strong on every device if
-  the 60 s cap never cuts it short. If the iPhone is 2 to 4 times slower than the server,
-  depth 6 could take up to about 50 s, so depth 5 is the likelier top level.
-- **Allocations in the search** (`placementKey` builds a string for every move), only if the
-  iPhone turns out too slow.
+- **Should code-hard look 6 plies deep?** Kevin measured it on the iPhone (2026-12-31 and
+  2027-01-01): usually under 0.2 s a move at depth 5, and code-easy has no noticeable wait.
+  That is faster than the server (0.7 s in the opening), where depth 6 takes about 2 s
+  typically. Choose by the slowest moves, and by other phones than this one: a level is only
+  equally strong on every device if the 60 s cap never cuts it short.
 
 From Milestone 2, PR 1:
 
@@ -41,6 +37,8 @@ From Milestone 2, PR 1:
     while it thinks: it carries on afterwards.
   - Dragging through the graph of the analysis, and tapping its marks, works and does not
     scroll the page. Note how long the analysis of a long game takes.
+  - Tapping the other side's pieces shows where they can go, clearly different from one's own
+    moves. The box with the last move is easy to read in both languages.
   - The new game dialog fits in both orientations, and undo takes back a full round.
 - **Licenses of code in the worker** are missing from `licenses.txt`: Vite lists only what
   the page's own script bundles. Today the worker holds nothing but our engine. Solve it
@@ -53,9 +51,8 @@ From Milestone 2, PR 1:
 - **A link cut inside its last number** opens with a wrong move number. That changes little:
   only the numbering of the moves.
 - **After the iPhone test, decide:**
-  - whether code-easy is easy enough for a casual player. Even at depth 1 with temperature 100, the
-    search beat Greedy 200 to 0, so a gentler level needs another idea, such as playing
-    Greedy's or a random move now and then;
+  - whether code-beginner is easy enough for a casual player. If not, raise `HURRY` in
+    `web/src/brain.ts`;
   - whether a linked position can be played against a bot (it always opens as a game
     between two people now);
   - whether to show how far a bot has got while it thinks (`search` would need a callback
@@ -68,7 +65,11 @@ From Milestone 2, PR 1:
 ## Ideas and later plans
 
 - **Known limits of the analysis:** resigning a won game is not pointed out. At 320×454
-  (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis.
+  (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis. A failure, the
+  "not saved" warning and a long verdict together may scroll a small screen, and at 320 px
+  a very long row of captured pieces is squeezed.
+- **Traditional Chinese notation** (炮二平五) for the last move and the move list, in place of or
+  next to the coordinates.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
 - **International chess as a second game** (Kevin, 2026-12-31). To be planned, then built,

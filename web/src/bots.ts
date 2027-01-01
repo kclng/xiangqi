@@ -25,6 +25,11 @@ export const BOTS = {
     about: 'Wins if it can, or else takes the most valuable piece it can. Ignores your reply.',
     quip: 'Never turns down a free lunch. Never asks why it is free.',
   },
+  beginner: {
+    name: 'code-beginner',
+    about: 'Plays like code-easy, but makes 2 of 5 moves in a hurry, as Greedy would.',
+    quip: 'Still has the rules open in another tab.',
+  },
   easy: {
     name: 'code-easy',
     about: 'A hand-written search. Looks 2 moves ahead, and sometimes plays a weaker one.',
@@ -74,7 +79,7 @@ export interface MoveDetails {
   readonly score?: number;
   /** The analyst only: the score when looking one move less far. */
   readonly shallow?: number;
-  /** The analyst only: whether time ran out before it had looked as far as it should. */
+  /** The analyst only: whether it did not look as far as it should, and saw no end either. */
   readonly cut?: boolean;
   /** The play it expects, starting with its move. */
   readonly line?: readonly Move[];

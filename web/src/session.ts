@@ -7,6 +7,7 @@ import {
   type Piece,
   type PieceType,
   type Square,
+  legalMoves,
   opposite,
 } from '@xiangqi/engine';
 import type { BotId } from './bots.js';
@@ -25,7 +26,9 @@ export interface Session {
   readonly opponent: Opponent | null;
   /** Every state of the current game, oldest first; never empty. Undo drops the last. */
   readonly states: readonly GameState[];
-  /** The selected piece's square. Always a piece of the side to move. */
+  /** What each undo took back, the latest last, until another move is played. Not saved. */
+  readonly undone: readonly (readonly GameState[])[];
+  /** The selected piece's square. If it cannot be moved now, only to see its moves. */
   readonly selected: Square | null;
   /** True when Black is at the bottom. Display only: coordinates never change. */
   readonly flipped: boolean;
@@ -38,12 +41,13 @@ export type Action =
   /** The bot's answer to the state `to`: the state after its move. */
   | { readonly type: 'reply'; readonly to: GameState; readonly next: GameState }
   | { readonly type: 'undo' }
+  | { readonly type: 'redo' }
   | { readonly type: 'resign' }
   | { readonly type: 'new'; readonly opponent: Opponent | null }
   | { readonly type: 'flip' };
 
 export function newSession(game: GameState = GameState.start(), flipped = false): Session {
-  return { opponent: null, states: [game], selected: null, flipped, provenance: {} };
+  return { opponent: null, states: [game], undone: [], selected: null, flipped, provenance: {} };
 }
 
 /** A session at the end of `game`, with every earlier state back for undo. */
@@ -106,12 +110,21 @@ export function captured(game: GameState, side: Color): Piece[] {
   });
 }
 
-/** Where the selected piece may go. */
+/** Whether the selected piece only shows its moves, since the player cannot move it now. */
+export function isPeek(session: Session): boolean {
+  const { position } = currentGame(session);
+  const { selected } = session;
+  if (selected === null) return false;
+  return botToMove(session) || position.pieceAt(selected)?.color !== position.sideToMove;
+}
+
+/** Where the selected piece may go, or could if it were its side's turn. */
 export function targets(session: Session): Square[] {
   const { selected } = session;
-  if (selected === null) return [];
-  return currentGame(session)
-    .legalMoves()
+  const game = currentGame(session);
+  const piece = selected === null ? null : game.position.pieceAt(selected);
+  if (!piece || game.isOver) return [];
+  return legalMoves(game.position, piece.color)
     .filter((move) => move.from === selected)
     .map((move) => move.to);
 }
@@ -126,7 +139,22 @@ export function reduce(session: Session, action: Action): Session {
     case 'undo': {
       const count = undoTo(session);
       if (count === null) return session;
-      return { ...session, states: session.states.slice(0, count), selected: null };
+      return {
+        ...session,
+        states: session.states.slice(0, count),
+        undone: [...session.undone, session.states.slice(count)],
+        selected: null,
+      };
+    }
+    case 'redo': {
+      const back = session.undone.at(-1);
+      if (!back) return session;
+      return {
+        ...session,
+        states: [...session.states, ...back],
+        undone: session.undone.slice(0, -1),
+        selected: null,
+      };
     }
     case 'resign':
       return game.isOver ? session : push(session, game.resign(resigning(session)));
@@ -143,16 +171,16 @@ export function reduce(session: Session, action: Action): Session {
 
 function tap(session: Session, square: Square): Session {
   const game = currentGame(session);
-  if (game.isOver || botToMove(session)) return session;
+  if (game.isOver) return session;
   const { selected } = session;
-  if (selected !== null && targets(session).includes(square)) {
+  if (selected !== null && !isPeek(session) && targets(session).includes(square)) {
     const move: Move = { from: selected, to: square };
     return push(session, game.applyMove(move));
   }
-  const own = game.position.pieceAt(square)?.color === game.position.sideToMove;
-  return { ...session, selected: own && square !== selected ? square : null };
+  const show = game.position.pieceAt(square) !== null && square !== selected;
+  return { ...session, selected: show ? square : null };
 }
 
 function push(session: Session, game: GameState): Session {
-  return { ...session, states: [...session.states, game], selected: null };
+  return { ...session, states: [...session.states, game], undone: [], selected: null };
 }

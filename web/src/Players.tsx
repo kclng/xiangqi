@@ -88,7 +88,14 @@ const PICTURES: Readonly<Record<BotId | 'user', ReactNode>> = {
       ))}
     </>
   ),
-  // The same robot, less and less friendly.
+  // The same robot, less and less friendly. The beginner is surprised by everything.
+  beginner: (
+    <Robot>
+      <circle cx="9" cy="12.3" r="1.6" />
+      <circle cx="15" cy="12.3" r="1.6" />
+      <circle className="solid" cx="12" cy="16.8" r="1.3" />
+    </Robot>
+  ),
   easy: (
     <Robot>
       <circle className="solid" cx="9" cy="12.5" r="1.4" />

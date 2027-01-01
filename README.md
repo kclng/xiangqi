@@ -60,6 +60,7 @@ publishes the app to <https://kclng.github.io/xiangqi/>.
   - [x] PR 4: bots in the app, in a worker
   - [x] PR 5: a description of each bot, and small fixes from review
   - [x] PR 6: analyze a finished game
+  - [x] PR 7: a gentler bot, redo, a look at the other side's moves, and a clearer last move
 - [ ] **3. Training skeleton**: Python rules implementation, NN encoding
       contract, end-to-end CPU smoke test, iPhone inference benchmark
 - [ ] **4. Supervised / distillation pretraining**: first real checkpoint,
