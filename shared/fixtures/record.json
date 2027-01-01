@@ -1,7 +1,7 @@
 {
   "schema": "xiangqi-fixtures/record",
   "fixture_schema_version": 1,
-  "contract_version": 0,
+  "contract_version": 1,
   "description": "Game records (contract §6) to accept or reject. field names the field at fault: a hint for readers and optional to check.",
   "cases": [
     {
@@ -1164,9 +1164,8 @@
     },
     {
       "id": "contract-version-1",
-      "expect": "reject",
-      "field": "contract_version",
-      "note": "the contract version is the number 0",
+      "expect": "accept",
+      "note": "what writers use; version 0 is in the other cases",
       "record": {
         "contract_version": 1,
         "ruleset": "house-v1",
@@ -1184,7 +1183,32 @@
       },
       "provenance": {
         "kind": "handcrafted",
-        "source": "written by hand from contract v0 §6"
+        "source": "written by hand from contract v1 §6"
+      }
+    },
+    {
+      "id": "contract-version-2",
+      "expect": "reject",
+      "field": "contract_version",
+      "note": "a version that does not exist yet",
+      "record": {
+        "contract_version": 2,
+        "ruleset": "house-v1",
+        "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves_iccs": [
+          "h2e2",
+          "h9g7"
+        ],
+        "ply_cap": null,
+        "result": "ongoing",
+        "reason": null,
+        "provenance": {
+          "source": "web-app"
+        }
+      },
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written by hand from contract v1 §6"
       }
     },
     {

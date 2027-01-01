@@ -1,14 +1,17 @@
 // Random games, written out move by move, to compare with the Python rules (spec §3.1).
 // `training/xiangqi/playouts.py` plays the same games and must write exactly the same lines.
 // Change the two together. Needs `npm run build` first.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   GameState,
   INITIAL_FEN,
+  encode,
   formatFen,
   formatIccsMove,
   parseFen,
   parseIccsMove,
+  policyIndex,
 } from '@xiangqi/engine';
 
 const PLY_CAP = 300;
@@ -23,6 +26,18 @@ const starts = new Set([
   ...fixtures('movegen').map(({ fen }) => fen),
   ...fixtures('game').map(({ initial_fen }) => initial_fen),
 ]);
+
+/** A short hash of the planes and the policy indices of the moves. */
+function encoded(game, moves) {
+  if (game.isOver) return '-';
+  const side = game.position.sideToMove;
+  const indices = moves.map((move) => policyIndex(parseIccsMove(move), side));
+  return createHash('sha1')
+    .update(encode(game))
+    .update(Float32Array.from(indices))
+    .digest('hex')
+    .slice(0, 12);
+}
 
 const lines = [];
 let number = 0;
@@ -41,6 +56,7 @@ for (const fen of starts) {
           number,
           last ? formatIccsMove(last) : '-',
           formatFen(game.position),
+          encoded(game, moves),
           game.inCheck ? 'check' : '-',
           game.occurrences,
           game.result,

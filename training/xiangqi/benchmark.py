@@ -5,6 +5,7 @@ import random
 from time import perf_counter
 
 from .board import perft
+from .encoding import encode
 from .fen import initial_position
 from .game import Game
 
@@ -29,6 +30,12 @@ def main() -> None:
             plies += 1
     took = perf_counter() - start
     print(f"random games: {GAMES} games, {plies:,} plies, {plies / took:,.0f} plies/s")
+
+    opening = Game()
+    start = perf_counter()
+    for _ in range(20_000):
+        encode(opening)
+    print(f"encoding: {20_000 / (perf_counter() - start):,.0f} positions/s")
 
 
 if __name__ == "__main__":

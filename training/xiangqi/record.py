@@ -22,7 +22,9 @@ from .game import (
     GameStatus,
 )
 
-CONTRACT_VERSION = 0
+CONTRACT_VERSION = 1
+# Nothing about games has changed since version 0, so its records are still read.
+_READABLE = (0, CONTRACT_VERSION)
 
 _FIELDS = {
     "contract_version",
@@ -97,7 +99,7 @@ def read_record(record: object) -> GameRecord:
         raise RecordError(field, "missing")
     for field in sorted(record.keys() - _FIELDS, key=str):
         raise RecordError(str(field), "unknown field")
-    if _integer(record["contract_version"]) != CONTRACT_VERSION:
+    if _integer(record["contract_version"]) not in _READABLE:
         raise RecordError("contract_version", "unknown version")
     if record["ruleset"] != RULESET:
         raise RecordError("ruleset", "unknown ruleset")

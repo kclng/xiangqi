@@ -109,9 +109,8 @@ From Milestone 2, PR 1:
   want a cancel message that the search checks, and killing only as the last resort.
 - **Who played** (bot, settings, seed) is saved next to the game record, not in its
   `provenance`. Put it there once records leave the browser, for example as training data.
-- **No learned resignation** (Kevin, `docs/decisions.md`, PR 2b decision 3). Keep
-  resigning out of the policy encoding and the training targets when the
-  encoding is frozen in Milestone 3.
+- **No learned resignation** (Kevin, `docs/decisions.md`, PR 2b decision 3). The policy
+  encoding has no resigning. Keep it out of the training targets, too.
 - **No resign cutoff in self-play for now** (same decision). Spec §5, Milestone 5
   lists "resign/adjudication thresholds"; leave the resign threshold disabled, so
   self-play games are played until the rules or the ply cap end them. Revisit
@@ -125,7 +124,8 @@ From Milestone 2, PR 1:
   separate private repository, if the server can upload there.
 - **Stopping and resuming a run** has to bring back more than the weights: the optimizer, the
   learning rate schedule, the random numbers and the place in the data. Test it by comparing a
-  run that was stopped with one that was not.
+  run that was stopped with one that was not: on the same machine, the weights have to be exactly
+  the same.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
   choice itself waits for the benchmark at the spec §3.1 decision gate).
   Simulation and inference are coupled, so design them together:

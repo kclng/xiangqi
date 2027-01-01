@@ -1,21 +1,20 @@
 # Rules contract
 
-**Contract version: 0** (Milestone 1, PR 1)
+**Contract version: 1** (Milestone 3, PR 2)
 
 This is the agreement that every implementation of the rules must follow: the
-TypeScript engine in `engine/` and, from Milestone 3, the Python training
-code. Where this document and an implementation disagree, the implementation
+TypeScript engine in `engine/` and the Python training code in `training/`. Where this document and an implementation disagree, the implementation
 has a bug.
 
 **Versioning.** Version 0 is frozen when Milestone 1, PR 1 merges. After that,
 any change to this document that changes observable behavior bumps the version,
 and lands in the same PR as the code that implements it. The version is recorded
-in every game record (§6) and checkpoint manifest. The neural-network encoding
-(input planes, policy indices and how the transforms act on them) is expected to
-arrive as version 1 in Milestone 3, before any training data is generated.
+in every game record (§6) and checkpoint manifest. Version 1 added the
+neural-network encoding (§7). Nothing about the rules or game records changed
+with it.
 
-**Scope of v0.** Coordinates, notation, board geometry, transforms, FEN, the
-status model, ruleset `house-v1` and the game-record format. The engine's API
+**Scope.** Coordinates, notation, board geometry, transforms, FEN, the status
+model, ruleset `house-v1`, the game-record format and the neural-network encoding. The engine's API
 (the `Position` / `GameState` split, `applyMove` and undo, see spec §4.3) is an
 implementation matter that arrives with Milestone 1, PR 2. It is not part of
 this contract, but it must produce exactly the behavior defined here.
@@ -97,7 +96,7 @@ How the transforms act on everything else:
   position and to every move; occurrence counts are carried over unchanged
   to the transformed positions. A transformed game must reach the same result
   and reason, with Red and Black exchanged by a color swap.
-- **Policy indices:** defined with the neural-network encoding (version 1).
+- **Network input and policy indices:** see §7.5.
 
 ## 3. FEN
 
@@ -308,7 +307,7 @@ A finished or unfinished game is stored as JSON:
 
 ```json
 {
-  "contract_version": 0,
+  "contract_version": 1,
   "ruleset": "house-v1",
   "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
   "moves_iccs": ["h2e2", "h9g7"],
@@ -319,7 +318,8 @@ A finished or unfinished game is stored as JSON:
 }
 ```
 
-- `contract_version`: the version of this contract the record follows (`0`).
+- `contract_version`: the version of this contract the record follows. Writers use
+  `1`. Readers also accept `0`, whose records are the same in everything else.
 - `ruleset`: ruleset ID (`house-v1`).
 - `initial_fen`: the starting position, written in canonical FEN (§3.1). It
   must be a position that permissive parsing accepts with an empty
@@ -350,13 +350,81 @@ integers. The largest valid `ply_cap` is 9007199254740991 (2^53 − 1), the larg
 integer that every common JSON reader holds exactly. Writers use plain digits.
 
 All eight fields are required. A record with any other top-level field is
-invalid under contract v0; adding a field means a new contract version.
+invalid; adding a field means a new contract version.
 
 This JSON form is for interchange and web storage. Bulk training data may use a
 more compact form, provided it converts losslessly to and from this one.
 
-## 7. Change log
+## 7. Neural-network encoding `planes-v1`
 
+What a network gets to see of a game, and what its answers mean. The ID `planes-v1`
+is recorded with every network and all training data. **Any change to this section
+needs a new ID**, since it makes existing networks and data useless.
+
+Only games that are `ongoing` are encoded. Once a game is over, the rules give its
+value, and a search must use that and not ask the network.
+
+### 7.1 The side to move
+
+Everything is seen by the side to move. With Red to move, the board is as it is. With
+Black to move, it is color-swapped first (§2.4): ranks are turned around, files stay,
+and every piece changes its color. So "own" pieces always start on ranks 0 to 4 and
+move up, and the network never learns which color it plays.
+
+A square in this section is `rank × 9 + file` **after** that step.
+
+### 7.2 Input
+
+16 planes of 10 ranks by 9 files, as 32-bit floating-point numbers. The order is
+plane, rank, file, so square `s` of plane `p` is number `p × 90 + s` of 1,440. Rank 0
+comes first.
+
+| Plane | Value                                                                                                                                   |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 0–6   | 1 where the side to move has a general, advisor, elephant, horse, chariot, cannon, soldier (one plane each, in this order), otherwise 0 |
+| 7–13  | the same for the other side                                                                                                             |
+| 14    | 1 everywhere if this position has occurred before in the game (§5.1), otherwise 0                                                       |
+| 15    | the halfmove counter divided by 120, everywhere                                                                                         |
+
+One plane is enough for repetition: the third occurrence ends the game, so a position
+that is encoded has occurred once or twice. Earlier occurrences count as in §5.1, from
+the position the game was loaded from.
+
+Not part of the input: the color to move, the fullmove number, the ply cap, earlier
+positions, and who gave check in them. So two games can look the same to the network
+and still differ in what a further repetition would mean. Only a search, which plays
+by all the rules, can tell them apart.
+
+### 7.3 Policy
+
+8,100 numbers, one for every pair of squares: the move from `f` to `t` is number
+`t × 90 + f`. As the output of a convolution, that is 90 channels, one for each square
+to move to, over the 10 by 9 squares to move from.
+
+Most pairs are never a legal move. Only the numbers of legal moves are used, and the
+others are left out before turning them into probabilities. Resigning and offering a
+draw are not moves and have no number.
+
+To turn an index back into an ICCS move: `t` is the index divided by 90, rounded down,
+and `f` is the remainder. With Black to move, rank `r` of both squares is then `9 − r`.
+
+### 7.4 Value
+
+Three numbers, for the probabilities that the side to move **wins** (0), **draws** (1)
+and **loses** (2). Where a search needs one number, it is P(win) − P(loss): from +1 if
+the side to move wins to −1 if it loses.
+
+### 7.5 Transforms
+
+- **Color swap:** input, policy index and value stay the same. The result changes
+  color, and so does the side to move.
+- **Mirror:** in each plane, file `f` becomes `8 − f`. In the policy, both squares of a
+  move are mirrored. The value stays the same.
+
+## 8. Change log
+
+- **v1** (Milestone 3, PR 2): the neural-network encoding `planes-v1` (§7). Game
+  records are written with `contract_version` 1, and those with 0 are still read.
 - **v0** (Milestone 1, PR 1): coordinates, ICCS, board geometry, transforms
   (including counters and history), FEN grammar with the strict/permissive
   accept/reject table and normalization report, status model with fixed

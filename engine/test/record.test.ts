@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CONTRACT_VERSION,
   GameRecordError,
   GameState,
   parseFen,
@@ -26,8 +27,11 @@ describe('record fixtures', () => {
     const record = c.record as { result: string; reason: string | null; provenance: object };
     const game = readGameRecord(c.record);
     expect([game.result, game.reason]).toEqual([record.result, record.reason]);
-    // Writing the game back gives the same record.
-    expect(toGameRecord(game, { ...record.provenance })).toEqual(c.record);
+    // Writing the game back gives the same record, in the current version.
+    expect(toGameRecord(game, { ...record.provenance })).toEqual({
+      ...record,
+      contract_version: CONTRACT_VERSION,
+    });
   });
 
   it.each(cases.filter((c) => c.expect === 'reject'))('rejects $id', (c) => {
