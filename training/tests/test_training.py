@@ -1,0 +1,381 @@
+"""The training data, batches of it, and the training loop."""
+
+import json
+import random
+from dataclasses import replace
+from datetime import UTC, datetime
+
+import numpy as np
+import pytest
+import torch
+
+from xiangqi.batches import Batch, Data
+from xiangqi.board import mirror, mirror_move, parse_move
+from xiangqi.dataset import (
+    MAX_MOVES,
+    DatasetError,
+    Positions,
+    from_games,
+    join,
+    load,
+    save,
+)
+from xiangqi.dataset import main as make_dataset
+from xiangqi.encoding import encode, mirror_planes, policy_index
+from xiangqi.fen import parse_fen
+from xiangqi.game import DRAW, RED_WIN, Game, GameStatus
+from xiangqi.playouts import starts
+from xiangqi.record import GameRecord, to_record
+from xiangqi.report import RunLog, findings, page, status
+from xiangqi.train import Run, Settings, learning_rate, losses, main, make_repeatable, train
+
+CPU = torch.device("cpu")
+TINY = Settings(blocks=1, channels=8, steps=12, batch=32, warm_up=2)
+
+
+@pytest.fixture(autouse=True, scope="module")
+def repeatable():
+    make_repeatable()
+    threads = torch.get_num_threads()
+    # For networks this small, more only get in each other's way.
+    torch.set_num_threads(1)
+    yield
+    torch.set_num_threads(threads)
+    torch.use_deterministic_algorithms(False)
+
+
+def play(seed: int, start=None, width: int = 0, cap: int = 60) -> Game:
+    """Random moves, or with a small `width` back and forth."""
+    choose, game = random.Random(seed), Game(start, cap)
+    while not game.is_over:
+        game.push(choose.choice(sorted(game.legal_moves)[: width or None]))
+    return game
+
+
+def records(games: list[Game]) -> list[GameRecord]:
+    return [GameRecord(game, game.status, {"seed": "any"}) for game in games]
+
+
+@pytest.fixture(scope="module")
+def positions() -> Positions:
+    return from_games(records([play(seed) for seed in range(40)]))
+
+
+def everything(data: Positions, mirrored: bool = False) -> Batch:
+    rows = torch.arange(len(data))
+    return Data(data, CPU).batch(rows, torch.full_like(rows, mirrored, dtype=torch.bool))
+
+
+def test_a_batch_is_exactly_what_the_encoding_gives():
+    games = [play(seed, start, 2, 30) for seed, start in enumerate(starts())]
+    games = [game for game in games if game.moves]
+    planes, moves, played = [], [], []
+    for game in games:
+        again = Game(game.positions[0], game.ply_cap)
+        for move in game.moves:
+            side = again.position.side
+            planes.append(encode(again))
+            moves.append({policy_index(each, side) for each in again.legal_moves})
+            played.append(policy_index(move, side))
+            again.push(move)
+    data = from_games(records(games))
+    batch, mirrored = everything(data), everything(data, mirrored=True)
+    assert np.array_equal(batch.planes, np.stack(planes))
+    # Every plane was needed for that.
+    assert batch.planes.amax((0, 2, 3)).all()
+    assert np.array_equal(mirrored.planes, mirror_planes(np.stack(planes)))
+    for i, expected in enumerate(moves):
+        assert set(batch.moves[i][batch.legal[i]].tolist()) == expected
+        assert batch.moves[i][batch.chances[i] == 1].tolist() == [played[i]]
+    assert (batch.chances.sum(1) == 1).all()
+
+
+def test_every_counter_is_exact():
+    games = []
+    for halfmove in range(120):
+        game = Game(parse_fen(f"4k4/9/9/9/5R3/9/9/9/9/3K5 w - - {halfmove} 1").position)
+        game.push(parse_move("f5f6"))
+        games.append(game)
+    planes = [encode(Game(game.positions[0])) for game in games]
+    assert np.array_equal(everything(from_games(records(games))).planes, np.stack(planes))
+
+
+def test_a_mirrored_position_has_the_moves_of_the_mirrored_game():
+    game = play(1)
+    other = Game(mirror(game.positions[0]), game.ply_cap)
+    for move in game.moves:
+        other.push(mirror_move(move))
+    data, swapped = (from_games(records([each])) for each in (game, other))
+    ours, theirs = everything(data, mirrored=True), everything(swapped)
+    assert torch.equal(ours.planes, theirs.planes)
+    for i in range(len(data)):
+        assert set(ours.moves[i][ours.legal[i]].tolist()) == set(
+            theirs.moves[i][theirs.legal[i]].tolist()
+        )
+        played = (each.moves[i][each.chances[i] == 1].tolist() for each in (ours, theirs))
+        assert next(played) == next(played)
+    # It is the same game, so it may not be in training and held back at once.
+    assert data.keys.tolist() == swapped.keys.tolist()
+
+
+def test_only_games_that_the_rules_ended_have_a_value():
+    def values(status: GameStatus) -> list[list[float]]:
+        game = Game()
+        for move in ("h2e2", "h9g7"):
+            game.push(parse_move(move))
+        return from_games([GameRecord(game, status, {})]).value.tolist()
+
+    assert values(GameStatus(RED_WIN, "checkmate")) == [[1, 0, 0], [0, 0, 1]]
+    assert values(GameStatus(DRAW, "repetition")) == [[0, 1, 0], [0, 1, 0]]
+    for reason in ("resignation", "ply_cap", "agreement"):
+        result = RED_WIN if reason == "resignation" else DRAW
+        assert values(GameStatus(result, reason)) == [[0, 0, 0], [0, 0, 0]]
+
+
+def test_data_can_be_saved_and_joined(positions, tmp_path):
+    save(positions, tmp_path / "a.npz")
+    again = load(tmp_path / "a.npz")
+    assert again.digest() == positions.digest()
+    assert again.sources == positions.sources == [{"seed": "any"}]
+
+    other = from_games(records([play(99)]))
+    both = join([positions, other])
+    assert len(both) == len(positions) + len(other)
+    assert both.sources == [{"seed": "any"}]
+    count = len(positions)
+    for ours, theirs in zip(everything(both), everything(other), strict=True):
+        assert torch.equal(ours[count:], theirs)
+    # A game stays where it was when others come in.
+    assert np.array_equal(both.held_back()[:count], positions.held_back())
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda p: {"halfmove": p.halfmove + np.uint8(120)},
+        lambda p: {"moves": p.moves + np.int16(4000)},
+        lambda p: {"played": np.roll(p.played, 1)},
+        lambda p: {"first": p.first[:-1]},
+        lambda p: {"first": p.first[::-1].copy()},
+        lambda p: {"chances": p.chances * np.float16(2)},
+        lambda p: {"chances": p.chances * np.float16("nan")},
+        lambda p: {"value": p.value + np.float16(1)},
+        lambda p: {"game": p.game + np.int32(1)},
+        lambda p: {"board": p.board.astype(np.int64)},
+        lambda p: {"flags": p.flags[:-1]},
+    ],
+)
+def test_broken_data_is_refused(positions, change, tmp_path):
+    save(replace(positions, **change(positions)), tmp_path / "broken.npz")
+    with pytest.raises(DatasetError):
+        load(tmp_path / "broken.npz")
+
+
+def test_data_in_another_encoding_is_refused(positions, tmp_path, monkeypatch):
+    monkeypatch.setattr("xiangqi.dataset.ENCODING", "planes-v0")
+    save(positions, tmp_path / "old.npz")
+    monkeypatch.undo()
+    with pytest.raises(DatasetError, match="encoding"):
+        load(tmp_path / "old.npz")
+
+
+def one(moves: list[int], chances: list[float], value: list[float]) -> Batch:
+    """A batch of one position."""
+    padding = [0] * (MAX_MOVES - len(moves))
+    return Batch(
+        planes=torch.zeros(1, 18, 10, 9),
+        moves=torch.tensor([moves + padding]),
+        legal=torch.tensor([[True] * len(moves) + [False] * len(padding)]),
+        chances=torch.tensor([chances + padding]),
+        value=torch.tensor([value]),
+    )
+
+
+def test_the_losses():
+    logits = torch.zeros(1, 8100)
+    logits[0, 7], logits[0, 9] = np.log(3), 50  # index 9 is not legal
+    found = losses(logits, torch.tensor([[0.0, 0.0, 0.0]]), one([5, 7], [0.5, 0.5], [1, 0, 0]))
+    assert found.policy.item() == pytest.approx(-(np.log(0.25) + np.log(0.75)) / 2)
+    assert found.value.item() == pytest.approx(np.log(3))
+    nothing = losses(logits, torch.ones(1, 3), one([5, 7], [0, 0], [0, 0, 0]))
+    assert (nothing.policy.item(), nothing.value.item()) == (0, 0)
+
+
+@pytest.mark.parametrize("kind", [torch.float32, torch.bfloat16, torch.float16])
+def test_the_losses_are_numbers_for_any_answer(kind):
+    logits = torch.full((1, 8100), 300.0, dtype=kind)
+    logits[0, 5] = -300
+    logits.requires_grad_()
+    batch = one([5, 7, 9], [0.2, 0.1, 0.7], [0.2, 0.3, 0.5])
+    found = losses(logits, torch.tensor([[300.0, -300.0, 0.0]], dtype=kind), batch)
+    assert found.policy.dtype == torch.float32
+    assert torch.isfinite(found.policy).all() and torch.isfinite(found.value).all()
+    found.policy.sum().backward()
+    assert torch.isfinite(logits.grad).all()
+    # Moves that are not legal learn nothing.
+    assert logits.grad.nonzero()[:, 1].tolist() == [5, 7, 9]
+
+
+def test_the_learning_rate_rises_and_then_falls():
+    settings = replace(TINY, steps=100, warm_up=10)
+    rates = [learning_rate(settings, step) for step in range(100)]
+    highest = int(np.argmax(rates))
+    assert 8 <= highest <= 11 and rates[highest] <= settings.learning_rate
+    assert rates[:highest] == sorted(rates[:highest])
+    assert rates[highest:] == sorted(rates[highest:], reverse=True)
+    assert 0 < rates[-1] < settings.learning_rate / 100
+
+
+def test_an_epoch_has_every_position_once_and_none_that_is_held_back(positions):
+    run = Run(TINY, positions, CPU)
+    batches = len(run.training) // TINY.batch
+    first, second = (
+        torch.cat([run.rows(epoch * batches + i) for i in range(batches)]).tolist()
+        for epoch in (0, 1)
+    )
+    assert len(set(first)) == len(first) == batches * TINY.batch
+    assert first != second
+    assert not positions.held_back()[first].any()
+    assert positions.held_back().any()
+
+
+@pytest.mark.parametrize("bf16", [False, True])
+def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(positions, tmp_path, bf16):
+    settings = replace(TINY, bf16=bf16)
+    straight = Run(settings, positions, CPU)
+    assert train(straight, tmp_path, 100, 64, lambda: False)
+
+    first = Run(settings, positions, CPU)
+    (tmp_path / "b").mkdir()
+    assert not train(first, tmp_path / "b", 100, 64, lambda: first.step == 5)
+    torch.rand(3)  # what happens in between does not matter
+    second = Run(settings, positions, CPU)
+    second.restore(tmp_path / "b" / "checkpoint.pt")
+    assert second.step == 5
+    assert train(second, tmp_path / "b", 100, 64, lambda: False)
+
+    ours, theirs = (run.network.state_dict() for run in (straight, second))
+    assert all(torch.equal(ours[name], theirs[name]) for name in ours)
+    assert all(tensor.dtype != torch.bfloat16 for tensor in ours.values())
+    # And it is not simply always the same.
+    other = Run(replace(settings, seed=2), positions, CPU)
+    other.train_step()
+    assert not torch.equal(ours["policy.weight"], other.network.state_dict()["policy.weight"])
+
+
+def test_a_checkpoint_of_another_run_is_refused(positions, tmp_path):
+    path = tmp_path / "checkpoint.pt"
+    Run(TINY, positions, CPU).save(path)
+    with pytest.raises(ValueError, match="settings"):
+        Run(replace(TINY, seed=2), positions, CPU).restore(path)
+    with pytest.raises(ValueError, match="data"):
+        Run(TINY, join([positions, positions]), CPU).restore(path)
+
+
+def test_it_learns(positions):
+    """A few positions by heart, which needs every part to work together."""
+    few = from_games(records([play(seed, cap=300) for seed in range(2)]))
+    settings = replace(TINY, channels=32, steps=200, learning_rate=0.02, warm_up=10)
+    run = Run(settings, few, CPU)
+    before = run.measure(run.training)
+    while run.step < settings.steps:
+        run.train_step()
+    after = run.measure(run.training)
+    assert after["policy"] < before["uniform"] / 2
+    assert after["best"] > 0.6
+
+
+def test_from_game_records_to_a_network(tmp_path):
+    """The two commands, and the second once more after it was stopped."""
+    games = [json.dumps(to_record(play(seed), {})) for seed in range(30)]
+    (tmp_path / "games.jsonl").write_text("\n".join(games) + "\n", "utf-8")
+    data, folder = tmp_path / "games.npz", tmp_path / "run"
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("sys.argv", ["dataset", str(data), str(tmp_path / "games.jsonl")])
+        make_dataset()
+    command = [str(folder), str(data), "--steps=6", "--every=2", "--batch=32", "--sample=50"]
+    command += ["--blocks=1", "--channels=8", "--device=cpu"]
+    main(command)
+    log = (folder / "log.jsonl").read_text("utf-8")
+    assert [json.loads(line)["step"] for line in log.splitlines()] == [2, 4, 6]
+    assert (folder / "network.onnx").stat().st_size > 1000
+    assert "Finished: 6 steps" in (folder / "report.html").read_text("utf-8")
+    main(command)
+    assert (folder / "log.jsonl").read_text("utf-8") == log
+
+
+def test_a_line_that_is_no_game_is_named(tmp_path, monkeypatch):
+    (tmp_path / "games.jsonl").write_text(json.dumps(to_record(play(1), {})) + "\n{}\n", "utf-8")
+    monkeypatch.setattr(
+        "sys.argv", ["dataset", str(tmp_path / "x.npz"), str(tmp_path / "games.jsonl")]
+    )
+    with pytest.raises(DatasetError, match="line 2"):
+        make_dataset()
+
+
+def a_log(unseen_policy: list[float]) -> RunLog:
+    """Made up, with a checkpoint every 10 steps of 100, one minute each."""
+    about = {
+        "settings": {"steps": 100, "batch": 10, "blocks": 1, "channels": 8, "seed": 1},
+        "weights": 1000,
+        "data": {
+            "games": 5,
+            "training": 50,
+            "held_back": 5,
+            "sources": [{"source": "<script>alert(1)</script>"}],
+            "digest": "0" * 64,
+        },
+        "environment": {"device": "cpu"},
+        "code": None,
+    }
+    known = {"uniform": 3.0, "best": 0.25, "value": 0.9, "guess": 1.0}
+    log = [
+        {
+            "step": 10 * i,
+            "time": f"2027-01-01T00:{i:02}:00+00:00",
+            "seconds": 60.0,
+            "learning_rate": 0.001,
+            "positions_per_second": 1234,
+            "training": {"policy": 2.0, "value": 0.9},
+            "seen": {"policy": 2.0, **known},
+            "unseen": {"policy": policy, **known},
+        }
+        for i, policy in enumerate(unseen_policy, 1)
+    ]
+    return RunLog("made <up>", about, log)
+
+
+def test_a_report_says_how_far_a_run_is():
+    run = a_log([2.5, 2.4])
+    soon, later = (datetime(2027, 1, 1, 0, 3, tzinfo=UTC), datetime(2027, 1, 1, 5, tzinfo=UTC))
+    assert status(run, soon) == "Step 20 of 100 (20%), after 2 min of training. About 8 min to go."
+    assert "nothing new for 5.0 h" in status(run, later)
+    assert status(a_log([2.4] * 10), later) == "Finished: 100 steps in 10 min of training."
+
+
+def test_a_report_says_what_to_look_at():
+    def bad(run: RunLog) -> list[str]:
+        return [finding.text for finding in findings(run) if not finding.good]
+
+    assert bad(a_log([2.5, 2.4])) == []
+    assert ["at step 20" in text for text in bad(a_log([2.5, 2.2, 2.4]))] == [True]
+    assert ["Expected: over 10%" in text for text in bad(a_log([2.9]))] == [True]
+    off = a_log([2.4])
+    off.last["seen"]["value"] = 1.2
+    assert ["Batch normalization" in text for text in bad(off)] == [True]
+
+
+def test_a_report_is_a_page_by_itself():
+    now = datetime(2027, 1, 1, tzinfo=UTC)
+    run, other = a_log([2.5, 2.4]), a_log([2.3])
+    nothing_held_back = a_log([2.5])
+    nothing_held_back.last["unseen"] = dict.fromkeys(nothing_held_back.last["unseen"])
+    for runs in ([run], [other], [nothing_held_back], [run, other], [run] * 8):
+        text = page(runs, now)
+        # Names and sources come from elsewhere.
+        assert "<up>" not in text and "<script>alert" not in text
+        # Nothing is fetched.
+        assert "src=" not in text and "href=" not in text and "url(" not in text
+        assert "nan" not in text and "None<" not in text.replace("<td>None</td>", "")
+    with pytest.raises(ValueError, match="at most 8"):
+        page([run] * 9, now)

@@ -57,7 +57,11 @@ class Network(nn.Module):
         self.value_out = nn.Linear(_VALUE_HIDDEN, len(Value))
 
     def forward(self, planes: Tensor) -> tuple[Tensor, Tensor]:
-        """Logits for the 8,100 moves and for win, draw and loss, for every position."""
+        """Logits for the 8,100 moves and for win, draw and loss, for every position.
+
+        The planes are in 32 bits. To calculate in bf16, use `torch.autocast` and leave the
+        weights and the planes as they are.
+        """
         x = self.blocks(functional.relu(self.stem_norm(self.stem(planes))))
         policy = self.policy(x).reshape(-1, POLICY_SIZE)
         value = functional.relu(self.value_norm(self.value(x))).flatten(1)

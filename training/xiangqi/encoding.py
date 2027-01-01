@@ -19,6 +19,7 @@ from .board import (
     RED,
     SQUARES,
     Move,
+    Position,
     make_piece,
     mirror_square,
     swap_move,
@@ -72,6 +73,19 @@ MIRRORED_POLICY = np.array(
     ],
     np.intp,
 )
+
+
+def seen_board(position: Position) -> NDArray[np.uint8]:
+    """What is on each square, as the side to move sees it: 0 for nothing, or the plane + 1.
+
+    The same as the first 14 planes, but small enough to store (`dataset.py`).
+    """
+    side = position.side
+    board = np.frombuffer(position.board, np.uint8)
+    squares = np.flatnonzero(board)
+    seen = np.zeros(SQUARES, np.uint8)
+    seen[_SEEN[side, squares]] = _PLANE[side, board[squares]] + 1
+    return seen
 
 
 def encode(game: Game) -> Planes:

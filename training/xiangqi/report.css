@@ -1,0 +1,255 @@
+/* The style of the training reports (report.py), which goes into the page itself. The colors
+   are in an order that also people who see colors differently can tell apart. */
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9;
+  --surface: #fff;
+  --ink: #191919;
+  --soft: #666;
+  --grid: #e7e7e7;
+  --ring: rgba(11, 11, 11, 0.1);
+  --good: #006c10;
+  --c0: #257de0;
+  --c1: #f47230;
+  --c2: #00b894;
+  --c3: #f2a600;
+  --c4: #ee7fac;
+  --c5: #008a17;
+  --c6: #6a4ce2;
+  --c7: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --soft: #9c9c9c;
+    --grid: #303030;
+    --ring: rgba(255, 255, 255, 0.1);
+    --good: #53c556;
+    --c0: #338ced;
+    --c1: #e76624;
+    --c2: #00a888;
+    --c3: #d28e05;
+    --c4: #e24d8b;
+    --c5: #0aac23;
+    --c6: #9887ef;
+    --c7: #eb6263;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+  max-width: 900px;
+  background: var(--page);
+  color: var(--ink);
+  font:
+    16px/1.45 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+h1 {
+  font-size: 24px;
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 18px;
+  margin: 28px 0 10px;
+}
+h3 {
+  font-size: 16px;
+  margin: 0;
+}
+p {
+  margin: 0;
+}
+footer,
+figcaption p,
+small,
+.tile span {
+  color: var(--soft);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.tile,
+figure,
+details,
+.notes li {
+  background: var(--surface);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--ring);
+  padding: 12px 14px;
+}
+.tile b {
+  display: block;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tile span,
+small,
+figcaption p {
+  font-size: 14px;
+}
+.notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.notes b {
+  margin-right: 4px;
+}
+.good b {
+  color: var(--good);
+}
+.look b {
+  background: #fbb315;
+  color: #0b0b0b;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+}
+figure {
+  margin: 0;
+  min-width: 0;
+}
+.plot {
+  position: relative;
+  touch-action: pan-y;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+}
+svg text {
+  font-size: 11px;
+  fill: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+svg .grid {
+  stroke: var(--grid);
+}
+svg .limit {
+  stroke: var(--soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+svg .cross {
+  stroke: var(--soft);
+  visibility: hidden;
+}
+polyline {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+circle {
+  fill: var(--c);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 14px;
+}
+i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c, var(--soft));
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.tip {
+  position: absolute;
+  /* Above the chart and not on it, where it would hide the lines. */
+  bottom: calc(100% - 4px);
+  pointer-events: none;
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px var(--ring),
+    0 4px 14px rgba(0, 0, 0, 0.18);
+  padding: 8px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+details {
+  margin-top: 12px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.wide {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+table {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th,
+td {
+  text-align: left;
+  padding: 5px 14px 5px 0;
+  border-top: 1px solid var(--grid);
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  color: var(--soft);
+  font-weight: 500;
+}
+footer {
+  margin-top: 28px;
+  font-size: 14px;
+}
+.c0 {
+  --c: var(--c0);
+}
+.c1 {
+  --c: var(--c1);
+}
+.c2 {
+  --c: var(--c2);
+}
+.c3 {
+  --c: var(--c3);
+}
+.c4 {
+  --c: var(--c4);
+}
+.c5 {
+  --c: var(--c5);
+}
+.c6 {
+  --c: var(--c6);
+}
+.c7 {
+  --c: var(--c7);
+}

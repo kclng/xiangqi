@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 
+import constraints
 import numpy as np
 import onnx
 import onnxruntime
@@ -177,3 +178,8 @@ def test_the_policy_of_a_mirrored_batch():
     target = np.zeros((2, 8100), np.float32)
     target[0, policy_index(parse_move("b0c2"), 0)] = 1
     assert target[:, MIRRORED_POLICY][0, policy_index(parse_move("h0g2"), 0)] == 1
+
+
+def test_every_indirect_package_has_an_exact_version():
+    # Install with them, or make them new: see constraints.py.
+    assert constraints.text() == constraints.PATH.read_text("utf-8")
