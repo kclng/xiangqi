@@ -396,3 +396,21 @@ Training data, the training loop and its reports. Proposed:
    What the first real network learns from is the data decision of Milestone 4.
 7. **Left out until something needs them:** weights for single positions, the scores of a teacher
    next to its chances, clipping gradients, and `torch.compile`.
+
+## Simple first, then one idea at a time (Kevin, 2027-01-01)
+
+We begin with the simplest network that plays, and add an idea only when a fair test shows that it
+helps. The order:
+
+1. **Measure:** matches, a rating and quick tests, always in the same form.
+2. **The baseline:** only the policy, playing its first choice. Trained without the value
+   (`value_weight` 0), and without search.
+3. **Then one change at a time**, each against the best so far: the value trained along, a value for
+   every move, tree search, other layers and the rest of the list in `docs/follow-ups.md`.
+
+What makes a test fair: only one thing changes, with the same training data and the same openings.
+More than one seed, since two runs that differ only in the seed also differ in strength. What counts
+as better is written down before the test. Where one of them searches, they get the same time to think.
+
+So tree search, which the spec has in Milestone 3, moves behind the baseline, and with it the
+measurement of how fast self-play is.

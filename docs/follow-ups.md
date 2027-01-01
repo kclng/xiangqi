@@ -197,7 +197,7 @@ From Milestone 2, PR 1:
       not measured whether it is faster for networks as small as ours.
 
 - **Is policy, value and tree search the best approach?** (Kevin's question, January 2027.) Kevin is
-  not convinced, so compare these before settling on one:
+  not convinced, so we begin with C and compare the others with it, one at a time (`docs/decisions.md`):
   - **A. Policy and value, with tree search** (spec §3.3, as built). What the network learns from games
     or a teacher knows nothing of the search. Only self-play teaches it that, as the visits of the
     search become what the policy learns, and even then only in part.
