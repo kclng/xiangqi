@@ -1,0 +1,18 @@
+{
+  "benchmark": "benchmark-1",
+  "fingerprint": "41071f97722b",
+  "bots": {
+    "Greedy": {
+      "settings": {
+        "depth": 1,
+        "temperature": 0,
+        "random": 0,
+        "greedy": 1
+      },
+      "openings": 200,
+      "rating": -269,
+      "low": -304,
+      "high": -235
+    }
+  }
+}

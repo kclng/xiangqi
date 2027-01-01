@@ -35,7 +35,8 @@ describe('the frozen benchmark', () => {
   }, 120_000);
 
   it('rates a network as it did: opponents, seeds, encoding and runtime', async () => {
-    // Made up, and it plays badly: 1 block, 8 channels, seed 5, as in `test_evaluation.py`.
+    // Made up, and it plays badly. In Python: torch.manual_seed(5), n = Network(Shape(1, 8)).eval(),
+    // torch.nn.init.normal_(n.policy.weight, std=2), and then halve(to_onnx(n)) from `xiangqi.export`.
     const network = fileURLToPath(new URL('small.onnx', import.meta.url));
     const { games, rating, low, high, matches } = await measure({ network }, 12);
     const scores = Object.fromEntries(matches.map(({ b, scores }) => [b, scores]));

@@ -203,7 +203,7 @@ describe('links', () => {
   it('drops what was said before about another link', () => {
     const tab = new Controller(new FakeStore());
     tab.openLink('#fen=nonsense', never);
-    expect(notice(tab)).toContain('valid position');
+    expect(notice(tab)).toContain('does not work');
     tab.openLink(LINK, never);
     expect(notice(tab)).toBe(null);
   });
@@ -475,7 +475,7 @@ describe('recovery', () => {
     store.setItem(KEY, '{oops');
     const tab = new Controller(store);
     tab.openLink('#fen=nonsense', never);
-    expect(notice(tab)).toMatch(/could not be read.*valid position/);
+    expect(notice(tab)).toMatch(/could not be read.*does not work/);
   });
 
   it('plays without storage, and says that the game is not saved', () => {

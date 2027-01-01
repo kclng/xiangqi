@@ -7,7 +7,7 @@
  * the action, which was meant for a board that is out of date.
  */
 
-import { isPositionLink, openLink } from './link.js';
+import { isLink, openLink } from './link.js';
 import { type Action, type Session, newSession, reduce } from './session.js';
 import {
   KEY,
@@ -95,9 +95,9 @@ export class Controller {
     this.#show(next, updated || action.type === 'reply' ? notice : null, changed);
   }
 
-  /** Open a position link. Returns false, changing nothing, if `hash` is not one. */
+  /** Open a link to a game or position. Returns false, changing nothing, if `hash` is not one. */
   openLink(hash: string, confirm: (question: string) => boolean): boolean {
-    if (!isPositionLink(hash)) return false;
+    if (!isLink(hash)) return false;
     // Said at the start, just before the link in the address bar is opened.
     const before = this.#view.notice === UNREADABLE ? UNREADABLE : null;
     let updated = this.sync() ? this.#view.notice : null;

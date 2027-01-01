@@ -308,6 +308,34 @@ const tests = {
     return app;
   },
 
+  async 'a link to a game brings back the moves, the bot and the analysis'() {
+    const app = await open();
+    await app.newGame('code-easy', 'Black');
+    await app.count(1);
+    await app.tap('h9', 'g7');
+    await app.count(3);
+    await app.button('Resign').tap();
+    await app.status('resign');
+    const moves = await app.moves();
+    await app.tab.evaluate(() => {
+      window.navigator.share = async ({ url }) => void (window.shared = url);
+    });
+    await app.button('Share').tap();
+    await app.tab.waitForFunction(() => window.shared);
+    const link = await app.tab.evaluate(() => window.shared);
+
+    const other = await open(link.slice(page.length));
+    assert.deepEqual(await other.moves(), moves);
+    assert.equal(await other.tab.locator('.player', { hasText: 'code-easy' }).count(), 1);
+    assert.equal(new URL(other.tab.url()).hash, '', 'a reload does not open it again');
+    await other.button('Analyze').tap();
+    await other.tab.locator('.verdict').first().waitFor();
+    await other.button('Done').tap();
+    await other.button('Undo').tap();
+    await other.status('Your move');
+    return other;
+  },
+
   async 'a move in another tab closes the new game dialog'() {
     const app = await open();
     await app.tap('h2', 'e2');

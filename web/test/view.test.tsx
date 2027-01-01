@@ -387,6 +387,15 @@ describe('NewGame', () => {
     expect(dialog(session)).toContain('<em>Unpredictable.');
   });
 
+  it('shows how strong each bot is, in tens', () => {
+    const html = dialog(newSession());
+    expect(html).toContain('code-easy<i class="rating"> (790)</i>');
+    expect(html).toContain('Random<i class="rating"> (−1160)</i>');
+    expect(html).not.toMatch(/Person[^/]*rating/);
+    const ratings = BOT_IDS.flatMap((bot) => BOTS[bot].rating ?? []);
+    expect(ratings).toEqual([...ratings].sort((a, b) => a - b));
+  });
+
   it('warns only when a game in progress would be lost', () => {
     expect(dialog(session)).toContain('This ends the game');
     expect(dialog(newSession())).not.toContain('This ends the game');

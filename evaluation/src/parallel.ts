@@ -20,6 +20,8 @@ export async function playAll(
   done: (pair: Pair, index: number) => void = () => {},
   workers = availableParallelism(),
 ): Promise<Pair[]> {
+  // With none, the result would be a list of nothing.
+  if (!(workers >= 1)) throw new RangeError(`${workers} workers`);
   const pairs = new Array<Pair>(jobs.length);
   const all: Worker[] = [];
   let next = 0;

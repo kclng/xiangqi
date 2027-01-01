@@ -362,3 +362,7 @@ export function moveRows(game: GameState): { first: number; rows: (string | null
   for (let i = 0; i < cells.length; i += 2) rows.push(cells.slice(i, i + 2));
   return { first: start.fullmove, rows };
 }
+
+/** In tens, as the last digit is never certain. */
+export const ratingText = (rating: number): string =>
+  String(Math.round(rating / 10) * 10).replace('-', '−');

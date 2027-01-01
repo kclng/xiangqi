@@ -471,8 +471,9 @@ Proposed:
    games, or over openings for the rating) and with other seeds (exact permutation test, from four
    seeds on each side; one run against three or more seeds by Student's t). With fewer seeds, the
    report says that it can be luck. Only the rating is called "clearly" better. The same seed on both
-   sides is not a pair: in our first comparison, the ratings of same seeds had nothing in common
-   (correlation −0.37), and with five pairs such a test never gets below p = 0.06.
+   sides is not a pair. In our only comparison so far, the ratings of same seeds did not go together
+   (correlation −0.37 over five seeds, which says little in general). And an exact test that only
+   changes signs never gets below p = 0.06 with five pairs.
 9. **A baseline is a file in the repository,** in `training/baselines/`, exactly one for each
    dataset: the results of every seed, with the script that makes it next to it. So a report can compare without
    the old networks. It fits to one benchmark and one way to measure. `practice-baseline` is only for trying this out. The real one needs the next
@@ -480,3 +481,17 @@ Proposed:
 10. **All runs with the same data are measured with the same positions,** whatever their seed.
     That takes the same `--sample`. With another one, only the results at the end are compared, which are
     always from all new games.
+
+## Milestone 3, PR 6: ratings in the app, and links with the whole game
+
+Proposed:
+
+1. **Every bot shows its rating in the new game dialog** (Kevin), in tens and below its name, as there is no room next
+   to it on a phone. The numbers are written into the app, and a test compares them with the measured ones.
+   Greedy and code-veryhard are not in the benchmark, which never changes. `evaluation/app-ratings.json` has theirs.
+2. **Share gives the whole game** as soon as there is a move, with the bot, its seed, and who resigned. Whoever opens it
+   can undo, play on against the same bot, and analyze a finished game. The analysis is not in the link, as it
+   comes out the same on every device. It opens from the side of the one who played.
+3. **Each move is its number among the legal ones,** sorted by their squares, in two characters. A game of 60
+   moves for each side takes about 300 characters. Every move is checked when the link is opened, and a
+   checksum finds links that were cut short. The format has a version, and old links keep working.
