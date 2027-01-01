@@ -6,6 +6,8 @@ are swapped.
 
 from __future__ import annotations
 
+from enum import IntEnum
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -17,27 +19,35 @@ from .board import (
     RED,
     SQUARES,
     Move,
-    Position,
     make_piece,
     mirror_square,
     swap_move,
     swap_square,
 )
-from .game import DRAW, ONGOING, RED_WIN, Game
+from .game import BLACK_WIN, DRAW, ONGOING, RED_WIN, Game, GameStatus
 
 # Recorded with every network and all training data.
 ENCODING = "planes-v1"
 
-PLANES = 16
+PLANES = 18
 # Every pair of squares: to, then from.
 POLICY_SIZE = SQUARES * SQUARES
 
 # The other side's pieces come after the seven of the side to move.
 _TYPES = 7
 _REPEATED = 14
-_HALFMOVE = 15
+_OWN_CHECKS = 15
+_THEIR_CHECKS = 16
+_HALFMOVE = 17
 
-WIN, DREW, LOST = range(3)
+
+class Value(IntEnum):
+    """The three numbers of a network's value, for the side to move."""
+
+    WIN = 0
+    DRAW = 1
+    LOSS = 2
+
 
 Planes = NDArray[np.float32]
 
@@ -62,31 +72,36 @@ MIRRORED_POLICY = np.array(
 )
 
 
-def encode_position(position: Position, repeated: bool) -> Planes:
-    """`repeated`: whether the position has come up before in its game."""
-    board = np.frombuffer(position.board, np.uint8)
-    planes = np.zeros((PLANES, SQUARES), np.float32)
-    squares = np.flatnonzero(board)
-    planes[_PLANE[position.side, board[squares]], _SEEN[position.side, squares]] = 1
-    planes[_REPEATED] = repeated
-    planes[_HALFMOVE] = position.halfmove / MAX_HALFMOVE
-    return planes.reshape(PLANES, RANKS, FILES)
-
-
 def encode(game: Game) -> Planes:
     """The current position, by plane, rank and file."""
     if game.is_over:
         raise ValueError("the game is over: the rules know its value")
-    return encode_position(game.position, game.occurrences > 1)
+    position = game.position
+    side = position.side
+    board = np.frombuffer(position.board, np.uint8)
+    squares = np.flatnonzero(board)
+    planes = np.zeros((PLANES, SQUARES), np.float32)
+    planes[_PLANE[side, board[squares]], _SEEN[side, squares]] = 1
+    checked = game.always_checked
+    planes[_REPEATED] = game.occurrences > 1
+    planes[_OWN_CHECKS] = checked[side]
+    planes[_THEIR_CHECKS] = checked[1 - side]
+    planes[_HALFMOVE] = position.halfmove / MAX_HALFMOVE
+    return planes.reshape(PLANES, RANKS, FILES)
 
 
 def mirror_planes(planes: Planes) -> Planes:
-    """The mirrored position. Also for several at once. Its moves are in MIRRORED_POLICY."""
-    return planes[..., ::-1]
+    """A mirrored copy, of one position or of several. Its moves are in MIRRORED_POLICY."""
+    if planes.shape[-3:] != (PLANES, RANKS, FILES):
+        raise ValueError(f"not encoded positions: {planes.shape}")
+    # A copy, since PyTorch does not take an array that runs backwards.
+    return planes[..., ::-1].copy()
 
 
 def policy_index(move: Move, side: int) -> int:
     """Where the network's policy has the move, for the side that plays it."""
+    if not all(0 <= square < SQUARES for square in move):
+        raise ValueError(f"not a move: {move}")
     start, to = move if side == RED else swap_move(move)
     return to * SQUARES + start
 
@@ -99,10 +114,21 @@ def policy_move(index: int, side: int) -> Move:
     return (start, to) if side == RED else swap_move((start, to))
 
 
-def value_index(result: str, side: int) -> int:
-    """Where the network's value has the result of a game: WIN, DREW or LOST for `side`."""
-    if result == ONGOING:
-        raise ValueError("the game is not over")
+def value_index(result: str, side: int) -> Value:
+    """What the result of a game is for `side`."""
     if result == DRAW:
-        return DREW
-    return WIN if (result == RED_WIN) == (side == RED) else LOST
+        return Value.DRAW
+    if result not in (RED_WIN, BLACK_WIN):
+        raise ValueError(f"not the result of a finished game: {result}")
+    return Value.WIN if (result == RED_WIN) == (side == RED) else Value.LOSS
+
+
+def value_target(status: GameStatus, side: int) -> Value | None:
+    """What a network should learn from the end of a game, or None if the rules did not end it.
+
+    That is so for a game that goes on, was resigned, agreed to be a draw, or cut off by the ply
+    cap (contract §7.4).
+    """
+    if status.result == ONGOING or status.reason in ("resignation", "agreement", "ply_cap"):
+        return None
+    return value_index(status.result, side)

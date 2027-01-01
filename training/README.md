@@ -40,4 +40,4 @@ TypeScript engine, so that the two check each other:
 `python -m xiangqi.benchmark` plays 200 random games from the initial position, always the same,
 and checks after every move whether the game is over. On one core of the development server that
 is about 14,000 moves a second. The TypeScript engine did about 40,000 in similar games there.
-Encoding is fast in comparison, at about 130,000 positions a second.
+Encoding is fast in comparison, at about 110,000 positions a second.

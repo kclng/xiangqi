@@ -1,4 +1,4 @@
-"""How fast the rules are on one core: `python -m xiangqi.benchmark`."""
+"""How fast the rules and the encoding are on one core: `python -m xiangqi.benchmark`."""
 
 import platform
 import random

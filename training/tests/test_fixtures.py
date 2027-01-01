@@ -24,7 +24,8 @@ def load(kind: str, field: str = "cases") -> list[dict]:
     data = json.loads((FIXTURES / f"{kind}.json").read_text("utf-8"))
     assert data["schema"] == f"xiangqi-fixtures/{kind}"
     assert data["fixture_schema_version"] == 1
-    assert data["contract_version"] in (0, 1)
+    # Only these have changed since version 0.
+    assert data["contract_version"] == (1 if kind in ("record", "encoding") else 0)
     cases = data[field]
     assert cases and all(case["provenance"]["source"] for case in cases)
     ids = [case.get("id", case.get("move")) for case in cases]

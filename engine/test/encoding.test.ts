@@ -34,7 +34,9 @@ describe('encoding (contract §7, shared/fixtures/encoding.json)', () => {
     const expected = new Float32Array(INPUT_SIZE);
     for (const i of c.ones) expected[i] = 1;
     expected.fill(c.repeated ? 1 : 0, 14 * 90, 15 * 90);
-    expected.fill(c.halfmove / 120, 15 * 90);
+    expected.fill(c.own_checks ? 1 : 0, 15 * 90, 16 * 90);
+    expected.fill(c.their_checks ? 1 : 0, 16 * 90, 17 * 90);
+    expected.fill(c.halfmove / 120, 17 * 90);
     expect(encode(game)).toEqual(expected);
 
     const squares = c.pieces.flatMap((names, plane) =>

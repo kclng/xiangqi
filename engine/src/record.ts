@@ -14,7 +14,7 @@ import { type GameReason, type GameResult, RULESET, pairStatus } from './status.
 /** The contract version this engine implements and writes (docs/contract.md). */
 export const CONTRACT_VERSION = 1;
 /** Nothing about games has changed since version 0, so its records are still read. */
-const READABLE: readonly unknown[] = [0, CONTRACT_VERSION];
+const READABLE: readonly unknown[] = [0, 1];
 
 export interface GameRecord {
   readonly contract_version: typeof CONTRACT_VERSION;

@@ -358,8 +358,9 @@ more compact form, provided it converts losslessly to and from this one.
 ## 7. Neural-network encoding `planes-v1`
 
 What a network gets to see of a game, and what its answers mean. The ID `planes-v1`
-is recorded with every network and all training data. **Any change to this section
-needs a new ID**, since it makes existing networks and data useless.
+is recorded with every network and all training data. **Any change to §7.1 to §7.5
+needs a new ID and a new contract version**, since it makes existing networks and data
+useless. How a network gets from the input to its answers is not part of this.
 
 Only games that are `ongoing` are encoded. Once a game is over, the rules give its
 value, and a search must use that and not ask the network.
@@ -375,8 +376,8 @@ A square in this section is `rank × 9 + file` **after** that step.
 
 ### 7.2 Input
 
-16 planes of 10 ranks by 9 files, as 32-bit floating-point numbers. The order is
-plane, rank, file, so square `s` of plane `p` is number `p × 90 + s` of 1,440. Rank 0
+18 planes of 10 ranks by 9 files, as 32-bit floating-point numbers. The order is
+plane, rank, file, so square `s` of plane `p` is number `p × 90 + s` of 1,620. Rank 0
 comes first.
 
 | Plane | Value                                                                                                                                   |
@@ -384,35 +385,50 @@ comes first.
 | 0–6   | 1 where the side to move has a general, advisor, elephant, horse, chariot, cannon, soldier (one plane each, in this order), otherwise 0 |
 | 7–13  | the same for the other side                                                                                                             |
 | 14    | 1 everywhere if this position has occurred before in the game (§5.1), otherwise 0                                                       |
-| 15    | the halfmove counter divided by 120, everywhere                                                                                         |
+| 15    | 1 everywhere if it has, and the side to move gave check with every one of its moves since the last time, otherwise 0                    |
+| 16    | the same for the other side                                                                                                             |
+| 17    | the halfmove counter divided by 120, everywhere                                                                                         |
 
-One plane is enough for repetition: the third occurrence ends the game, so a position
-that is encoded has occurred once or twice. Earlier occurrences count as in §5.1, from
-the position the game was loaded from.
+- **One plane is enough for repetition:** the third occurrence ends the game, so a
+  position that is encoded has occurred once or twice. Occurrences count as in §5.1,
+  from the position the game was loaded from.
+- **Planes 15 and 16 say how the game would end** if the same moves were repeated: if
+  exactly one of them is 1, that side loses, and otherwise it is a draw.
+- **The counter** is at most 119, since 120 ends the game. The quotient is worked out in
+  double precision and then rounded to 32 bits.
 
-Not part of the input: the color to move, the fullmove number, the ply cap, earlier
-positions, and who gave check in them. So two games can look the same to the network
-and still differ in what a further repetition would mean. Only a search, which plays
-by all the rules, can tell them apart.
+Not part of the input: the color to move, the fullmove number, the ply cap, and which
+other positions have occurred before.
 
 ### 7.3 Policy
 
-8,100 numbers, one for every pair of squares: the move from `f` to `t` is number
-`t × 90 + f`. As the output of a convolution, that is 90 channels, one for each square
-to move to, over the 10 by 9 squares to move from.
+8,100 numbers, one for every pair of squares: the move from `f` to `t`, both as the
+side to move sees them (§7.1), is number `t × 90 + f`. As the output of a convolution,
+that is 90 channels, one for each square to move to, over the 10 by 9 squares to move
+from.
 
-Most pairs are never a legal move. Only the numbers of legal moves are used, and the
-others are left out before turning them into probabilities. Resigning and offering a
-draw are not moves and have no number.
+The numbers are logits. Most pairs are never a legal move, so the numbers of all moves
+that are not legal are left out, and a softmax over the others gives the probabilities.
+Resigning and offering a draw are not moves and have no number.
 
 To turn an index back into an ICCS move: `t` is the index divided by 90, rounded down,
 and `f` is the remainder. With Black to move, rank `r` of both squares is then `9 − r`.
 
 ### 7.4 Value
 
-Three numbers, for the probabilities that the side to move **wins** (0), **draws** (1)
-and **loses** (2). Where a search needs one number, it is P(win) − P(loss): from +1 if
-the side to move wins to −1 if it loses.
+Three logits. A softmax gives the probabilities, which add up to 1, that the side to
+move **wins** (0), **draws** (1) and **loses** (2). Where a search needs one number, it
+is P(win) − P(loss): from +1 if the side to move wins to −1 if it loses.
+
+The probabilities are for how the game ends **by the rules of §5**, without a ply cap
+and without anyone resigning or agreeing on a draw, if both sides go on as in the games
+that the network learns from.
+
+So the result of a game is only what a position is worth if the rules ended the game:
+`checkmate`, `stalemate`, `perpetual_check`, `repetition` or `no_capture`. A game that
+ended by `resignation`, `agreement` or `ply_cap` gives no value to learn from by
+itself. Its moves can still be used. Training data that gets a value for such a game in
+another way, from a stronger player for example, has to say so in its description.
 
 ### 7.5 Transforms
 

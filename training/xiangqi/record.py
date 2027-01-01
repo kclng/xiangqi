@@ -24,7 +24,7 @@ from .game import (
 
 CONTRACT_VERSION = 1
 # Nothing about games has changed since version 0, so its records are still read.
-_READABLE = (0, CONTRACT_VERSION)
+_READABLE = (0, 1)
 
 _FIELDS = {
     "contract_version",

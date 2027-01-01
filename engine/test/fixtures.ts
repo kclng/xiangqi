@@ -61,6 +61,9 @@ export interface EncodingFixture extends Header {
     pieces: string[][];
     ones: number[];
     repeated: boolean;
+    /** Whether a side gave check with every move since the position last came up. */
+    own_checks: boolean;
+    their_checks: boolean;
     halfmove: number;
     policy: Record<string, number>;
     provenance: Provenance;
@@ -124,6 +127,11 @@ const LISTS: Readonly<Record<string, readonly string[]>> = {
   'xiangqi-fixtures/record': ['cases'],
   'xiangqi-fixtures/encoding': ['cases', 'values'],
 };
+/** Files whose answers changed after contract version 0. */
+const VERSIONS: Readonly<Record<string, number>> = {
+  'xiangqi-fixtures/record': 1,
+  'xiangqi-fixtures/encoding': 1,
+};
 const KINDS = new Set(['published', 'handcrafted', 'generated']);
 
 /** Load a fixture file and check it with `checkFixture`. */
@@ -144,8 +152,12 @@ export function checkFixture(data: unknown, name: string, schema: string): void 
     throw new Error(`shared/fixtures/${name}.json: ${why}`);
   };
   const file = data as Record<string, unknown>;
-  const known = file.contract_version === 0 || file.contract_version === 1;
-  if (file.schema !== schema || file.fixture_schema_version !== 1 || !known) {
+  const version = VERSIONS[schema] ?? 0;
+  if (
+    file.schema !== schema ||
+    file.fixture_schema_version !== 1 ||
+    file.contract_version !== version
+  ) {
     fail('unexpected header');
   }
   for (const list of LISTS[schema] ?? fail(`unknown schema ${schema}`)) {

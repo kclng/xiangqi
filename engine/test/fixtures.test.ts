@@ -17,7 +17,7 @@ describe('fixture loader', () => {
 
   it.each([
     ['another schema', { ...good, schema: 'xiangqi-fixtures/perft' }, /header/],
-    ['another contract version', { ...good, contract_version: 2 }, /header/],
+    ['another contract version', { ...good, contract_version: 1 }, /header/],
     ['no case list', { ...good, cases: undefined }, /cases is missing/],
     ['an empty case list', { ...good, cases: [] }, /cases is missing or empty/],
     ['a duplicate id', { ...good, cases: [good.cases[0], good.cases[0]] }, /duplicate id a/],

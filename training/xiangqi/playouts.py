@@ -39,7 +39,10 @@ def starts() -> list[Position]:
 
 
 def _encoded(game: Game, moves: list[str]) -> str:
-    """A short hash of the planes and the policy indices of the moves."""
+    """A short hash of the planes and the policy indices of the moves.
+
+    Of 32-bit numbers, little-endian: what JavaScript has on every machine we use.
+    """
     if game.is_over:
         return "-"
     side = game.position.side

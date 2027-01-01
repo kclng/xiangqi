@@ -5,7 +5,7 @@
  */
 
 import { type Move, SQUARES, colorSwapSquare, isSquare } from './coords.js';
-import type { GameState } from './game.js';
+import { type GameState, trackOf } from './game.js';
 import type { Color } from './pieces.js';
 import { MAX_HALFMOVE, boardOf } from './position.js';
 import type { GameResult } from './status.js';
@@ -13,7 +13,7 @@ import type { GameResult } from './status.js';
 /** Recorded with every network and all training data. */
 export const ENCODING = 'planes-v1';
 
-export const PLANES = 16;
+export const PLANES = 18;
 /** Numbers in one position: planes, then ranks, then files. */
 export const INPUT_SIZE = PLANES * SQUARES;
 /** Every pair of squares: to, then from. */
@@ -22,7 +22,9 @@ export const POLICY_SIZE = SQUARES * SQUARES;
 /** The other side's pieces come after the seven of the side to move. */
 const TYPES = 7;
 const REPEATED = 14;
-const HALFMOVE = 15;
+const OWN_CHECKS = 15;
+const THEIR_CHECKS = 16;
+const HALFMOVE = 17;
 
 /** A square as the side to move sees it, and back. */
 const seenBy = (side: Color, square: number): number =>
@@ -54,7 +56,12 @@ export function encode(
   const fill = (plane: number, value: number): void => {
     target.fill(value, offset + plane * SQUARES, offset + (plane + 1) * SQUARES);
   };
-  fill(REPEATED, game.occurrences > 1 ? 1 : 0);
+  const track = trackOf(game);
+  const { count, previous } = track.occurrences();
+  const checks = count > 1 ? track.alwaysChecked(previous) : { toMove: false, other: false };
+  fill(REPEATED, count > 1 ? 1 : 0);
+  fill(OWN_CHECKS, checks.toMove ? 1 : 0);
+  fill(THEIR_CHECKS, checks.other ? 1 : 0);
   fill(HALFMOVE, halfmove / MAX_HALFMOVE);
   return target;
 }
