@@ -16,6 +16,13 @@ npm run build -w @xiangqi/web && npm run preview -w @xiangqi/web
 npm run test:browser   # plays the built app in Chrome, or in the browser CHROME points to
 ```
 
+## Speed test
+
+`speed.html` measures how fast networks of four sizes run on a device. It is for us and not linked
+from the game. `src/speed/worker.ts` does the measuring, and makes up the weights, so that no
+weights have to be stored. `training/xiangqi/speed_test.py` makes the files in
+`src/speed/networks/`, with the answers that the page must get.
+
 ## How it is put together
 
 - `src/session.ts`: the app's state and a reducer: the game's history, the

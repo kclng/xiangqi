@@ -316,7 +316,8 @@ training data useless. Proposed:
    position, they say whether going around once more wins, loses or draws. The spec does not
    have them. They were first left out because of their cost, which was wrong: they add about
    0.2% to the work of a network. Found in review.
-4. **The halfmove counter is divided by 120**, so that it runs from 0 to 1 as the draw gets closer.
+4. **The halfmove counter is divided by 120**, so that it goes from 0 towards 1 as the
+   draw gets closer.
 5. **The ply cap is not in the input**, and a game that it cut off does not count as a draw in
    training. Otherwise a network would learn to play for time.
 6. **Records are written as contract version 1, and version 0 is still read**, since nothing in
@@ -326,3 +327,28 @@ training data useless. Proposed:
    by themselves. Most games between people end that way, so if we learn from those, the value
    has to come from somewhere else, such as a strong engine. To be settled with the choice of
    data in Milestone 4.
+
+## Milestone 3, PR 3
+
+The network, untrained, and the speed test. Proposed:
+
+1. **The network:** a residual tower with two outputs, as in spec §3.3. A single layer makes the 8,100
+   numbers of the policy. The value looks at the whole board, and also gets the four planes that
+   are the same everywhere (repetition, checks, the counter) directly, next to what the tower makes
+   of them.
+2. **Batch normalization.** The spec leans towards group normalization, which is safer with few
+   positions at a time. But we will train with hundreds at a time. And it has two advantages here:
+   it costs nothing on the phone, where group normalization would (about a quarter more time on
+   the server), and it does not weaken what is the same on the whole board.
+3. **Four sizes to measure:** 4×48, 6×64, 8×96 and 10×128 (blocks × channels). The largest is about
+   6 MB, near the limit of 10 MB. The size is chosen after the test on Kevin's iPhone.
+4. **The phone makes up the weights** of the speed test. How fast a network is does not depend on
+   them, and so nothing large is stored in git.
+5. **Networks are stored with 16-bit weights and run with 32 bits.** That halves the download. In
+   a test with random weights, the answers changed by less than 0.0001.
+6. **ONNX Runtime with one thread.** GitHub Pages cannot send the headers that more threads need.
+   The runtime itself is 15 MB, or 4 MB compressed: more than any of the networks. It is only
+   loaded by what uses it.
+
+On the development server, in Chrome, one position takes 1.8, 4.5, 12 and 28 ms. Several at a time
+are no faster for each.

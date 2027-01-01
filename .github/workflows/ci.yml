@@ -66,7 +66,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: npm ci
       - run: npm run build -w @xiangqi/engine
-      - run: pip install -e 'training[dev]'
+      # From PyTorch's own site: the usual package brings gigabytes for graphics cards.
+      - run: pip install -e 'training[dev,train]' --extra-index-url https://download.pytorch.org/whl/cpu
       - run: npm run check:python
 
   deploy:
@@ -99,7 +100,7 @@ jobs:
             sleep 10
           done
           files=$(grep -oE '(src|href)="\./[^"]+"' index.html | cut -d'"' -f2)
-          for file in $files icon-512.png licenses.txt; do
+          for file in $files icon-512.png licenses.txt speed.html onnxruntime-licenses.txt; do
             curl -fsS --max-time 20 --retry 5 --retry-all-errors "$PAGE$file" -o /dev/null
             echo "ok $file"
           done

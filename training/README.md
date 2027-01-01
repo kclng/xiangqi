@@ -4,15 +4,18 @@ Python + PyTorch pipeline: dataset loading, model definition, training, ONNX exp
 and evaluation. See §3.1, §3.3, §3.5 and §3.6 of the
 [spec](../docs/claude-spec-handoff-v4.md).
 
-**Status:** the rules and the encoding are complete. The network and training come next
+**Status:** the rules, the encoding and the network are there. Training comes next
 (Milestone 3).
 
 ```sh
 python3 -m venv .venv && source .venv/bin/activate   # once; Python 3.12 or 3.13
-pip install -e 'training[dev]'                       # once; from the repository root
+pip install -e 'training[dev,train]'                 # once; from the repository root
 npm run build -w @xiangqi/engine                     # for the comparison with TypeScript
 npm run check:python                                 # format, lint, types and tests
 ```
+
+On Linux, PyTorch brings several gigabytes for graphics cards. Without one, add
+`--extra-index-url https://download.pytorch.org/whl/cpu` for a much smaller one.
 
 ## Files
 
@@ -21,6 +24,10 @@ npm run check:python                                 # format, lint, types and t
 - `xiangqi/game.py`: a game under `house-v1`, and how it ends. `push` and `pop` moves.
 - `xiangqi/record.py`: game records as JSON.
 - `xiangqi/encoding.py`: what a network sees, and what its answers mean.
+- `xiangqi/model.py`: the network, in any size.
+- `xiangqi/export.py`: from PyTorch to ONNX, which the web app runs.
+- `xiangqi/speed_test.py`: makes the networks of the web app's speed test page. Run it again after a
+  change to the network.
 - `xiangqi/playouts.py`: random games to compare with the TypeScript engine.
 - `xiangqi/benchmark.py`: how fast the rules and the encoding are.
 

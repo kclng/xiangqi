@@ -16,14 +16,14 @@ The rules contract shared by all implementations is
 
 ## Layout
 
-| Folder             | What it holds                                       | Status          |
-| ------------------ | --------------------------------------------------- | --------------- |
-| `engine/`          | TypeScript rules core (npm workspace package)       | rules complete  |
-| `web/`             | Vite + React static app for GitHub Pages            | playable        |
-| `training/`        | Python + PyTorch training, self-play and evaluation | rules, encoding |
-| `shared/fixtures/` | Versioned JSON test cases shared across languages   | rules complete  |
-| `models/`          | `manifest.json` and exported checkpoints            | Milestone 4     |
-| `docs/`            | Spec, rules contract, decisions and milestone notes |                 |
+| Folder             | What it holds                                       | Status         |
+| ------------------ | --------------------------------------------------- | -------------- |
+| `engine/`          | TypeScript rules core (npm workspace package)       | rules complete |
+| `web/`             | Vite + React static app for GitHub Pages            | playable       |
+| `training/`        | Python + PyTorch training, self-play and evaluation | rules, network |
+| `shared/fixtures/` | Versioned JSON test cases shared across languages   | rules complete |
+| `models/`          | `manifest.json` and exported checkpoints            | Milestone 4    |
+| `docs/`            | Spec, rules contract, decisions and milestone notes |                |
 
 ## Development
 
@@ -68,6 +68,7 @@ publishes the app to <https://kclng.github.io/xiangqi/>.
       contract, end-to-end CPU smoke test, iPhone inference benchmark
   - [x] PR 1: the rules in Python, compared with the TypeScript engine
   - [x] PR 2: what the network sees and answers, in both languages
+  - [x] PR 3: the network, untrained, and a speed test for the iPhone
 - [ ] **4. Supervised / distillation pretraining**: first real checkpoint,
       playable in the web app
 - [ ] **5. Self-play RL** (only if the throughput benchmark shows it is worth

@@ -41,9 +41,6 @@ From Milestone 2, PR 1:
   - Learning mode: the bar moves smoothly, hints come quickly, choosing another bot does not
     zoom the page, and the purple marks are easy to tell from the others.
   - The new game dialog fits in both orientations, and undo takes back a full round.
-- **Licenses of code in the worker** are missing from `licenses.txt`: Vite lists only what
-  the page's own script bundles. Today the worker holds nothing but our engine. Solve it
-  before ONNX Runtime goes in (Milestone 3), and check it in `scripts/smoke-dist.mjs`.
 - **Marking movable pieces before selection:** decide after the iPhone test. Marking
   every own piece would mislead for blocked ones.
 - **Browser test gaps:** declining to open a link or to resign, moving around the board by
@@ -124,8 +121,9 @@ From Milestone 2, PR 1:
   separate private repository, if the server can upload there.
 - **For the network** (reviews of Milestone 3, PRs 1 and 2):
   - Leave out moves that are not legal in a way that also works with 16-bit numbers.
-  - Three planes have the same value everywhere. Normalization can wash that out, so check that
-    the network still sees them, or give them to it in a second place.
+  - The last four planes have the same value everywhere. The value gets them a second time, right
+    before its last layers. The policy only gets them through the tower. Check in training that it
+    uses them, above all 15 and 16, which are rarely set.
   - If it is slow to learn good moves, compare other ways to get to the 8,100 numbers, before the
     training data of Milestone 4 is made (spec §3.3).
   - One function for P(win) − P(loss), in both languages, and the test that a mate in one is worth
