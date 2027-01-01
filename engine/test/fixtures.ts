@@ -50,6 +50,33 @@ export interface FenFixture extends Header {
   }[];
 }
 
+export interface EncodingFixture extends Header {
+  encoding: string;
+  cases: {
+    id: string;
+    initial_fen: string;
+    moves_iccs: string[];
+    note: string;
+    /** Squares by plane, for reading. `ones` says the same in numbers. */
+    pieces: string[][];
+    ones: number[];
+    repeated: boolean;
+    /** Whether a side gave check with every move since the position last came up. */
+    own_checks: boolean;
+    their_checks: boolean;
+    halfmove: number;
+    policy: Record<string, number>;
+    provenance: Provenance;
+  }[];
+  values: {
+    id: string;
+    result: 'red_win' | 'black_win' | 'draw';
+    side: 'red' | 'black';
+    index: number;
+    provenance: Provenance;
+  }[];
+}
+
 export interface TransformsFixture extends Header {
   positions: {
     id: string;
@@ -98,6 +125,12 @@ const LISTS: Readonly<Record<string, readonly string[]>> = {
   'xiangqi-fixtures/transforms': ['positions', 'moves'],
   'xiangqi-fixtures/game': ['cases'],
   'xiangqi-fixtures/record': ['cases'],
+  'xiangqi-fixtures/encoding': ['cases', 'values'],
+};
+/** Files whose answers changed after contract version 0. */
+const VERSIONS: Readonly<Record<string, number>> = {
+  'xiangqi-fixtures/record': 1,
+  'xiangqi-fixtures/encoding': 1,
 };
 const KINDS = new Set(['published', 'handcrafted', 'generated']);
 
@@ -119,7 +152,12 @@ export function checkFixture(data: unknown, name: string, schema: string): void 
     throw new Error(`shared/fixtures/${name}.json: ${why}`);
   };
   const file = data as Record<string, unknown>;
-  if (file.schema !== schema || file.fixture_schema_version !== 1 || file.contract_version !== 0) {
+  const version = VERSIONS[schema] ?? 0;
+  if (
+    file.schema !== schema ||
+    file.fixture_schema_version !== 1 ||
+    file.contract_version !== version
+  ) {
     fail('unexpected header');
   }
   for (const list of LISTS[schema] ?? fail(`unknown schema ${schema}`)) {

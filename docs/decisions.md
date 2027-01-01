@@ -302,3 +302,27 @@ The rules in Python. Proposed:
    encoding can read it as it is.
 5. **Records are checked when they are written**, too. Resigning and agreeing on a draw exist only
    there, for games from elsewhere: `Game` has no such moves, as self-play does not use them.
+
+## Milestone 3, PR 2
+
+What a network sees and answers (contract §7). Changing any of this later makes all networks and
+training data useless. Proposed:
+
+1. **Black sees the board color-swapped**, with the ranks turned around and the files as they are.
+   The spec says "flipped", which could also be a half turn. This is the color swap that the
+   contract already has. Since a mirrored game is the same game, neither loses anything.
+2. **One plane for repetition**, since a game ends at the third occurrence.
+3. **Two planes for who has been giving check** since the position last came up. In a repeated
+   position, they say whether going around once more wins, loses or draws. The spec does not
+   have them. They were first left out because of their cost, which was wrong: they add about
+   0.2% to the work of a network. Found in review.
+4. **The halfmove counter is divided by 120**, so that it runs from 0 to 1 as the draw gets closer.
+5. **The ply cap is not in the input**, and a game that it cut off does not count as a draw in
+   training. Otherwise a network would learn to play for time.
+6. **Records are written as contract version 1, and version 0 is still read**, since nothing in
+   them has changed. So games that are saved in a browser are kept.
+7. **numpy** for the encoding in Python. The rules still need no packages.
+8. **The value is about games that the rules end.** Resigned games and agreed draws give no value
+   by themselves. Most games between people end that way, so if we learn from those, the value
+   has to come from somewhere else, such as a strong engine. To be settled with the choice of
+   data in Milestone 4.

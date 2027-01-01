@@ -8,9 +8,13 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from hashlib import sha1
 from pathlib import Path
 
+import numpy as np
+
 from .board import Position, format_move, parse_move
+from .encoding import encode, policy_index
 from .fen import format_fen, initial_position, parse_fen
 from .game import Game
 
@@ -34,13 +38,28 @@ def starts() -> list[Position]:
     return positions
 
 
+def _encoded(game: Game, moves: list[str]) -> str:
+    """A short hash of the planes and the policy indices of the moves.
+
+    Of 32-bit numbers, little-endian: what JavaScript has on every machine we use.
+    """
+    if game.is_over:
+        return "-"
+    side = game.position.side
+    indices = [policy_index(parse_move(move), side) for move in moves]
+    data = encode(game).astype("<f4").tobytes() + np.array(indices, "<f4").tobytes()
+    return sha1(data).hexdigest()[:12]
+
+
 def _line(number: int, game: Game, moves: list[str]) -> str:
     last = format_move(game.moves[-1]) if game.moves else "-"
     result, reason = game.status
     check = "check" if game.position.in_check else "-"
     fen = format_fen(game.position)
     legal = ",".join(moves)
-    return f"{number} {last} {fen} {check} {game.occurrences} {result} {reason or '-'} {legal}"
+    encoded = _encoded(game, moves)
+    status = f"{check} {game.occurrences} {result} {reason or '-'}"
+    return f"{number} {last} {fen} {encoded} {status} {legal}"
 
 
 def playouts(rounds: int) -> Iterator[str]:

@@ -74,6 +74,14 @@ describe('the opponent', () => {
     }
   });
 
+  it('is kept in a game saved with contract version 0', () => {
+    const saved = JSON.parse(formatSession(played)) as { record: object };
+    saved.record = { ...saved.record, contract_version: 0 };
+    const back = parseSession(JSON.stringify(saved));
+    expect(back.opponent).toEqual(played.opponent);
+    expect(history(back)).toEqual(history(played));
+  });
+
   it('is nobody in a game saved before there were bots', () => {
     const back = parseSession(edit({ version: 1, opponent: undefined }));
     expect(back.opponent).toBe(null);

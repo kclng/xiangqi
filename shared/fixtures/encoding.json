@@ -1,0 +1,519 @@
+{
+  "schema": "xiangqi-fixtures/encoding",
+  "fixture_schema_version": 1,
+  "contract_version": 1,
+  "encoding": "planes-v1",
+  "description": "What a network sees in an ongoing game, and the numbers of its answers (contract §7). Squares in pieces are as the side to move sees the board; moves in policy are in normal ICCS.",
+  "cases": [
+    {
+      "id": "initial",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "moves_iccs": [],
+      "note": "the initial position",
+      "pieces": [
+        ["e0"],
+        ["d0", "f0"],
+        ["c0", "g0"],
+        ["b0", "h0"],
+        ["a0", "i0"],
+        ["b2", "h2"],
+        ["a3", "c3", "e3", "g3", "i3"],
+        ["e9"],
+        ["d9", "f9"],
+        ["c9", "g9"],
+        ["b9", "h9"],
+        ["a9", "i9"],
+        ["b7", "h7"],
+        ["a6", "c6", "e6", "g6", "i6"]
+      ],
+      "ones": [4, 93, 95, 182, 186, 271, 277, 360, 368, 469, 475, 567, 569, 571, 573, 575, 715, 804, 806, 893, 897, 982, 988, 1071, 1079, 1144, 1150, 1224, 1226, 1228, 1230, 1232],
+      "repeated": false,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 0,
+      "policy": {"a0a1": 810, "a0a2": 1620, "a3a4": 3267, "b0a2": 1621, "b0c2": 1801, "b2a2": 1639, "b2b1": 919, "b2b3": 2539, "b2b4": 3349, "b2b5": 4159, "b2b6": 4969, "b2b9": 7399, "b2c2": 1819, "b2d2": 1909, "b2e2": 1999, "b2f2": 2089, "b2g2": 2179, "c0a2": 1622, "c0e2": 1982, "c3c4": 3449, "d0e1": 1173, "e0e1": 1174, "e3e4": 3631, "f0e1": 1175, "g0e2": 1986, "g0i2": 2346, "g3g4": 3813, "h0g2": 2167, "h0i2": 2347, "h2c2": 1825, "h2d2": 1915, "h2e2": 2005, "h2f2": 2095, "h2g2": 2185, "h2h1": 1465, "h2h3": 3085, "h2h4": 3895, "h2h5": 4705, "h2h6": 5515, "h2h9": 7945, "h2i2": 2365, "i0i1": 1538, "i0i2": 2348, "i3i4": 3995},
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "training/tests/encoding_fixture.py, planes and some moves also by hand"
+      }
+    },
+    {
+      "id": "black-to-move",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "moves_iccs": ["h2e2"],
+      "note": "after one move, Black sees the board from its own side",
+      "pieces": [
+        ["e0"],
+        ["d0", "f0"],
+        ["c0", "g0"],
+        ["b0", "h0"],
+        ["a0", "i0"],
+        ["b2", "h2"],
+        ["a3", "c3", "e3", "g3", "i3"],
+        ["e9"],
+        ["d9", "f9"],
+        ["c9", "g9"],
+        ["b9", "h9"],
+        ["a9", "i9"],
+        ["b7", "e7"],
+        ["a6", "c6", "e6", "g6", "i6"]
+      ],
+      "ones": [4, 93, 95, 182, 186, 271, 277, 360, 368, 469, 475, 567, 569, 571, 573, 575, 715, 804, 806, 893, 897, 982, 988, 1071, 1079, 1144, 1147, 1224, 1226, 1228, 1230, 1232],
+      "repeated": false,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 1,
+      "policy": {"a6a5": 3267, "a9a7": 1620, "a9a8": 810, "b7a7": 1639, "b7b0": 7399, "b7b3": 4969, "b7b4": 4159, "b7b5": 3349, "b7b6": 2539, "b7b8": 919, "b7c7": 1819, "b7d7": 1909, "b7e7": 1999, "b7f7": 2089, "b7g7": 2179, "b9a7": 1621, "b9c7": 1801, "c6c5": 3449, "c9a7": 1622, "c9e7": 1982, "d9e8": 1173, "e6e5": 3631, "e9e8": 1174, "f9e8": 1175, "g6g5": 3813, "g9e7": 1986, "g9i7": 2346, "h7c7": 1825, "h7d7": 1915, "h7e7": 2005, "h7f7": 2095, "h7g7": 2185, "h7h1": 7135, "h7h2": 6325, "h7h3": 5515, "h7h4": 4705, "h7h5": 3895, "h7h6": 3085, "h7h8": 1465, "h7i7": 2365, "h9g7": 2167, "h9i7": 2347, "i6i5": 3995, "i9i7": 2348, "i9i8": 1538},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    },
+    {
+      "id": "few-pieces-black",
+      "initial_fen": "3k5/9/9/P8/8r/9/9/9/9/4K4 b - - 7 30",
+      "moves_iccs": [],
+      "note": "asymmetric, Black to move, counter at 7",
+      "pieces": [
+        ["d0"],
+        [],
+        [],
+        [],
+        ["i4"],
+        [],
+        [],
+        ["e9"],
+        [],
+        [],
+        [],
+        [],
+        [],
+        ["a3"]
+      ],
+      "ones": [3, 404, 715, 1197],
+      "repeated": false,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 7,
+      "policy": {"d9d8": 1083, "i5a5": 3284, "i5b5": 3374, "i5c5": 3464, "i5d5": 3554, "i5e5": 3644, "i5f5": 3734, "i5g5": 3824, "i5h5": 3914, "i5i0": 8054, "i5i1": 7244, "i5i2": 6434, "i5i3": 5624, "i5i4": 4814, "i5i6": 3194, "i5i7": 2384, "i5i8": 1574, "i5i9": 764},
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "training/tests/encoding_fixture.py, planes and some moves also by hand"
+      }
+    },
+    {
+      "id": "few-pieces-red",
+      "initial_fen": "4k4/9/9/9/9/8R/p8/9/9/3K5 w - - 7 30",
+      "moves_iccs": [],
+      "note": "the same with the colors swapped, so the same planes",
+      "pieces": [
+        ["d0"],
+        [],
+        [],
+        [],
+        ["i4"],
+        [],
+        [],
+        ["e9"],
+        [],
+        [],
+        [],
+        [],
+        [],
+        ["a3"]
+      ],
+      "ones": [3, 404, 715, 1197],
+      "repeated": false,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 7,
+      "policy": {"d0d1": 1083, "i4a4": 3284, "i4b4": 3374, "i4c4": 3464, "i4d4": 3554, "i4e4": 3644, "i4f4": 3734, "i4g4": 3824, "i4h4": 3914, "i4i0": 764, "i4i1": 1574, "i4i2": 2384, "i4i3": 3194, "i4i5": 4814, "i4i6": 5624, "i4i7": 6434, "i4i8": 7244, "i4i9": 8054},
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "training/tests/encoding_fixture.py, planes and some moves also by hand"
+      }
+    },
+    {
+      "id": "few-pieces-mirrored",
+      "initial_fen": "5k3/9/9/8P/r8/9/9/9/9/4K4 b - - 7 30",
+      "moves_iccs": [],
+      "note": "the first one of these, left and right exchanged",
+      "pieces": [
+        ["f0"],
+        [],
+        [],
+        [],
+        ["a4"],
+        [],
+        [],
+        ["e9"],
+        [],
+        [],
+        [],
+        [],
+        [],
+        ["i3"]
+      ],
+      "ones": [5, 396, 715, 1205],
+      "repeated": false,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 7,
+      "policy": {"a5a0": 7326, "a5a1": 6516, "a5a2": 5706, "a5a3": 4896, "a5a4": 4086, "a5a6": 2466, "a5a7": 1656, "a5a8": 846, "a5a9": 36, "a5b5": 3366, "a5c5": 3456, "a5d5": 3546, "a5e5": 3636, "a5f5": 3726, "a5g5": 3816, "a5h5": 3906, "a5i5": 3996, "f9f8": 1265},
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "training/tests/encoding_fixture.py, planes and some moves also by hand"
+      }
+    },
+    {
+      "id": "repeated",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "moves_iccs": ["b0c2", "b9c7", "c2b0", "c7b9"],
+      "note": "the initial position for the second time",
+      "pieces": [
+        ["e0"],
+        ["d0", "f0"],
+        ["c0", "g0"],
+        ["b0", "h0"],
+        ["a0", "i0"],
+        ["b2", "h2"],
+        ["a3", "c3", "e3", "g3", "i3"],
+        ["e9"],
+        ["d9", "f9"],
+        ["c9", "g9"],
+        ["b9", "h9"],
+        ["a9", "i9"],
+        ["b7", "h7"],
+        ["a6", "c6", "e6", "g6", "i6"]
+      ],
+      "ones": [4, 93, 95, 182, 186, 271, 277, 360, 368, 469, 475, 567, 569, 571, 573, 575, 715, 804, 806, 893, 897, 982, 988, 1071, 1079, 1144, 1150, 1224, 1226, 1228, 1230, 1232],
+      "repeated": true,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 4,
+      "policy": {"a0a1": 810, "a0a2": 1620, "a3a4": 3267, "b0a2": 1621, "b0c2": 1801, "b2a2": 1639, "b2b1": 919, "b2b3": 2539, "b2b4": 3349, "b2b5": 4159, "b2b6": 4969, "b2b9": 7399, "b2c2": 1819, "b2d2": 1909, "b2e2": 1999, "b2f2": 2089, "b2g2": 2179, "c0a2": 1622, "c0e2": 1982, "c3c4": 3449, "d0e1": 1173, "e0e1": 1174, "e3e4": 3631, "f0e1": 1175, "g0e2": 1986, "g0i2": 2346, "g3g4": 3813, "h0g2": 2167, "h0i2": 2347, "h2c2": 1825, "h2d2": 1915, "h2e2": 2005, "h2f2": 2095, "h2g2": 2185, "h2h1": 1465, "h2h3": 3085, "h2h4": 3895, "h2h5": 4705, "h2h6": 5515, "h2h9": 7945, "h2i2": 2365, "i0i1": 1538, "i0i2": 2348, "i3i4": 3995},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    },
+    {
+      "id": "repeated-black",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "moves_iccs": ["h2e2", "b9c7", "e2h2", "c7b9", "h2e2"],
+      "note": "Black to move, for the second time",
+      "pieces": [
+        ["e0"],
+        ["d0", "f0"],
+        ["c0", "g0"],
+        ["b0", "h0"],
+        ["a0", "i0"],
+        ["b2", "h2"],
+        ["a3", "c3", "e3", "g3", "i3"],
+        ["e9"],
+        ["d9", "f9"],
+        ["c9", "g9"],
+        ["b9", "h9"],
+        ["a9", "i9"],
+        ["b7", "e7"],
+        ["a6", "c6", "e6", "g6", "i6"]
+      ],
+      "ones": [4, 93, 95, 182, 186, 271, 277, 360, 368, 469, 475, 567, 569, 571, 573, 575, 715, 804, 806, 893, 897, 982, 988, 1071, 1079, 1144, 1147, 1224, 1226, 1228, 1230, 1232],
+      "repeated": true,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 5,
+      "policy": {"a6a5": 3267, "a9a7": 1620, "a9a8": 810, "b7a7": 1639, "b7b0": 7399, "b7b3": 4969, "b7b4": 4159, "b7b5": 3349, "b7b6": 2539, "b7b8": 919, "b7c7": 1819, "b7d7": 1909, "b7e7": 1999, "b7f7": 2089, "b7g7": 2179, "b9a7": 1621, "b9c7": 1801, "c6c5": 3449, "c9a7": 1622, "c9e7": 1982, "d9e8": 1173, "e6e5": 3631, "e9e8": 1174, "f9e8": 1175, "g6g5": 3813, "g9e7": 1986, "g9i7": 2346, "h7c7": 1825, "h7d7": 1915, "h7e7": 2005, "h7f7": 2095, "h7g7": 2185, "h7h1": 7135, "h7h2": 6325, "h7h3": 5515, "h7h4": 4705, "h7h5": 3895, "h7h6": 3085, "h7h8": 1465, "h7i7": 2365, "h9g7": 2167, "h9i7": 2347, "i6i5": 3995, "i9i7": 2348, "i9i8": 1538},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    },
+    {
+      "id": "capture-resets",
+      "initial_fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "moves_iccs": ["h2h9"],
+      "note": "a capture sets the counter back to 0",
+      "pieces": [
+        ["e0"],
+        ["d0", "f0"],
+        ["c0", "g0"],
+        ["b0"],
+        ["a0", "i0"],
+        ["b2", "h2"],
+        ["a3", "c3", "e3", "g3", "i3"],
+        ["e9"],
+        ["d9", "f9"],
+        ["c9", "g9"],
+        ["b9", "h9"],
+        ["a9", "i9"],
+        ["b7", "h0"],
+        ["a6", "c6", "e6", "g6", "i6"]
+      ],
+      "ones": [4, 93, 95, 182, 186, 271, 360, 368, 469, 475, 567, 569, 571, 573, 575, 715, 804, 806, 893, 897, 982, 988, 1071, 1079, 1087, 1144, 1224, 1226, 1228, 1230, 1232],
+      "repeated": false,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 0,
+      "policy": {"a6a5": 3267, "a9a7": 1620, "a9a8": 810, "b7a7": 1639, "b7b0": 7399, "b7b3": 4969, "b7b4": 4159, "b7b5": 3349, "b7b6": 2539, "b7b8": 919, "b7c7": 1819, "b7d7": 1909, "b7e7": 1999, "b7f7": 2089, "b7g7": 2179, "b9a7": 1621, "b9c7": 1801, "c6c5": 3449, "c9a7": 1622, "c9e7": 1982, "d9e8": 1173, "e6e5": 3631, "e9e8": 1174, "g6g5": 3813, "h7c7": 1825, "h7d7": 1915, "h7e7": 2005, "h7f7": 2095, "h7g7": 2185, "h7h1": 7135, "h7h2": 6325, "h7h3": 5515, "h7h4": 4705, "h7h5": 3895, "h7h6": 3085, "h7h8": 1465, "h7i7": 2365, "i6i5": 3995, "i9h9": 638, "i9i7": 2348, "i9i8": 1538},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    },
+    {
+      "id": "counter-at-119",
+      "initial_fen": "3k5/9/9/9/4c4/9/9/9/4A4/2BAK4 w - - 119 90",
+      "moves_iccs": [],
+      "note": "one ply before the draw, and so the highest that is encoded",
+      "pieces": [
+        ["e0"],
+        ["d0", "e1"],
+        ["c0"],
+        [],
+        [],
+        [],
+        [],
+        ["d9"],
+        [],
+        [],
+        [],
+        [],
+        ["e5"],
+        []
+      ],
+      "ones": [4, 93, 103, 182, 714, 1129],
+      "repeated": false,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 119,
+      "policy": {"c0e2": 1982, "e0f0": 454, "e1d2": 1903, "e1f0": 463, "e1f2": 2083},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    },
+    {
+      "id": "own-checks",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1",
+      "moves_iccs": ["e1f1", "f9e9", "f1e1", "e9f9"],
+      "note": "Red, to move, has given check with every move: once more around, and it loses",
+      "pieces": [
+        ["d0"],
+        [],
+        [],
+        [],
+        ["e1"],
+        [],
+        [],
+        ["f9"],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "ones": [3, 373, 716],
+      "repeated": true,
+      "own_checks": true,
+      "their_checks": false,
+      "halfmove": 4,
+      "policy": {"d0d1": 1083, "d0e0": 363, "e1a1": 823, "e1b1": 913, "e1c1": 1003, "e1d1": 1093, "e1e0": 373, "e1e2": 1993, "e1e3": 2803, "e1e4": 3613, "e1e5": 4423, "e1e6": 5233, "e1e7": 6043, "e1e8": 6853, "e1e9": 7663, "e1f1": 1273, "e1g1": 1363, "e1h1": 1453, "e1i1": 1543},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    },
+    {
+      "id": "their-checks",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/5R3/3K5 b - - 0 1",
+      "moves_iccs": ["f9e9", "f1e1", "e9f9", "e1f1"],
+      "note": "the same seen by Black, which wins if this goes on",
+      "pieces": [
+        ["f0"],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        ["d9"],
+        [],
+        [],
+        [],
+        ["f8"],
+        [],
+        []
+      ],
+      "ones": [5, 714, 1067],
+      "repeated": true,
+      "own_checks": false,
+      "their_checks": true,
+      "halfmove": 4,
+      "policy": {"f9e9": 365},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    },
+    {
+      "id": "checks-by-both",
+      "initial_fen": "3k5/9/4r4/3c5/9/3R5/9/9/4K4/3C5 w - - 0 1",
+      "moves_iccs": ["d4e4", "d6e6", "e4d4", "e6d6"],
+      "note": "both sides have given check with every move, which would be a draw",
+      "pieces": [
+        ["e1"],
+        [],
+        [],
+        [],
+        ["d4"],
+        ["d0"],
+        [],
+        ["d9"],
+        [],
+        [],
+        [],
+        ["e7"],
+        ["d6"],
+        []
+      ],
+      "ones": [13, 399, 453, 714, 1057, 1137],
+      "repeated": true,
+      "own_checks": true,
+      "their_checks": true,
+      "halfmove": 4,
+      "policy": {"d4e4": 3639, "e1f1": 1273},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    },
+    {
+      "id": "some-checks",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/6R2/3K5 w - - 0 1",
+      "moves_iccs": ["g1f1", "f9e9", "f1g1", "e9f9"],
+      "note": "Red has given check with one of two moves",
+      "pieces": [
+        ["d0"],
+        [],
+        [],
+        [],
+        ["g1"],
+        [],
+        [],
+        ["f9"],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "ones": [3, 375, 716],
+      "repeated": true,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 4,
+      "policy": {"d0d1": 1083, "d0e0": 363, "g1a1": 825, "g1b1": 915, "g1c1": 1005, "g1d1": 1095, "g1e1": 1185, "g1f1": 1275, "g1g0": 555, "g1g2": 2175, "g1g3": 2985, "g1g4": 3795, "g1g5": 4605, "g1g6": 5415, "g1g7": 6225, "g1g8": 7035, "g1g9": 7845, "g1h1": 1455, "g1i1": 1545},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    },
+    {
+      "id": "checks-without-repetition",
+      "initial_fen": "5k3/9/9/9/9/9/9/9/4R4/3K5 w - - 0 1",
+      "moves_iccs": ["e1f1", "f9e9"],
+      "note": "Red has given check with its only move, but the position is new",
+      "pieces": [
+        ["d0"],
+        [],
+        [],
+        [],
+        ["f1"],
+        [],
+        [],
+        ["e9"],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "ones": [3, 374, 715],
+      "repeated": false,
+      "own_checks": false,
+      "their_checks": false,
+      "halfmove": 2,
+      "policy": {"d0d1": 1083, "f1a1": 824, "f1b1": 914, "f1c1": 1004, "f1d1": 1094, "f1e1": 1184, "f1f0": 464, "f1f2": 2084, "f1f3": 2894, "f1f4": 3704, "f1f5": 4514, "f1f6": 5324, "f1f7": 6134, "f1f8": 6944, "f1f9": 7754, "f1g1": 1364, "f1h1": 1454, "f1i1": 1544},
+      "provenance": {
+        "kind": "generated",
+        "source": "training/tests/encoding_fixture.py"
+      }
+    }
+  ],
+  "values": [
+    {
+      "id": "red_win-red",
+      "result": "red_win",
+      "side": "red",
+      "index": 0,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "contract §7.4"
+      }
+    },
+    {
+      "id": "red_win-black",
+      "result": "red_win",
+      "side": "black",
+      "index": 2,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "contract §7.4"
+      }
+    },
+    {
+      "id": "draw-red",
+      "result": "draw",
+      "side": "red",
+      "index": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "contract §7.4"
+      }
+    },
+    {
+      "id": "draw-black",
+      "result": "draw",
+      "side": "black",
+      "index": 1,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "contract §7.4"
+      }
+    },
+    {
+      "id": "black_win-red",
+      "result": "black_win",
+      "side": "red",
+      "index": 2,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "contract §7.4"
+      }
+    },
+    {
+      "id": "black_win-black",
+      "result": "black_win",
+      "side": "black",
+      "index": 0,
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "contract §7.4"
+      }
+    }
+  ]
+}

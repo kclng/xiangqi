@@ -74,6 +74,26 @@ class Game:
         return self._times[self.position.key]
 
     @property
+    def always_checked(self) -> tuple[bool, bool]:
+        """By color, whether it gave check with every move since the position last came up.
+
+        Of no side if the position is new.
+        """
+        if self.occurrences == 1:
+            return (False, False)
+        key = self.position.key
+        last = len(self._moves) - 1
+        while self._positions[last].key != key:
+            last -= 1
+        # A move gave check if the side to move after it is in check.
+        since = self._positions[last + 1 :]
+        red, black = (
+            all(position.in_check for position in since if position.side != color)
+            for color in (RED, BLACK)
+        )
+        return (red, black)
+
+    @property
     def legal_moves(self) -> tuple[Move, ...]:
         """None once the game is over."""
         return () if self.is_over else self.position.legal_moves
@@ -114,15 +134,8 @@ class Game:
         return PLAYING
 
     def _judge_repetition(self) -> GameStatus:
-        """Who gave check all the time since the position came up for the second time (§5.1)?"""
-        key = self.position.key
-        second = [i for i, position in enumerate(self._positions) if position.key == key][1]
-        # A move gave check if the side to move after it is in check.
-        since = self._positions[second + 1 :]
-        always = [
-            all(position.in_check for position in since if position.side != color)
-            for color in (RED, BLACK)
-        ]
+        """The position has come up for the third time (§5.1)."""
+        always = self.always_checked
         if always[RED] == always[BLACK]:
             return GameStatus(DRAW, "repetition")
         return win_for(BLACK if always[RED] else RED, "perpetual_check")

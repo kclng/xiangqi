@@ -17,14 +17,15 @@ from xiangqi.board import (
 from xiangqi.fen import FenError, format_fen, parse_fen
 from xiangqi.game import BLACK_WIN, ONGOING, RED_WIN, Game
 from xiangqi.playouts import FIXTURES
-from xiangqi.record import RecordError, parse_record, read_record, to_record
+from xiangqi.record import CONTRACT_VERSION, RecordError, parse_record, read_record, to_record
 
 
 def load(kind: str, field: str = "cases") -> list[dict]:
     data = json.loads((FIXTURES / f"{kind}.json").read_text("utf-8"))
     assert data["schema"] == f"xiangqi-fixtures/{kind}"
     assert data["fixture_schema_version"] == 1
-    assert data["contract_version"] == 0
+    # Only these have changed since version 0.
+    assert data["contract_version"] == (1 if kind in ("record", "encoding") else 0)
     cases = data[field]
     assert cases and all(case["provenance"]["source"] for case in cases)
     ids = [case.get("id", case.get("move")) for case in cases]
@@ -167,7 +168,7 @@ def test_record(case):
         return
     game, status, provenance = read_record(case["record"])
     written = to_record(game, provenance, status)
-    assert written == case["record"]
+    assert written == {**case["record"], "contract_version": CONTRACT_VERSION}
     assert read_record(json.loads(json.dumps(written))).status == status
 
 

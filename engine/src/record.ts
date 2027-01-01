@@ -11,8 +11,10 @@ import { type GameState, isPlyCap, replay } from './game.js';
 import type { Position } from './position.js';
 import { type GameReason, type GameResult, RULESET, pairStatus } from './status.js';
 
-/** The rules contract version this engine implements (docs/contract.md). */
-export const CONTRACT_VERSION = 0;
+/** The contract version this engine implements and writes (docs/contract.md). */
+export const CONTRACT_VERSION = 1;
+/** Nothing about games has changed since version 0, so its records are still read. */
+const READABLE: readonly unknown[] = [0, 1];
 
 export interface GameRecord {
   readonly contract_version: typeof CONTRACT_VERSION;
@@ -90,7 +92,7 @@ export function readGameRecord(value: unknown): GameState {
     if (!FIELDS.includes(field)) throw new GameRecordError(field, `unknown field: ${field}`);
   }
 
-  if (value.contract_version !== CONTRACT_VERSION) {
+  if (!READABLE.includes(value.contract_version)) {
     throw invalid('contract_version', value.contract_version);
   }
   if (value.ruleset !== RULESET) throw invalid('ruleset', value.ruleset);

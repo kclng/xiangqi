@@ -109,9 +109,8 @@ From Milestone 2, PR 1:
   want a cancel message that the search checks, and killing only as the last resort.
 - **Who played** (bot, settings, seed) is saved next to the game record, not in its
   `provenance`. Put it there once records leave the browser, for example as training data.
-- **No learned resignation** (Kevin, `docs/decisions.md`, PR 2b decision 3). Keep
-  resigning out of the policy encoding and the training targets when the
-  encoding is frozen in Milestone 3.
+- **No learned resignation** (Kevin, `docs/decisions.md`, PR 2b decision 3). The policy
+  encoding has no resigning. Keep it out of the training targets, too.
 - **No resign cutoff in self-play for now** (same decision). Spec §5, Milestone 5
   lists "resign/adjudication thresholds"; leave the resign threshold disabled, so
   self-play games are played until the rules or the ply cap end them. Revisit
@@ -123,9 +122,24 @@ From Milestone 2, PR 1:
   a while. Checkpoints have to be saved elsewhere before that, and not in git beyond the limits
   of spec §3.4. Decide where before the first run worth keeping. Proposed: the Releases of a
   separate private repository, if the server can upload there.
+- **For the network** (reviews of Milestone 3, PRs 1 and 2):
+  - Leave out moves that are not legal in a way that also works with 16-bit numbers.
+  - Three planes have the same value everywhere. Normalization can wash that out, so check that
+    the network still sees them, or give them to it in a second place.
+  - If it is slow to learn good moves, compare other ways to get to the 8,100 numbers, before the
+    training data of Milestone 4 is made (spec §3.3).
+  - One function for P(win) − P(loss), in both languages, and the test that a mate in one is worth
+    about +1. Both come with the first search that uses a network.
+  - Encoding many positions at once in Python, if one at a time turns out to be too slow.
+  - Recurrence (Kevin's idea): the network could carry a memory from move to move. The encoding
+    and our game records allow it. But every position in a search would need its own memory, and
+    training would need whole games in order. An experiment for after the first trained network.
+- **Python, small things left as they are:** the tests have no type checks, and `Game.push` takes
+  `True` for square 1.
 - **Stopping and resuming a run** has to bring back more than the weights: the optimizer, the
   learning rate schedule, the random numbers and the place in the data. Test it by comparing a
-  run that was stopped with one that was not.
+  run that was stopped with one that was not: on the same machine, the weights have to be exactly
+  the same.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
   choice itself waits for the benchmark at the spec §3.1 decision gate).
   Simulation and inference are coupled, so design them together:

@@ -4,7 +4,8 @@ Python + PyTorch pipeline: dataset loading, model definition, training, ONNX exp
 and evaluation. See §3.1, §3.3, §3.5 and §3.6 of the
 [spec](../docs/claude-spec-handoff-v4.md).
 
-**Status:** the rules are complete. Encoding, network and training come next (Milestone 3).
+**Status:** the rules and the encoding are complete. The network and training come next
+(Milestone 3).
 
 ```sh
 python3 -m venv .venv && source .venv/bin/activate   # once; Python 3.12 or 3.13
@@ -19,8 +20,9 @@ npm run check:python                                 # format, lint, types and t
 - `xiangqi/fen.py`: reading and writing FEN, strict and permissive.
 - `xiangqi/game.py`: a game under `house-v1`, and how it ends. `push` and `pop` moves.
 - `xiangqi/record.py`: game records as JSON.
+- `xiangqi/encoding.py`: what a network sees, and what its answers mean.
 - `xiangqi/playouts.py`: random games to compare with the TypeScript engine.
-- `xiangqi/benchmark.py`: how fast the rules are.
+- `xiangqi/benchmark.py`: how fast the rules and the encoding are.
 
 ## How the rules are checked
 
@@ -30,7 +32,7 @@ TypeScript engine, so that the two check each other:
 - every case in [`shared/fixtures/`](../shared/fixtures/README.md), also mirrored and with the
   colors swapped;
 - random games: both play the same ones, and after every move the FEN, check, repetition count,
-  result and all legal moves must be the same. CI compares about 60,000 positions.
+  result, all legal moves and the encoding must be the same. CI compares about 60,000 positions.
   `PLAYOUT_ROUNDS=25 pytest` compares about 380,000.
 
 ## Speed
@@ -38,3 +40,4 @@ TypeScript engine, so that the two check each other:
 `python -m xiangqi.benchmark` plays 200 random games from the initial position, always the same,
 and checks after every move whether the game is over. On one core of the development server that
 is about 14,000 moves a second. The TypeScript engine did about 40,000 in similar games there.
+Encoding is fast in comparison, at about 110,000 positions a second.

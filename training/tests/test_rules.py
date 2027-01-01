@@ -110,7 +110,7 @@ def test_random_games_go_as_in_the_typescript_engine():
     )
     assert run.returncode == 0, run.stderr
     theirs = run.stdout.splitlines()
-    before = None
+    before = "the start"
     for ours, other in zip_longest(playouts(rounds), theirs):
         # Every line starts with the number of the game and the last move.
         assert ours == other, f"after: {before}"

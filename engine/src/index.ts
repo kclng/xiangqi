@@ -35,3 +35,13 @@ export type { Random } from './random.js';
 export { randomFor } from './random.js';
 export { greedyMove, randomMove } from './bots.js';
 export { perft, perftDivide } from './perft.js';
+export {
+  ENCODING,
+  INPUT_SIZE,
+  PLANES,
+  POLICY_SIZE,
+  encode,
+  policyIndex,
+  policyMove,
+  valueIndex,
+} from './encoding.js';

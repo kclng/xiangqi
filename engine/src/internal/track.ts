@@ -152,15 +152,21 @@ export class Track {
 
   /** A third occurrence, with the second at ply `second` (contract §5.1). */
   private judgeRepetition(second: number): GameStatus {
+    const { toMove, other } = this.alwaysChecked(second);
+    if (toMove === other) return drawBy('repetition');
+    const winner = other ? this.board.side : (-this.board.side as Side);
+    return winFor(colorFromSide(winner), 'perpetual_check');
+  }
+
+  /** Whether the side to move, and the other one, gave check with every move since ply `since`. */
+  alwaysChecked(since: number): { toMove: boolean; other: boolean } {
     const now = this.moves.length;
     // The move that led to ply i gave check if the side to move there is in
     // check. The side not to move now played the moves that led to now, now-2, …
-    let lastMover = true;
+    let toMove = true;
     let other = true;
-    for (let i = now; i > second; i -= 2) lastMover &&= this.checks[i]!;
-    for (let i = now - 1; i > second; i -= 2) other &&= this.checks[i]!;
-    if (lastMover === other) return drawBy('repetition');
-    const winner = lastMover ? this.board.side : (-this.board.side as Side);
-    return winFor(colorFromSide(winner), 'perpetual_check');
+    for (let i = now; i > since; i -= 2) other &&= this.checks[i]!;
+    for (let i = now - 1; i > since; i -= 2) toMove &&= this.checks[i]!;
+    return { toMove, other };
   }
 }

@@ -33,6 +33,7 @@ not vendored into this repository; each is distributed under its own license.
 | prettier                       | dev: formatting                      | MIT        |
 | playwright-core                | dev: browser test                    | Apache-2.0 |
 | @types/node                    | dev: Node type definitions for tests | MIT        |
+| numpy (Python)                 | training                             | BSD-3      |
 | pytest (Python)                | dev: tests                           | MIT        |
 | ruff (Python)                  | dev: lint and formatting             | MIT        |
 | mypy (Python)                  | dev: type checks                     | MIT        |
