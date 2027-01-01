@@ -148,7 +148,7 @@ From Milestone 2, PR 1:
       CPU cores, and training takes about 800 of them. No loading in parallel needed.
     - Pick out the logits of legal moves, make them 32-bit, and only then apply the softmax. Masking
       with minus infinity makes the loss NaN when a target has more than one move.
-    - Weights in 32 bits always. On a graphics card, try bf16 for the calculations (autocast), and
+    - Weights in 32 bits always, and nothing below bf16 in training (Kevin). On a graphics card, try bf16 for the calculations (autocast), and
       keep it if it is faster. Our server's processor has no bf16: it was three times slower.
     - `channels_last` was about 50% faster here. `torch.compile` added up to 10%, so it is optional.
     - Exact resuming needs `use_deterministic_algorithms(True)`, which can cost speed. Measure how

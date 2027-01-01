@@ -349,6 +349,8 @@ The network, untrained, and the speed test. Proposed:
 6. **Two of the sizes are also measured in 8 bits.** On the server that is more than twice as fast, and
    half as large again. It makes a network less exact, by how much we can only tell once one is
    trained. So for now it only helps to choose the size.
+   **Training never goes below bf16** (Kevin): 8 bits are only for running a finished network, and
+   only if it plays about as well in matches against itself in 32 bits.
 7. **ONNX Runtime with one thread.** GitHub Pages cannot send the headers that more threads need.
    The runtime itself is 15 MB, or 4 MB compressed: more than any of the networks. It is only
    loaded by what uses it.
