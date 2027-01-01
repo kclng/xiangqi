@@ -4,6 +4,7 @@ import json
 import random
 from dataclasses import replace
 from datetime import UTC, datetime
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -193,6 +194,49 @@ def test_a_game_counts_once(positions):
     assert len(join([once, positions])) == len(positions)
 
 
+def test_of_two_equal_games_the_one_that_says_more_stays(positions):
+    plain = from_games(records([play(1), play(2)]))
+    # As a teacher would: all legal moves of the second game have a chance.
+    legal = np.diff(plain.first)
+    even = np.repeat(1 / legal, legal).astype(np.float16)
+    second = np.repeat(plain.game == 1, legal)
+    taught = replace(plain, chances=np.where(second, even, plain.chances))
+    silent = replace(plain, chances=np.zeros_like(plain.chances))
+    named = replace(plain, sources=[{"seed": "any", "license": "MIT"}])
+    for parts in ([plain, taught], [taught, plain], [silent, taught, plain]):
+        kept = join(parts)
+        assert len(kept) == len(plain)
+        chances = {len(np.unique(kept.chances[first:last])) for first, last in _games(kept)}
+        # Only 0 and 1 in the one, and more in the other.
+        assert min(chances) == 2 < max(chances)
+    for parts in ([plain, named], [named, plain]):
+        assert join(parts).sources == named.sources
+    # Also if they are all in one file.
+    rows = np.concatenate([np.arange(len(plain))] * 2)
+    assert len(rows) == 2 * len(plain)
+    twice = replace(
+        plain,
+        **{n: a[rows] for n, a in plain.arrays().items() if n not in _BY_MOVE},
+        game=np.concatenate([plain.game, plain.game + np.int32(2)]),
+        first=np.concatenate([plain.first[:-1], plain.first + len(plain.moves)]),
+        moves=np.tile(plain.moves, 2),
+        chances=np.tile(plain.chances, 2),
+        keys=np.tile(plain.keys, 2),
+        source=np.tile(plain.source, 2),
+    )
+    assert join([twice]).digest() == plain.digest()
+
+
+_BY_MOVE = ("game", "first", "moves", "chances", "keys", "source")
+
+
+def _games(data: Positions) -> list[tuple[int, int]]:
+    """Where the moves of each game are."""
+    starts = np.flatnonzero(np.diff(data.game, prepend=-1))
+    bounds = [*data.first[starts].tolist(), len(data.moves)]
+    return list(pairwise(bounds))
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -338,7 +382,7 @@ def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(
     assert all(torch.equal(ours[name], theirs[name]) for name in ours)
     assert all(tensor.dtype != torch.bfloat16 for tensor in ours.values())
     parts = json.loads((tmp_path / "b" / "run.json").read_text("utf-8"))["parts"]
-    assert [part["from"] for part in parts] == [0, 5]
+    assert [(part["from"], part["every"]) for part in parts] == [(0, 100), (5, 100)]
     # And it is not simply always the same.
     other = Run(replace(settings, seed=2), positions, device)
     other.train_step()
@@ -372,11 +416,37 @@ def test_a_run_goes_on_after_a_crash_between_log_and_checkpoint(positions, tmp_p
 
 @pytest.mark.parametrize(
     "wrong",
-    [{"steps": 0}, {"batch": 0}, {"blocks": 0}, {"learning_rate": float("nan")}, {"warm_up": -1}],
+    [
+        {"steps": 0},
+        {"steps": 1.5},
+        {"steps": True},
+        {"bf16": 1},
+        {"weight_decay": True},
+        {"batch": 0},
+        {"blocks": 0},
+        {"learning_rate": float("nan")},
+        {"warm_up": -1},
+    ],
 )
 def test_settings_that_make_no_sense_are_refused(wrong):
     with pytest.raises(ValueError, match=next(iter(wrong))):
         Settings(**wrong)
+
+
+def test_a_run_goes_on_without_its_log(positions, tmp_path):
+    run = Run(TINY, positions, CPU)
+    assert not train(run, tmp_path, 2, 64, lambda: run.step == 4)
+    for name in ("run.json", "log.jsonl"):
+        (tmp_path / name).unlink()
+    again = Run(TINY, positions, CPU)
+    again.restore(tmp_path / "checkpoint.pt")
+    assert train(again, tmp_path, 4, 64, lambda: False)
+    log = (tmp_path / "log.jsonl").read_text("utf-8").splitlines()
+    assert [json.loads(line)["step"] for line in log] == [8, 12]
+    # Also if it was done already, and there is nothing to say.
+    for name in ("run.json", "log.jsonl"):
+        (tmp_path / name).unlink()
+    assert train(again, tmp_path, 4, 64, lambda: False)
 
 
 def test_it_learns(positions):

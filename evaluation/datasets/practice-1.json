@@ -1,0 +1,8 @@
+{
+  "recipe": {
+    "about": "code-medium against itself. To try out the training, and too small and too uniform for more than that.",
+    "license": "MIT",
+    "openings": { "count": 480, "plies": 8, "firstSeed": 1000001, "limit": 50, "depth": 4 },
+    "players": [["code-medium", "code-medium"]]
+  }
+}

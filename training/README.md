@@ -4,8 +4,8 @@ Python + PyTorch pipeline: dataset loading, model definition, training, ONNX exp
 and evaluation. See §3.1, §3.3, §3.5 and §3.6 of the
 [spec](../docs/claude-spec-handoff-v4.md).
 
-**Status:** the rules, the encoding, the network and training are there. Self-play and matches come
-next (Milestone 3).
+**Status:** the rules, the encoding, the network and training are there. Matches and
+ratings are in [`evaluation/`](../evaluation/README.md). Self-play comes later.
 
 ```sh
 python3 -m venv .venv && source .venv/bin/activate   # once; Python 3.12 or 3.13
@@ -25,10 +25,10 @@ is out of date, and `tests/constraints.py` makes it again.
 
 ```sh
 npm run build -w @xiangqi/engine
-mkdir -p data
-node scripts/bot-games.mjs medium medium 100 1 > data/games.jsonl   # code-medium against itself
-python -m xiangqi.dataset data/games.npz data/games.jsonl
-python -m xiangqi.train runs/first data/games.npz --steps 2000
+node evaluation/src/make-dataset.ts practice-1       # code-medium against itself
+python -m xiangqi.dataset data/practice-1.npz data/practice-1.jsonl
+python -m xiangqi.train runs/first data/practice-1.npz --steps 2000
+node evaluation/src/rate.ts runs/first/network.onnx  # how strong it is
 python -m xiangqi.report runs/first runs/second      # compares them
 ```
 

@@ -59,9 +59,15 @@ class Settings:
     seed: int = 1
 
     def __post_init__(self) -> None:
-        for name, least in (("blocks", 1), ("channels", 1), ("steps", 1), ("batch", 1)):
-            if getattr(self, name) < least:
-                raise ValueError(f"{name}: at least {least}")
+        for field in fields(self):
+            value = getattr(self, field.name)
+            # As in the default: no 1.5 steps, and no True for a number. But 1 is fine for 1.0.
+            kinds = (int, float) if isinstance(field.default, float) else (type(field.default),)
+            if type(value) not in kinds:
+                raise ValueError(f"{field.name}: {value!r} is not {kinds[-1].__name__}")
+        for name in ("blocks", "channels", "steps", "batch"):
+            if getattr(self, name) < 1:
+                raise ValueError(f"{name}: at least 1")
         for name in ("learning_rate", "warm_up", "weight_decay", "value_weight", "seed"):
             # Written so that it also refuses what is not a number.
             if not 0 <= getattr(self, name) < math.inf:
@@ -75,16 +81,16 @@ class Losses(NamedTuple):
     value: Tensor
 
 
-def losses(policy: Tensor, value: Tensor, batch: Batch) -> Losses:
-    """Cross-entropies. 0 where the data has no move or no value to learn.
+def legal_logits(policy: Tensor, batch: Batch) -> Tensor:
+    """In the order of `batch.moves`. In 32 bits, whatever the network calculated in."""
+    # Not minus infinity for the others: that times a chance of 0 is not a number.
+    return policy.float().gather(1, batch.moves).masked_fill(~batch.legal, -1e9)
 
-    In 32 bits, whatever the network calculated in.
-    """
-    # Only of legal moves. Not minus infinity for the others: that times a chance of 0 is not a
-    # number.
-    logits = policy.float().gather(1, batch.moves).masked_fill(~batch.legal, -1e9)
+
+def losses(policy: Tensor, value: Tensor, batch: Batch) -> Losses:
+    """Cross-entropies. 0 where the data has no move or no value to learn."""
     return Losses(
-        -(batch.chances * logits.log_softmax(1)).sum(1),
+        -(batch.chances * legal_logits(policy, batch).log_softmax(1)).sum(1),
         -(batch.value * value.float().log_softmax(1)).sum(1),
     )
 
@@ -252,7 +258,7 @@ class Run:
             batch = self.data.batch(part, torch.zeros(len(part), dtype=torch.bool).to(self.device))
             policy, value = self._answers(batch)
             found = losses(policy, value, batch)
-            logits = policy.float().gather(1, batch.moves).masked_fill(~batch.legal, -1e9)
+            logits = legal_logits(policy, batch)
             learned = batch.chances.sum(1) > 0
             right = logits.argmax(1) == batch.chances.argmax(1)
             sums += torch.stack(
@@ -290,7 +296,11 @@ class Run:
         }
         if path.exists():
             # A copy, so that there is a checkpoint at every moment.
-            shutil.copyfile(path, path.with_name(f"previous-{path.name}"))
+            with path.open("rb") as old:
+                replace_file(
+                    path.with_name(f"previous-{path.name}"),
+                    lambda file: shutil.copyfileobj(old, file),
+                )
         replace_file(path, lambda file: torch.save(state, file))
 
     def restore(self, path: Path) -> None:
@@ -333,15 +343,24 @@ def train(run: Run, folder: Path, every: int, sample: int, should_stop: Callable
     lines, parts = [], []
     # Without what came after the checkpoint, which will be done again.
     if run.step > 0:
-        before = json.loads(about.read_text("utf-8"))
-        if before["measuring"]["sample"] != sample:
-            # With others, the same network would get other numbers.
-            raise ValueError(f"this run is measured with {before['measuring']['sample']} positions")
-        parts = [part for part in before["parts"] if part["from"] < run.step]
-        lines = log.read_text("utf-8").splitlines()
-        lines = [line for line in lines if json.loads(line)["step"] <= run.step]
+        if about.exists():
+            before = json.loads(about.read_text("utf-8"))
+            if before["measuring"]["sample"] != sample:
+                # With others, the same network would get other numbers.
+                size = before["measuring"]["sample"]
+                raise ValueError(f"this run is measured with {size} positions")
+            parts = [part for part in before["parts"] if part["from"] < run.step]
+        else:
+            print(f"{about} is gone: the report will not say how this run began")
+        if log.exists():
+            lines = log.read_text("utf-8").splitlines()
+            lines = [line for line in lines if json.loads(line)["step"] <= run.step]
+        else:
+            print(f"{log} is gone: the report will only show what comes now")
     if run.step == run.settings.steps:
-        write_report([folder])
+        # Without the two files, there is nothing to say about it. But it is done.
+        if lines and parts:
+            write_report([folder])
         return True
 
     choose = torch.Generator().manual_seed(_seed(run.settings.seed, 2))
@@ -352,13 +371,13 @@ def train(run: Run, folder: Path, every: int, sample: int, should_stop: Callable
     parts.append(
         {
             "from": run.step,
+            "every": every,
             "time": datetime.now(UTC).isoformat(timespec="seconds"),
             "commit": _commit(),
             "environment": environment(run.device),
         }
     )
     measuring = {
-        "every": every,
         "sample": sample,
         "seen_games": run.games(seen),
         "unseen_games": run.games(unseen),
@@ -444,11 +463,15 @@ def main(arguments: list[str] | None = None) -> None:
     make_repeatable()
     folder: Path = options["folder"]
     folder.mkdir(parents=True, exist_ok=True)
-    positions = join([load(path) for path in options["data"]])
+    parts = [load(path) for path in options["data"]]
+    positions = join(parts)
     print(summary(positions))
+    twice = sum(len(part.keys) for part in parts) - len(positions.keys)
+    if twice:
+        print(f"left out {twice:,} games that were there already")
     run = Run(settings, positions, torch.device(options["device"]))
     # On a graphics card, they are there now and no longer needed here.
-    del positions
+    del positions, parts
     if (folder / "checkpoint.pt").exists():
         run.restore(folder / "checkpoint.pt")
         print(f"goes on after step {run.step}")

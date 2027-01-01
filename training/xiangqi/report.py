@@ -396,7 +396,9 @@ def _details(run: RunLog) -> list[list[str]]:
     about, settings, data = run.about, run.about["settings"], run.about["data"]
     positions = f"{data['training']:,} to train with, {data['held_back']:,} held back"
     measuring, parts = about["measuring"], about["parts"]
-    measured = f"{measuring['sample']:,} positions at most, every {measuring['every']:,} steps. "
+    # Before January 2027, it was next to the sample.
+    every = parts[-1].get("every") or measuring["every"]
+    measured = f"{measuring['sample']:,} positions at most, every {every:,} steps. "
     measured += f"New games: {measuring['unseen_games']:,}"
     times = run.last["step"] * settings["batch"] / data["training"]
     return [

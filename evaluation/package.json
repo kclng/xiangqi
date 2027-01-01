@@ -1,0 +1,19 @@
+{
+  "name": "@xiangqi/evaluation",
+  "version": "0.0.0",
+  "private": true,
+  "description": "How strong bots and networks are: matches, ratings, and games to learn from",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsc -p ../engine/tsconfig.build.json && vitest run"
+  },
+  "dependencies": {
+    "@xiangqi/engine": "0.0.0",
+    "onnxruntime-web": "1.31.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}
