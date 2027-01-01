@@ -340,8 +340,8 @@ const tests = {
   async 'the speed test runs every network, and they give the right answers'() {
     const app = await open('speed.html#quick');
     await app.button('Start').tap();
-    // Wrong answers would end it with "It failed".
-    await app.tab.getByText('Done.').waitFor({ timeout: 30_000 });
+    // With a wrong answer, or a network that fails, it would be "Done, with problems".
+    await app.tab.getByText('Done.', { exact: true }).waitFor({ timeout: 30_000 });
     assert.deepEqual(await app.tab.locator('#rows th').allInnerTexts(), [
       '4x48',
       '6x64',

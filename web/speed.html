@@ -32,8 +32,9 @@
         </table>
       </div>
       <p>
-        “MB” is the download, and “ms” the time for one position. “In 10 s” is how many positions a
-        bot could look at if it thinks for that long.
+        “MB” is the download, without the 15 MB that all share. “ms” is the time for one position.
+        “In 10 s” is how many positions a bot could look at in that time, at most: its own thinking
+        comes on top.
       </p>
       <p><button id="copy" type="button">Copy the results</button></p>
       <pre id="text"></pre>
@@ -41,7 +42,7 @@
     <h2>Long test</h2>
     <p>
       One network for five minutes, to see whether the device gets slower as it gets warm. Look at
-      the battery before and after: this page cannot.
+      the battery before and after: this page cannot. Let the device cool down first.
     </p>
     <p>
       <select id="choice" aria-label="Network">

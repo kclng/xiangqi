@@ -337,23 +337,33 @@ The network, untrained, and the speed test. Proposed:
    are the same everywhere (repetition, checks, the counter) directly, next to what the tower makes
    of them.
 2. **Batch normalization.** The spec leans towards group normalization, which is safer with few
-   positions at a time. But we will train with hundreds at a time. And it has two advantages here:
-   it costs nothing on the phone, where group normalization would (about a quarter more time on
-   the server), and it does not weaken what is the same on the whole board.
-3. **Four sizes to measure:** 4×48, 6×64, 8×96 and 10×128 (blocks × channels). The largest is about
-   6 MB, near the limit of 10 MB. The size is chosen after the test on Kevin's iPhone.
+   positions at a time. But we will train with hundreds at a time. And it has two advantages here.
+   The export folds it into the convolutions, so that it takes no time on the phone, where group
+   normalization would (about a quarter more on the server). And it does not weaken what is the
+   same on the whole board. Its risk is that training and playing do not normalize in the same
+   way, so training has to watch that (`docs/follow-ups.md`).
+3. **Four sizes to measure:** 4×48, 6×64, 8×96 and 10×128 (blocks × channels). The spec
+   allows a network 5 MB as a target and 10 MB at most. In 16 bits the largest has 6.1 MB, so it
+   misses the target but not the limit, and in 8 bits it has 3 MB. ONNX Runtime is not part of that
+   (decision 7).
+   Kevin's iPhone decides the size. The first run there is to try it out. The choice needs at least
+   three runs that agree, and the long test, and leaves room for what a search does itself,
+   which is not measured yet.
 4. **The phone makes up the weights** of the speed test. How fast a network is does not depend on
    them, and so nothing large is stored in git.
 5. **Networks are stored with 16-bit weights and run with 32 bits.** That halves the download. In
-   a test with random weights, the answers changed by less than 0.0001.
-6. **Two of the sizes are also measured in 8 bits.** On the server that is more than twice as fast, and
-   half as large again. It makes a network less exact, by how much we can only tell once one is
+   a test with random weights, the answers changed by less than 0.0001. The speed test runs exactly
+   this form, since Safari also has to turn the weights back into 32 bits.
+6. **Two of the sizes are also measured in 8 bits.** On the server that is about twice as fast, and half
+   as large again. Every channel has its own scale, which is as fast as one for all and more
+   exact. It still makes a network less exact, by how much we can only tell once one is
    trained. So for now it only helps to choose the size.
    **Training never goes below bf16** (Kevin): 8 bits are only for running a finished network, and
    only if it plays about as well in matches against itself in 32 bits.
 7. **ONNX Runtime with one thread.** GitHub Pages cannot send the headers that more threads need.
-   The runtime itself is 15 MB, or 4 MB compressed: more than any of the networks. It is only
-   loaded by what uses it.
+   The runtime itself is 15 MB, or 4 MB compressed. It comes on top of the network, once. Whether
+   GitHub Pages compresses it is not known yet: the speed test shows it. It is only loaded by what
+   uses it. Python uses the same version, and a test checks that.
 
-On the development server, in Chrome, one position takes 1.8, 4.5, 12 and 28 ms, and in 8 bits
-2 ms for 6×64 and 11 ms for 10×128. Several at a time are hardly faster for each.
+On the development server, in Chrome, one position takes 2.0, 4.5, 13 and 28 ms, and in 8 bits
+2.3 ms for 6×64 and 12 ms for 10×128. Sixteen at a time are up to 15% faster for each.

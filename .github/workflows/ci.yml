@@ -22,6 +22,7 @@ jobs:
       # One name per attempt, or "Re-run all jobs" would leave two and fail to deploy.
       # Passed on, because re-running only `deploy` uses an earlier attempt's artifact.
       artifact: ${{ steps.page.outputs.artifact }}
+      files: ${{ steps.page.outputs.files }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,6 +38,7 @@ jobs:
       - id: page
         run: |
           echo "hash=$(sha256sum < web/dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "files=$(cd web/dist && find . -type f -printf '%P ')" >> "$GITHUB_OUTPUT"
           echo "artifact=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       # Deploy exactly the build that was just checked.
       - if: github.event_name == 'push'
@@ -64,10 +66,18 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            training/pyproject.toml
+            training/constraints.txt
       - run: npm ci
       - run: npm run build -w @xiangqi/engine
-      # From PyTorch's own site: the usual package brings gigabytes for graphics cards.
-      - run: pip install -e 'training[dev,train]' --extra-index-url https://download.pytorch.org/whl/cpu
+      # PyTorch from its own site: the usual package brings gigabytes for graphics cards. Alone,
+      # so that nothing else can come from there, and the rest only from PyPI.
+      - run: >-
+          pip install --no-deps --index-url https://download.pytorch.org/whl/cpu
+          "$(grep -o 'torch==[0-9.]*' training/pyproject.toml)"
+      - run: pip install -e 'training[dev,train]' -c training/constraints.txt
       - run: npm run check:python
 
   deploy:
@@ -91,6 +101,7 @@ jobs:
         env:
           PAGE: ${{ steps.deployment.outputs.page_url }}
           HASH: ${{ needs.check.outputs.page-hash }}
+          FILES: ${{ needs.check.outputs.files }}
         run: |
           # The old page can stay cached for a while. A new query string avoids that.
           for try in 1 2 3 4 5 6 7 8 9 10; do
@@ -99,8 +110,7 @@ jobs:
             if [ "$try" = 10 ]; then echo 'Deployed, but the new page did not show up in time. Look at it before re-running.'; exit 1; fi
             sleep 10
           done
-          files=$(grep -oE '(src|href)="\./[^"]+"' index.html | cut -d'"' -f2)
-          for file in $files icon-512.png licenses.txt speed.html onnxruntime-licenses.txt; do
+          for file in $FILES; do
             curl -fsS --max-time 20 --retry 5 --retry-all-errors "$PAGE$file" -o /dev/null
             echo "ok $file"
           done

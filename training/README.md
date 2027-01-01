@@ -9,13 +9,16 @@ and evaluation. See §3.1, §3.3, §3.5 and §3.6 of the
 
 ```sh
 python3 -m venv .venv && source .venv/bin/activate   # once; Python 3.12 or 3.13
-pip install -e 'training[dev,train]'                 # once; from the repository root
+pip install -e 'training[dev,train]' -c training/constraints.txt   # once; from the root
 npm run build -w @xiangqi/engine                     # for the comparison with TypeScript
 npm run check:python                                 # format, lint, types and tests
 ```
 
-On Linux, PyTorch brings several gigabytes for graphics cards. Without one, add
-`--extra-index-url https://download.pytorch.org/whl/cpu` for a much smaller one.
+On Linux, PyTorch brings several gigabytes for graphics cards. Without one, first install a much
+smaller one, as [CI](../.github/workflows/ci.yml) does:
+`pip install --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.16.0`.
+
+`constraints.txt` has the exact versions of what our packages need themselves.
 
 ## Files
 
@@ -26,8 +29,8 @@ On Linux, PyTorch brings several gigabytes for graphics cards. Without one, add
 - `xiangqi/encoding.py`: what a network sees, and what its answers mean.
 - `xiangqi/model.py`: the network, in any size.
 - `xiangqi/export.py`: from PyTorch to ONNX, which the web app runs.
-- `xiangqi/speed_test.py`: makes the networks of the web app's speed test page. Run it again after a
-  change to the network.
+- `xiangqi/speed_networks.py`: makes the networks of the web app's speed test page. Run it again
+  after a change to the network.
 - `xiangqi/playouts.py`: random games to compare with the TypeScript engine.
 - `xiangqi/benchmark.py`: how fast the rules and the encoding are.
 

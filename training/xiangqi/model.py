@@ -9,10 +9,8 @@ from torch import Tensor, nn
 from torch.nn import functional
 
 from .board import FILES, RANKS, SQUARES
-from .encoding import PLANES, POLICY_SIZE, Value
+from .encoding import CONSTANT_PLANES, PLANES, POLICY_SIZE, Value
 
-# The last planes have one value for the whole board.
-CONSTANT_PLANES = 4
 _VALUE_CHANNELS = 8
 _VALUE_HIDDEN = 64
 

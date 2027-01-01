@@ -20,8 +20,12 @@ npm run test:browser   # plays the built app in Chrome, or in the browser CHROME
 
 `speed.html` measures how fast networks of four sizes run on a device. It is for us and not linked
 from the game. `src/speed/worker.ts` does the measuring, and makes up the weights, so that no
-weights have to be stored. `training/xiangqi/speed_test.py` makes the files in
+weights have to be stored. `training/xiangqi/speed_networks.py` makes the files in
 `src/speed/networks/`, with the answers that the page must get.
+
+Every network is measured in two rounds, the second in the opposite order, so that a device that gets
+warm shows up as a difference. The times are means over about a second, because Safari's clock only
+shows whole milliseconds. They are for the network alone: the work of a search comes on top.
 
 ## How it is put together
 

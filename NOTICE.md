@@ -51,5 +51,8 @@ dependencies. The build writes their license texts to `licenses.txt`, which is p
 next to the app and linked from it. The build does not look inside workers, which
 are bundled separately. The bots' worker holds only this project's own code. The one of the
 speed test holds ONNX Runtime, whose license texts are published as
-`onnxruntime-licenses.txt`. Any other package in a worker stops the build, until its license
+`onnxruntime-licenses.txt`: the files `LICENSE` and `ThirdPartyNotices.txt`, unchanged, from
+`onnxruntime-1.31.1-cp313-cp313-manylinux_2_28_x86_64.whl` on PyPI (SHA-256
+`74a6a52994616c4d18b33db1e13c226333a70a6ba07480a5cab9c2a50dff1430`), since the npm package does
+not bring them. Any other package in a worker stops the build, until its license
 is added (`web/vite.config.ts`).

@@ -30,6 +30,8 @@ from .game import BLACK_WIN, DRAW, ONGOING, RED_WIN, Game, GameStatus
 ENCODING = "planes-v1"
 
 PLANES = 18
+# The last ones have one value for the whole board.
+CONSTANT_PLANES = 4
 # Every pair of squares: to, then from.
 POLICY_SIZE = SQUARES * SQUARES
 

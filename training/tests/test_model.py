@@ -1,6 +1,8 @@
 """The network, its export to ONNX, and the files of the speed test page."""
 
 import json
+import math
+from pathlib import Path
 
 import numpy as np
 import onnx
@@ -9,13 +11,22 @@ import pytest
 import torch
 
 from xiangqi.board import parse_move
-from xiangqi.encoding import MIRRORED_POLICY, encode, policy_index
+from xiangqi.encoding import CONSTANT_PLANES, MIRRORED_POLICY, encode, policy_index
 from xiangqi.export import halve, quantize, to_onnx, without_weights
 from xiangqi.game import Game
-from xiangqi.model import CONSTANT_PLANES, Network, Shape, macs
-from xiangqi.speed_test import FOLDER, answers, made_up_bytes, made_up_weights, models
+from xiangqi.model import Network, Shape, macs
+from xiangqi.speed_networks import (
+    FOLDER,
+    answers,
+    examples,
+    made_up_bytes,
+    made_up_halves,
+    models,
+)
 
 SMALL = Shape(1, 8)
+# The bits of made-up weights, also in web/test/speed.test.ts.
+HALVES = [9700, 9972, 41992, 42403, 9319]
 
 
 def network(shape: Shape = SMALL) -> Network:
@@ -49,6 +60,23 @@ def test_a_channel_of_the_policy_is_a_square_to_move_to():
     for move in ("h2e2", "a9e2"):
         assert policy[0, policy_index(parse_move(move), 0)] == 1
     assert policy[0].sum() == 90
+
+
+def test_an_untrained_network_prefers_nothing():
+    policy, value = network(Shape(6, 64))(torch.from_numpy(positions()))
+    for logits in (policy, value):
+        chances = logits.softmax(1)
+        entropy = -(chances * chances.log()).sum(1)
+        assert (entropy > 0.99 * math.log(logits.shape[1])).all()
+
+
+def test_it_can_calculate_in_bf16_with_weights_in_32_bits():
+    net = network().train()
+    with torch.autocast("cpu", torch.bfloat16):
+        policy, value = net(torch.from_numpy(positions()))
+    assert policy.dtype == value.dtype == torch.bfloat16
+    (policy.float().square().mean() + value.float().square().mean()).backward()
+    assert all(p.grad is not None and p.grad.dtype == torch.float32 for p in net.parameters())
 
 
 def test_every_constant_plane_reaches_the_value_without_the_tower():
@@ -96,10 +124,8 @@ def test_exported_files_say_nothing_about_the_computer_they_were_made_on():
 
 
 def test_made_up_weights_are_those_of_the_web_page():
-    # Also in web/test/speed.test.ts.
-    expected = [-0.026354447, -0.013072933, 0.000424203, 0.020488326, -0.044945636]
-    assert np.allclose(made_up_weights(5), expected, atol=1e-9)
-    assert abs(made_up_weights(100_000).mean()) < 1e-3
+    assert made_up_halves(5).view(np.uint16).tolist() == HALVES
+    assert abs(made_up_halves(100_000).astype(np.float32).mean()) < 1e-3
     assert made_up_bytes(5).tolist() == [-34, -17, 0, 26, -58]
 
 
@@ -110,14 +136,29 @@ def test_the_files_of_the_speed_test_are_up_to_date():
         model = onnx.load(FOLDER / entry["file"], load_external_data=False)
         # The same steps, and weights of the same sizes. Random weights do not matter.
         bare, count = without_weights(fresh)
-        assert [node.op_type for node in model.graph.node] == [n.op_type for n in bare.graph.node]
-        assert [t.dims for t in model.graph.initializer] == [t.dims for t in bare.graph.initializer]
+        assert list(model.graph.node) == list(bare.graph.node)
+        assert [(t.name, t.data_type, t.dims) for t in model.graph.initializer] == [
+            (t.name, t.data_type, t.dims) for t in bare.graph.initializer
+        ]
         assert (entry["bits"], entry["weights"], entry["macs"]) == (bits, count, multiplications)
-        weights = made_up_bytes(count) if bits == 8 else made_up_weights(count)
+        weights = made_up_bytes(count) if bits == 8 else made_up_halves(count)
         found = answers(model, weights)
-        for part in ("policy", "value"):
-            tolerance = 5e-3 if bits == 8 else 5e-5
-            assert np.allclose(found[part], entry["answers"][part], atol=tolerance)
+        tolerance = 5e-3 if bits == 8 else 5e-5
+        for ours, theirs in zip(found, entry["answers"], strict=True):
+            for part in ("policy", "value"):
+                assert np.allclose(ours[part], theirs[part], atol=tolerance)
+
+
+def test_the_speed_test_checks_every_constant_plane():
+    constant = examples()[:, -CONSTANT_PLANES:]
+    assert (constant == constant[:, :, :1, :1]).all()
+    assert constant.max(axis=(0, 2, 3)).all()
+
+
+def test_python_and_the_web_app_run_the_same_onnx_runtime():
+    lock = json.loads((Path(__file__).parents[2] / "package-lock.json").read_text("utf-8"))
+    web = lock["packages"]["node_modules/onnxruntime-web"]["version"]
+    assert onnxruntime.__version__ == web
 
 
 def test_8_bits_are_close_to_32():

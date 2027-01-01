@@ -62,14 +62,6 @@ def _strip(model: onnx.ModelProto) -> None:
         del item.metadata_props[:]
 
 
-def _weights(model: onnx.ModelProto, kind: int = TensorProto.FLOAT) -> list[TensorProto]:
-    return [
-        tensor
-        for tensor in model.graph.initializer
-        if tensor.data_type == kind and np.prod(tensor.dims) >= _WEIGHTS
-    ]
-
-
 def halve(model: onnx.ModelProto) -> onnx.ModelProto:
     """The same model with its weights stored in 16 bits: half the download.
 
@@ -78,7 +70,9 @@ def halve(model: onnx.ModelProto) -> onnx.ModelProto:
     small = onnx.ModelProto()
     small.CopyFrom(model)
     casts = []
-    for tensor in _weights(small):
+    for tensor in small.graph.initializer:
+        if tensor.data_type != TensorProto.FLOAT or np.prod(tensor.dims) < _WEIGHTS:
+            continue
         name = tensor.name
         half = numpy_helper.to_array(tensor).astype(np.float16)
         if not np.isfinite(half).all():
@@ -104,7 +98,8 @@ class _Examples(CalibrationDataReader):  # type: ignore[misc]
 def quantize(model: onnx.ModelProto, examples: Iterable[NDArray[np.float32]]) -> onnx.ModelProto:
     """The same model, which also computes in 8 bits. Smaller and faster, but less exact.
 
-    `examples` are batches of typical positions, to find out how large the numbers get.
+    `examples` are batches of typical positions, to find out how large the numbers get. Every
+    channel has its own scale for its weights: as fast, and more exact after normalization.
     """
     with tempfile.TemporaryDirectory() as folder:
         full, small = Path(folder, "full.onnx"), Path(folder, "small.onnx")
@@ -116,6 +111,7 @@ def quantize(model: onnx.ModelProto, examples: Iterable[NDArray[np.float32]]) ->
             quant_format=QuantFormat.QDQ,
             activation_type=QuantType.QUInt8,
             weight_type=QuantType.QInt8,
+            per_channel=True,
         )
         result = onnx.load(small)
     _strip(result)
@@ -125,15 +121,18 @@ def quantize(model: onnx.ModelProto, examples: Iterable[NDArray[np.float32]]) ->
 def without_weights(model: onnx.ModelProto) -> tuple[onnx.ModelProto, int]:
     """The model with its weights left out, and how many it needs.
 
-    They have to come in one piece, named "weights": 32-bit numbers, or 8-bit ones for a
-    model that is quantized.
+    For a model from `halve` or `quantize`. The weights have to come in one piece, named
+    "weights", in 16 or 8 bits.
     """
     bare = onnx.ModelProto()
     bare.CopyFrom(model)
     count = 0
-    small = _weights(bare, TensorProto.INT8)
-    bytes_each = 1 if small else 4
-    for tensor in small or _weights(bare):
+    for tensor in bare.graph.initializer:
+        # The 8-bit ones with one dimension are the zero points of the scales.
+        small = tensor.data_type == TensorProto.INT8 and len(tensor.dims) > 1
+        if not small and tensor.data_type != TensorProto.FLOAT16:
+            continue
+        bytes_each = 1 if small else 2
         size = int(np.prod(tensor.dims))
         tensor.ClearField("raw_data")
         tensor.ClearField("float_data")

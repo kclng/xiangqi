@@ -1,6 +1,6 @@
 /** The speed test page (speed.html). A tool for us, and not part of the game. */
 
-import { type NetworkResult, type Report, asText, positionsIn } from './stats.js';
+import { type Report, type Summary, asText, positionsIn, summaries } from './stats.js';
 import type { Message, Order } from './worker.js';
 import './speed.css';
 
@@ -12,13 +12,15 @@ const choice = find<HTMLSelectElement>('choice');
 const status = find('status');
 const text = find('text');
 
-let report: Report = {
+const EMPTY: Report = {
   device: navigator.userAgent,
-  runtimeMs: 0,
+  runtime: null,
   rules: 0,
   networks: [],
   long: null,
+  problems: [],
 };
+let report = EMPTY;
 
 const row = (cells: readonly string[]): HTMLTableRowElement => {
   const element = document.createElement('tr');
@@ -32,18 +34,19 @@ const row = (cells: readonly string[]): HTMLTableRowElement => {
   return element;
 };
 
-const describe = (result: NetworkResult): string[] => [
-  result.name,
-  result.megabytes.toFixed(1),
-  `${Math.min(...result.timings.map(({ median }) => median)).toFixed(1)}`,
-  ...[10, 60].map((seconds) => positionsIn(seconds, result, report.rules).toLocaleString('en')),
+const describe = ({ name, megabytes, ms }: Summary): string[] => [
+  name,
+  megabytes.toFixed(1),
+  ms.toFixed(1),
+  ...[10, 60].map((seconds) => positionsIn(seconds, ms, report.rules).toLocaleString('en')),
 ];
 
 function show(change: Partial<Report>): void {
   report = { ...report, ...change };
-  find('results').hidden = report.networks.length === 0 && !report.long;
-  find('table').hidden = report.networks.length === 0;
-  find('rows').replaceChildren(...report.networks.map((result) => row(describe(result))));
+  const { networks, long, problems } = report;
+  find('results').hidden = networks.length === 0 && !long && problems.length === 0;
+  find('table').hidden = networks.length === 0;
+  find('rows').replaceChildren(...summaries(networks).map((summary) => row(describe(summary))));
   text.textContent = asText(report);
 }
 
@@ -73,21 +76,23 @@ function run(order: Order): void {
   start.disabled = long.disabled = choice.disabled = true;
   worker.onmessage = ({ data }: MessageEvent<Message>) => {
     if (data.kind === 'doing') status.textContent = `Measuring: ${data.what} …`;
-    else if (data.kind === 'runtime') show({ runtimeMs: data.ms });
+    else if (data.kind === 'runtime') show({ runtime: data.runtime });
+    else if (data.kind === 'problem') show({ problems: [...report.problems, data.what] });
     else if (data.kind === 'rules') show({ rules: data.perSecond });
     else if (data.kind === 'network') show({ networks: [...report.networks, data.result] });
     else if (data.kind === 'rate') {
       show({
         long: { name: choice.value, rates: [...(report.long?.rates ?? []), data.perSecond] },
       });
-    } else end('Done.');
+    } else end(report.problems.length === 0 ? 'Done.' : 'Done, with problems: see below.');
   };
   worker.onerror = (event) => end(`It failed: ${event.message || 'the worker did not load'}`);
   worker.postMessage(order);
 }
 
 start.onclick = () => {
-  show({ networks: [] });
+  // The long test may have been first.
+  show({ ...EMPTY, long: report.long });
   run({ kind: 'all', quick: location.hash === '#quick' });
 };
 long.onclick = () => {
