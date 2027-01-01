@@ -165,21 +165,23 @@ From Milestone 2, PR 1:
 
   | On the development server, 4 threads, no graphics card | Positions/s |
   | ------------------------------------------------------ | ----------- |
-  | storing finished games                                 | 24,000      |
+  | storing finished games, without checking them          | 24,000      |
   | making batches                                         | 237,000     |
   | training 6×64, batches of 1,024                        | 1,510       |
   | the same, exactly repeatable, as real runs are         | 1,330       |
   | the same, in bf16                                      | 460         |
 
-  Measured once. So nothing needs to load in parallel here, and bf16 stays off on this processor,
-  which has no instructions for it. A position took 228 bytes in games between our bots, and 270 in
+  Measured once. The batches came from data so small that it stays in the processor's cache, so that
+  is the best case. It is still far faster than training, so nothing needs to load in parallel here.
+  bf16 stays off on this processor, which has no instructions for it. A position took 228 bytes in games between our bots, and 270 in
   random games, which have more legal moves.
 
   - On a graphics card with 12 GB, leave about 4 GB to training itself (the network, the optimizer,
     what it keeps for the backward pass, CUDA). The other 8 GB hold about 30 million positions.
     Today all data has to fit there. More than that has to stay in the computer's memory and be
     copied a batch at a time, which is not built.
-  - On the first graphics card, run the benchmark before a long run. Keep bf16 if it is faster, and
+  - On the first graphics card, run the tests and the benchmark before a long run. The test that a
+    run which was stopped ends with the same weights then also runs there. Keep bf16 if it is faster, and
     see what exact repeating costs there. Nothing goes below bf16 in training (Kevin).
   - `torch.compile` added 7 to 9% on the server, measured once. Try it on a graphics card. Save the
     network itself then, and not its compiled wrapper, whose weights have other names.

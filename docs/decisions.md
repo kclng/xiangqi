@@ -375,17 +375,21 @@ Training data, the training loop and its reports. Proposed:
 1. **Training data** (`positions-v1`, `training/xiangqi/dataset.py`) holds positions as 90 bytes for
    the board, and not as planes, and the legal moves with them. Every move can have a chance, so that
    a search or a teacher can say how good each one is, and not only which was played. The value is
-   the chance to win, draw or lose, and all zeros if nobody knows (`docs/contract.md` §7).
+   the chance to win, draw or lose, and all zeros if nobody knows (`docs/contract.md` §7). Every game
+   knows where it is from, to leave some out later or to look up a license. The same game counts
+   only once, also if it is in two files.
 2. **One game in 20 is held back** from training, to see how the network does on new games. What
    decides is the moves of the game itself. So the same game is always on the same side, also if it
-   is mirrored or in another file.
+   is mirrored or in another file. Games that only begin alike can be on both sides and share
+   positions, so the numbers for new games are a little too good.
 3. **Stopping and resuming gives exactly the same weights** on the same machine as not stopping. The
    random choices of a step only depend on the seed and the number of the step, so there is nothing
    to bring back for them. A run does not continue with other settings or data: that would be
    another run. On another machine or version it does, and says that it will not be exact.
 4. **How it learns:** AdamW, a learning rate that first rises and then falls to zero along a cosine,
-   and policy and value weighing the same. These are common choices to start with, and nothing
-   has been tuned. Each position is mirrored half of the time.
+   and policy and value weighing the same. Each is a mean over the positions that have something to
+   learn for it, so games without a result do not make the value count less. These are common
+   choices to start with, and nothing has been tuned. Each position is mirrored half of the time.
 5. **Every run has the same report** (Kevin's request): one page, written again at every checkpoint,
    which opens on a phone and needs no internet. It shows how the network does on games it
    trained with and on new ones, next to what it has to beat: playing any legal move, and always

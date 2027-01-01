@@ -40,8 +40,11 @@ A run has in its folder:
 - `report.html`: how it is going. Written again at every checkpoint;
 - `run.json` and `log.jsonl`: the settings, the data and all measurements, from which
   `python -m xiangqi.report runs/first` makes the report;
-- `checkpoint.pt`: everything needed to go on;
+- `checkpoint.pt`: everything needed to go on, and `previous-checkpoint.pt`, the one before;
 - `network.onnx`: the finished network, for the web app.
+
+The practice games are all from one bot, and few: after some passes through them, a network knows
+them by heart and not how to play. They show whether training works, and not how good it can get.
 
 ## Files
 
@@ -52,6 +55,7 @@ A run has in its folder:
 - `xiangqi/encoding.py`: what a network sees, and what its answers mean.
 - `xiangqi/model.py`: the network, in any size.
 - `xiangqi/dataset.py`: training data, from game records to one file.
+- `xiangqi/files.py`: writing files so that there is never half of one.
 - `xiangqi/batches.py`: from training data to what the network sees.
 - `xiangqi/train.py`: the training loop.
 - `xiangqi/report.py`, `.css` and `.js`: the page about a run.

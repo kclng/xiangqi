@@ -1,7 +1,8 @@
 """Makes `training/constraints.txt`: `python training/tests/constraints.py`.
 
 From what is installed now. So after a change in `pyproject.toml`, first install with it and
-without the old constraints, and then run this.
+without the old constraints, and then run this. On Linux, as in CI: some packages need others only
+on some systems. On Python 3.12 and 3.13 it is the same, and the tests check both.
 """
 
 import re

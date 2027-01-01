@@ -17,6 +17,8 @@ from html import escape
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from .files import replace_text
+
 # As many as there are colors in `report.css`.
 MAX_RUNS = 8
 
@@ -44,17 +46,25 @@ def read_run(folder: Path) -> RunLog:
     return RunLog(folder.resolve().name, about, log)
 
 
+# In the order in which a report has them.
+LOOK, EARLY, FINE = range(3)
+
+
 class Finding(NamedTuple):
-    good: bool
+    kind: int
     text: str
 
 
 def findings(run: RunLog) -> list[Finding]:
     """What to look at, by the same rules for every run. Problems come first.
 
-    The limits are rules of thumb. They are in the text, to judge them as well.
+    The limits are rules of thumb. They are in the text, to judge them as well. In the first tenth
+    of a run, a network cannot be expected to know anything yet.
     """
     found = []
+    early = run.last["step"] < run.about["settings"]["steps"] / 10
+    games = run.about["measuring"]["unseen_games"]
+    chance = f" Measured with {games} games, so it can be chance." if games < 100 else ""
     training, seen, unseen = (run.last[part] for part in ("training", "seen", "unseen"))
     for name, measure, simple, limit, known in (
         ("Moves", "policy", "uniform", 0.10, "playing any legal move"),
@@ -62,29 +72,61 @@ def findings(run: RunLog) -> list[Finding]:
     ):
         if unseen[measure] is None or seen[measure] is None:
             continue
-        better = 1 - unseen[measure] / unseen[simple]
-        learned = better > limit
-        side = "lower" if better >= 0 else "higher"
-        text = f"{name}: the loss is {abs(better):.1%} {side} than that of {known}. "
-        text += "So it has learned something." if learned else f"Expected: over {limit:.0%} lower."
-        found.append(Finding(learned, text))
+        # Nothing can be better than 0, where only one answer is possible.
+        if unseen[simple] > 0:
+            better = 1 - unseen[measure] / unseen[simple]
+            side = "lower" if better >= 0 else "higher"
+            text = f"{name}: the loss is {abs(better):.1%} {side} than that of {known}. "
+            if better > limit:
+                found.append(Finding(FINE, f"{text}So it has learned something."))
+            elif early:
+                found.append(Finding(EARLY, f"{text}It has only just begun."))
+            else:
+                found.append(Finding(LOOK, f"{text}Expected: over {limit:.0%} lower.{chance}"))
 
-        losses = zip(run.values("unseen", measure), run.log, strict=True)
-        lowest, step = min((loss, entry["step"]) for loss, entry in losses if loss is not None)
-        worse = unseen[measure] / lowest - 1
-        if worse > 0.02:
-            text = f"{name}: on new games, the loss is {worse:.0%} higher than at step {step:,}. "
-            text += "It may be learning its games by heart."
+        since, worse = _rise(run, measure)
+        # A loss of exactly 0 is only possible where there is nothing to learn.
+        gap = unseen[measure] / seen[measure] - 1 if seen[measure] > 0 else 0.0
+        on_own = f"{gap:.0%} higher than on its own games"
+        if worse <= 0.02 and gap > 0.25:
+            text = f"{name}: no worse on new games than it was, but the loss there is {on_own}. "
+            text += f"It may begin to learn those by heart.{chance}"
+            found.append(Finding(LOOK, text))
+        elif worse <= 0.02:
+            text = f"{name}: about as good on new games as it ever was. The loss there is {on_own}."
+            found.append(Finding(FINE, text))
+        elif gap > 0.1:
+            text = f"{name}: on new games, the loss has risen by {worse:.0%} since about step "
+            text += f"{since:,}, and is {on_own}. It is learning those by heart.{chance}"
+            found.append(Finding(LOOK, text))
         else:
-            text = f"{name}: about as good on new games as it ever was."
-        found.append(Finding(worse <= 0.02, text))
+            text = f"{name}: the loss has risen by {worse:.0%} since about step {since:,}, and not "
+            text += f"only on new games. Training may have become unstable.{chance}"
+            found.append(Finding(EARLY if early else LOOK, text))
 
-        gap = seen[measure] / training[measure] - 1
-        if gap > 0.1:
+        if training[measure] and seen[measure] / training[measure] > 1.1:
+            gap = seen[measure] / training[measure] - 1
             text = f"{name}: as in play, the loss is {gap:.0%} higher than in training, for the "
             text += "same games. Batch normalization may be off."
-            found.append(Finding(False, text))
+            found.append(Finding(EARLY if early else LOOK, text))
     return sorted(found)
+
+
+def _rise(run: RunLog, measure: str) -> tuple[int, float]:
+    """Since when the loss on new games is higher than it was, and by how much.
+
+    Of means over three checkpoints, once there are enough. The lowest of many single ones would be
+    low by chance, and then every run would seem to get worse.
+    """
+    losses = zip(run.log, run.values("unseen", measure), strict=True)
+    known = [(entry["step"], loss) for entry, loss in losses if loss is not None]
+    width = min(3, max(1, len(known) // 2))
+    means = [
+        (sum(loss for _, loss in known[i - width : i]) / width, known[i - 1][0])
+        for i in range(width, len(known) + 1)
+    ]
+    lowest, step = min(means)
+    return step, means[-1][0] / lowest - 1 if lowest > 0 else 0.0
 
 
 def status(run: RunLog, now: datetime) -> str:
@@ -120,7 +162,7 @@ def as_text(run: RunLog, now: datetime) -> str:
         )
     if unseen["value"] is not None:
         lines[-1] += f", value loss {unseen['value']:.3f} (always the same {unseen['guess']:.3f})"
-    lines += [f"{'ok  ' if finding.good else 'LOOK'} {finding.text}" for finding in findings(run)]
+    lines += [f"{('LOOK', 'soon', 'ok')[kind]:4} {text}" for kind, text in findings(run)]
     return "\n".join(lines)
 
 
@@ -268,9 +310,9 @@ def _tile(label: str, value: str, note: str) -> str:
 
 def _notes(found: list[Finding]) -> str:
     items = "".join(
-        f'<li class="{"good" if good else "look"}"><b>{"✓ Fine" if good else "! Look"}</b> '
-        f"{escape(text)}</li>"
-        for good, text in found
+        f'<li class="{("look", "early", "fine")[kind]}"><b>{("! Look", "… Early", "✓ Fine")[kind]}'
+        f"</b> {escape(text)}</li>"
+        for kind, text in found
     )
     return f'<ul class="notes">{items}</ul>' if found else ""
 
@@ -353,15 +395,20 @@ def _one(run: RunLog, now: datetime) -> str:
 def _details(run: RunLog) -> list[list[str]]:
     about, settings, data = run.about, run.about["settings"], run.about["data"]
     positions = f"{data['training']:,} to train with, {data['held_back']:,} held back"
+    measuring, parts = about["measuring"], about["parts"]
+    measured = f"{measuring['sample']:,} positions at most, every {measuring['every']:,} steps. "
+    measured += f"New games: {measuring['unseen_games']:,}"
     times = run.last["step"] * settings["batch"] / data["training"]
     return [
         ["Network", f"{settings['blocks']}x{settings['channels']}, {about['weights']:,} weights"],
         ["Positions", f"{positions}, of {data['games']:,} games"],
         ["Times through the data", f"{times:.1f}"],
         *(["Source", json.dumps(source)] for source in data["sources"][:10]),
+        ["Measured with", measured],
         *([_title(name), str(value)] for name, value in settings.items()),
-        *([_title(name), str(value)] for name, value in about["environment"].items()),
-        ["Code", str(about["code"])],
+        *([_title(name), str(value)] for name, value in parts[-1]["environment"].items()),
+        ["Commit", str(parts[-1]["commit"])],
+        *(["Went on after step", f"{part['from']:,}, {part['time']}"] for part in parts[1:]),
         ["Data digest", data["digest"][:16]],
     ]
 
@@ -403,9 +450,9 @@ def _several(runs: list[RunLog]) -> str:
     warnings = []
     if len({run.about["data"]["digest"] for run in runs}) > 1:
         text = "They had different data, so their losses do not compare."
-        warnings.append(Finding(False, text))
+        warnings.append(Finding(LOOK, text))
     if len({run.last["step"] for run in runs}) > 1:
-        warnings.append(Finding(False, "They are not equally far."))
+        warnings.append(Finding(LOOK, "They are not equally far."))
     different = _table(["Setting", *(run.name for run in runs)], settings)
     return (
         f"<h1>{len(runs)} training runs</h1>{_notes(warnings)}{_table(head, rows)}"
@@ -434,7 +481,7 @@ def page(runs: list[RunLog], now: datetime) -> str:
 
 def write_report(folders: list[Path]) -> Path:
     path = folders[0] / ("report.html" if len(folders) == 1 else "comparison.html")
-    path.write_text(page([read_run(folder) for folder in folders], datetime.now(UTC)), "utf-8")
+    replace_text(path, page([read_run(folder) for folder in folders], datetime.now(UTC)))
     return path
 
 

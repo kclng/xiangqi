@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, fields
 from pathlib import Path
@@ -28,6 +29,7 @@ from .encoding import (
     seen_board,
     value_target,
 )
+from .files import replace_file
 from .game import RULESET
 from .record import GameRecord, parse_record
 
@@ -67,9 +69,12 @@ class Positions:
     # Policy indices, and how often to play each: together 1, or all 0 to learn no move.
     moves: NDArray[np.int16]
     chances: NDArray[np.float16]
-    # For every game: the same for the same game, also if it was mirrored.
+    # For every game: the same for the same board and moves, also if they were mirrored.
     keys: NDArray[np.uint64]
-    # Where the games are from: whatever their records say, each only once.
+    # For every game, which of `sources` it is from. To leave some out later, or to look up under
+    # what license they are.
+    source: NDArray[np.int32]
+    # Whatever the records of the games say about that, each only once.
     sources: list[dict[str, Any]]
 
     def __len__(self) -> int:
@@ -82,7 +87,8 @@ class Positions:
         """For every position, whether its game is one not to train with.
 
         It only depends on the game. So it stays the same when more games come in, and the same
-        game can never be on both sides.
+        game can never be on both sides. Games that are only alike can: two with the same opening
+        share some positions. So how well it does on them says a little too much.
         """
         return (self.keys % np.uint64(_HELD_BACK) == 0)[self.game]
 
@@ -92,14 +98,40 @@ class Positions:
         for name, array in self.arrays().items():
             digest.update(f"{name} {array.dtype} {array.shape}".encode())
             digest.update(np.ascontiguousarray(array).data)
+        digest.update(json.dumps(self.sources, sort_keys=True).encode())
         return digest.hexdigest()
+
+    def only(self, games: NDArray[np.bool_]) -> Positions:
+        """Without the games that are False."""
+        rows = games[self.game]
+        legal = np.diff(self.first)
+        arrays = {name: array[rows] for name, array in self.arrays().items() if name in _BY_ROW}
+        arrays["game"] = (np.cumsum(games) - 1)[arrays["game"]]
+        arrays["first"] = np.concatenate([[0], np.cumsum(legal[rows])])
+        for name in ("moves", "chances"):
+            arrays[name] = self.arrays()[name][np.repeat(rows, legal)]
+        arrays["keys"] = self.keys[games]
+        used, arrays["source"] = np.unique(self.source[games], return_inverse=True)
+        typed = {name: arrays[name].astype(kind, copy=False) for name, kind in _DTYPES.items()}
+        return _checked(Positions(**typed, sources=[self.sources[i] for i in used]))
+
+    def games_by_source(self) -> list[tuple[dict[str, Any], int]]:
+        """How many games are from where, most first. Games that differ only in their `seed` are
+        from the same place."""
+        found: Counter[str] = Counter()
+        for i, count in enumerate(np.bincount(self.source, minlength=len(self.sources))):
+            place = {name: x for name, x in self.sources[i].items() if name != "seed"}
+            found[json.dumps(place, sort_keys=True)] += int(count)
+        return [(json.loads(place), count) for place, count in found.most_common()]
 
 
 def from_games(records: Iterable[GameRecord]) -> Positions:
     """Every position in which a move was played, with that move as the one to learn.
 
-    Uses up the games: their moves are taken back.
+    A game that was there already is left out, or it would count twice. That is also one that is
+    only mirrored. Uses up the games: their moves are taken back.
     """
+    sources: dict[str, int] = {}
     columns: dict[str, list[Any]] = {f.name: [] for f in fields(Positions)}
     columns["first"].append(0)
     for number, (game, status, provenance) in enumerate(records):
@@ -138,15 +170,29 @@ def from_games(records: Iterable[GameRecord]) -> Positions:
             taken = board[played // SQUARES] != 0
             halfmove = 0 if taken else halfmove + 1
         columns["keys"].append(_key([row[0] for row in rows[:1]], [row[3] for row in rows]))
-        if provenance not in columns["sources"]:
-            columns["sources"].append(provenance)
-    sources = columns.pop("sources")
+        text = json.dumps(provenance, sort_keys=True)
+        columns["source"].append(sources.setdefault(text, len(sources)))
     arrays = {name: np.array(columns[name], dtype) for name, dtype in _DTYPES.items()}
     arrays["board"] = arrays["board"].reshape(-1, SQUARES)
     arrays["value"] = arrays["value"].reshape(-1, 3)
-    return _checked(Positions(**arrays, sources=sources))
+    return _each_once(_checked(Positions(**arrays, sources=[json.loads(x) for x in sources])))
 
 
+def _each_once(data: Positions) -> Positions:
+    # The counter at the start is not in the key, so that games that differ only there are never on
+    # both sides of `held_back`. But they are not the same.
+    games, starts = np.unique(data.game, return_index=True)
+    counters = np.zeros(len(data.keys), np.uint64)
+    counters[games] = data.halfmove[starts]
+    _, first = np.unique(np.stack([data.keys, counters]), axis=1, return_index=True)
+    if len(first) == len(data.keys):
+        return data
+    new = np.zeros(len(data.keys), np.bool_)
+    new[first] = True
+    return data.only(new)
+
+
+_BY_ROW = ("board", "flags", "halfmove", "value", "played", "game", "ply")
 _DTYPES: dict[str, Any] = {
     "board": np.uint8,
     "flags": np.uint8,
@@ -159,6 +205,7 @@ _DTYPES: dict[str, Any] = {
     "moves": np.int16,
     "chances": np.float16,
     "keys": np.uint64,
+    "source": np.int32,
 }
 
 
@@ -173,18 +220,24 @@ def _key(start: Sequence[NDArray[np.uint8]], played: Sequence[int]) -> int:
 
 
 def join(parts: Sequence[Positions]) -> Positions:
-    """All positions of all parts, one part after the other."""
+    """All positions of all parts, one part after the other. Every game only once."""
+    if len(parts) == 1:
+        return parts[0]
     arrays = {name: [part.arrays()[name] for part in parts] for name in _DTYPES}
     games = np.cumsum([0, *(len(part.keys) for part in parts)])
     moves = np.cumsum([0, *(len(part.moves) for part in parts)])
     arrays["game"] = [part.game + games[i] for i, part in enumerate(parts)]
     arrays["first"] = [part.first[:-1] + moves[i] for i, part in enumerate(parts)]
     arrays["first"].append(moves[-1:])
-    sources = []
+    places: dict[str, int] = {}
+    arrays["source"] = []
     for part in parts:
-        sources += [source for source in part.sources if source not in sources]
+        texts = [json.dumps(source, sort_keys=True) for source in part.sources]
+        here = np.array([places.setdefault(text, len(places)) for text in texts])
+        arrays["source"].append(here[part.source])
+    sources = [json.loads(text) for text in places]
     joined = {name: np.concatenate(arrays[name]).astype(t) for name, t in _DTYPES.items()}
-    return _checked(Positions(**joined, sources=sources))
+    return _each_once(_checked(Positions(**joined, sources=sources)))
 
 
 def save(positions: Positions, path: Path) -> None:
@@ -194,12 +247,8 @@ def save(positions: Positions, path: Path) -> None:
         "ruleset": RULESET,
         "sources": positions.sources,
     }
-    # Under another name first, so that there is never half a file.
-    unfinished = path.with_name(f"{path.name}.unfinished")
-    with unfinished.open("wb") as file:
-        arrays: dict[str, Any] = positions.arrays()
-        np.savez(file, about=np.array(json.dumps(about)), **arrays)
-    unfinished.replace(path)
+    arrays: dict[str, Any] = positions.arrays()
+    replace_file(path, lambda file: np.savez(file, about=np.array(json.dumps(about)), **arrays))
 
 
 def load(path: Path) -> Positions:
@@ -238,6 +287,10 @@ def _checked(data: Positions) -> Positions:
         raise DatasetError("a position after the end of its game")
     if data.game.min() < 0 or data.game.max() >= len(data.keys):
         raise DatasetError("a position of no game")
+    if shapes["source"] != shapes["keys"] or not (
+        0 <= data.source.min() and data.source.max() < len(data.sources)
+    ):
+        raise DatasetError("a game from nowhere")
     starts = data.first[:-1]
     if not np.logical_or.reduceat(data.moves == np.repeat(data.played, legal), starts).all():
         raise DatasetError("a move was played that is not legal")
@@ -268,13 +321,13 @@ def read_games(paths: Iterable[Path]) -> Iterator[GameRecord]:
 def summary(data: Positions) -> str:
     size = sum(array.nbytes for array in data.arrays().values())
     known = data.value.sum(1) > 0
-    again = len(data.keys) - len(np.unique(data.keys))
     legal = np.diff(data.first)
     return (
-        f"{len(data):,} positions of {len(data.keys):,} games ({again} of them not new), "
+        f"{len(data):,} positions of {len(data.keys):,} games, "
         f"{size / len(data):.0f} bytes each\n"
         f"{legal.mean():.1f} legal moves on average, at most {legal.max()}\n"
-        f"{known.mean():.0%} with a value, {data.held_back().mean():.1%} held back"
+        f"{known.mean():.0%} with a value, {data.held_back().mean():.1%} held back\n"
+        + "\n".join(f"{games:,} games: {source}" for source, games in data.games_by_source()[:10])
     )
 
 
@@ -282,9 +335,20 @@ def main() -> None:
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
     out, *games = map(Path, sys.argv[1:])
-    data = from_games(read_games(games))
+    given = 0
+
+    def counted() -> Iterator[GameRecord]:
+        # And not all at once, since there can be many.
+        nonlocal given
+        for record in read_games(games):
+            given += 1
+            yield record
+
+    data = from_games(counted())
     save(data, out)
     print(summary(data))
+    if given > len(data.keys):
+        print(f"left out {given - len(data.keys):,} games that were there already")
 
 
 if __name__ == "__main__":

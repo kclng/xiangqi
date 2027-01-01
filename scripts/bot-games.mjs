@@ -28,6 +28,7 @@ for (let seed = Number(first); seed < Number(first) + Number(games); seed++) {
     const bot = game.position.sideToMove === aSide ? a : b;
     game = game.applyMove(think(bot, game, seed, never).move);
   }
-  const provenance = { source: 'scripts/bot-games.mjs', bots: [a, b].sort(), license: 'MIT' };
+  const [red, black] = aSide === 'red' ? [a, b] : [b, a];
+  const provenance = { source: 'scripts/bot-games.mjs', red, black, seed, license: 'MIT' };
   console.log(JSON.stringify(toGameRecord(game, provenance)));
 }

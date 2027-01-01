@@ -26,8 +26,18 @@ from xiangqi.fen import parse_fen
 from xiangqi.game import DRAW, RED_WIN, Game, GameStatus
 from xiangqi.playouts import starts
 from xiangqi.record import GameRecord, to_record
-from xiangqi.report import RunLog, findings, page, status
-from xiangqi.train import Run, Settings, learning_rate, losses, main, make_repeatable, train
+from xiangqi.report import EARLY, LOOK, RunLog, findings, page, status
+from xiangqi.train import (
+    Losses,
+    Run,
+    Settings,
+    learning_rate,
+    losses,
+    main,
+    make_repeatable,
+    means,
+    train,
+)
 
 CPU = torch.device("cpu")
 TINY = Settings(blocks=1, channels=8, steps=12, batch=32, warm_up=2)
@@ -149,6 +159,40 @@ def test_data_can_be_saved_and_joined(positions, tmp_path):
     assert np.array_equal(both.held_back()[:count], positions.held_back())
 
 
+def test_every_game_can_be_told_by_where_it_is_from(tmp_path):
+    def some(seeds: range, source: str) -> Positions:
+        games = [play(seed) for seed in seeds]
+        return from_games(
+            GameRecord(game, game.status, {"source": source, "seed": seed})
+            for seed, game in zip(seeds, games, strict=True)
+        )
+
+    ours, others = some(range(3), "ours"), some(range(3, 8), "others")
+    both = join([ours, others])
+    save(both, tmp_path / "both.npz")
+    both = load(tmp_path / "both.npz")
+    assert both.games_by_source() == [({"source": "others"}, 5), ({"source": "ours"}, 3)]
+    assert [both.sources[i]["seed"] for i in both.source] == list(range(8))
+    # And each can be taken out again, with everything that belongs to it.
+    for name, part in (("ours", ours), ("others", others)):
+        again = both.only(np.array([both.sources[i]["source"] == name for i in both.source]))
+        assert again.digest() == part.digest()
+    # Another source makes it other data, even with the same games.
+    assert some(range(3), "theirs").digest() != ours.digest()
+
+
+def test_a_game_counts_once(positions):
+    game = play(1)
+    swapped = Game(mirror(game.positions[0]), game.ply_cap)
+    for move in game.moves:
+        swapped.push(mirror_move(move))
+    once = from_games(records([play(1)]))
+    assert from_games(records([game, swapped, play(1)])).digest() == once.digest()
+    assert join([positions, once]).digest() == positions.digest()
+    assert join([once, positions]).keys.tolist()[0] == once.keys.tolist()[0]
+    assert len(join([once, positions])) == len(positions)
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -163,6 +207,8 @@ def test_data_can_be_saved_and_joined(positions, tmp_path):
         lambda p: {"game": p.game + np.int32(1)},
         lambda p: {"board": p.board.astype(np.int64)},
         lambda p: {"flags": p.flags[:-1]},
+        lambda p: {"source": p.source + np.int32(1)},
+        lambda p: {"source": p.source[:-1]},
     ],
 )
 def test_broken_data_is_refused(positions, change, tmp_path):
@@ -199,6 +245,31 @@ def test_the_losses():
     assert found.value.item() == pytest.approx(np.log(3))
     nothing = losses(logits, torch.ones(1, 3), one([5, 7], [0, 0], [0, 0, 0]))
     assert (nothing.policy.item(), nothing.value.item()) == (0, 0)
+
+
+def test_games_without_a_result_do_not_make_the_value_count_less():
+    rated = one([5, 7], [1, 0], [1, 0, 0])
+    unrated = one([5, 7], [0, 0], [0, 0, 0])
+    batch = Batch(*(torch.cat(both) for both in zip(rated, unrated, unrated, strict=True)))
+    found = means(Losses(torch.tensor([3.0, 0, 0]), torch.tensor([2.0, 0, 0])), batch)
+    assert found.tolist() == [3, 2, 1, 1]
+    nothing = means(Losses(torch.zeros(1), torch.zeros(1)), unrated)
+    assert nothing.tolist() == [0, 0, 0, 0]
+
+
+def test_training_and_measuring_mean_the_same_by_a_loss(tmp_path):
+    """With games of which half have no result, and a network that does not change."""
+    games = records([play(seed) for seed in range(40)])
+    games = [g._replace(status=GameStatus(RED_WIN, "resignation")) for g in games[::2]] + [
+        g._replace(status=GameStatus(RED_WIN, "checkmate")) for g in games[1::2]
+    ]
+    run = Run(replace(TINY, learning_rate=0.0, weight_decay=0.0), from_games(games), CPU)
+    assert train(run, tmp_path, 12, 10_000, lambda: False)
+    (entry,) = map(json.loads, (tmp_path / "log.jsonl").read_text("utf-8").splitlines())
+    # Near ln 3, as any network that knows nothing. It would be near half of that if the games
+    # without a result counted.
+    assert entry["training"]["value"] == pytest.approx(np.log(3), rel=0.25)
+    assert entry["seen"]["value"] == pytest.approx(np.log(3), rel=0.25)
 
 
 @pytest.mark.parametrize("kind", [torch.float32, torch.bfloat16, torch.float16])
@@ -239,17 +310,26 @@ def test_an_epoch_has_every_position_once_and_none_that_is_held_back(positions):
     assert positions.held_back().any()
 
 
+GPU = pytest.param(
+    torch.device("cuda"),
+    marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="no graphics card"),
+)
+
+
+@pytest.mark.parametrize("device", [CPU, GPU])
 @pytest.mark.parametrize("bf16", [False, True])
-def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(positions, tmp_path, bf16):
+def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(
+    positions, tmp_path, bf16, device
+):
     settings = replace(TINY, bf16=bf16)
-    straight = Run(settings, positions, CPU)
+    straight = Run(settings, positions, device)
     assert train(straight, tmp_path, 100, 64, lambda: False)
 
-    first = Run(settings, positions, CPU)
+    first = Run(settings, positions, device)
     (tmp_path / "b").mkdir()
     assert not train(first, tmp_path / "b", 100, 64, lambda: first.step == 5)
     torch.rand(3)  # what happens in between does not matter
-    second = Run(settings, positions, CPU)
+    second = Run(settings, positions, device)
     second.restore(tmp_path / "b" / "checkpoint.pt")
     assert second.step == 5
     assert train(second, tmp_path / "b", 100, 64, lambda: False)
@@ -257,8 +337,10 @@ def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(positions, tm
     ours, theirs = (run.network.state_dict() for run in (straight, second))
     assert all(torch.equal(ours[name], theirs[name]) for name in ours)
     assert all(tensor.dtype != torch.bfloat16 for tensor in ours.values())
+    parts = json.loads((tmp_path / "b" / "run.json").read_text("utf-8"))["parts"]
+    assert [part["from"] for part in parts] == [0, 5]
     # And it is not simply always the same.
-    other = Run(replace(settings, seed=2), positions, CPU)
+    other = Run(replace(settings, seed=2), positions, device)
     other.train_step()
     assert not torch.equal(ours["policy.weight"], other.network.state_dict()["policy.weight"])
 
@@ -269,13 +351,38 @@ def test_a_checkpoint_of_another_run_is_refused(positions, tmp_path):
     with pytest.raises(ValueError, match="settings"):
         Run(replace(TINY, seed=2), positions, CPU).restore(path)
     with pytest.raises(ValueError, match="data"):
-        Run(TINY, join([positions, positions]), CPU).restore(path)
+        Run(TINY, join([positions, from_games(records([play(99)]))]), CPU).restore(path)
+
+
+def test_a_run_goes_on_after_a_crash_between_log_and_checkpoint(positions, tmp_path):
+    run = Run(TINY, positions, CPU)
+    assert not train(run, tmp_path, 2, 64, lambda: run.step == 6)
+    # As if the machine had stopped before the last checkpoint was written.
+    (tmp_path / "previous-checkpoint.pt").replace(tmp_path / "checkpoint.pt")
+    again = Run(TINY, positions, CPU)
+    again.restore(tmp_path / "checkpoint.pt")
+    assert again.step == 4
+    with pytest.raises(ValueError, match="measured with 64"):
+        train(again, tmp_path, 2, 32, lambda: False)
+    assert train(again, tmp_path, 2, 64, lambda: False)
+    log = (tmp_path / "log.jsonl").read_text("utf-8").splitlines()
+    assert [json.loads(line)["step"] for line in log] == [2, 4, 6, 8, 10, 12]
+    assert not list(tmp_path.glob("*.unfinished"))
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [{"steps": 0}, {"batch": 0}, {"blocks": 0}, {"learning_rate": float("nan")}, {"warm_up": -1}],
+)
+def test_settings_that_make_no_sense_are_refused(wrong):
+    with pytest.raises(ValueError, match=next(iter(wrong))):
+        Settings(**wrong)
 
 
 def test_it_learns(positions):
     """A few positions by heart, which needs every part to work together."""
     few = from_games(records([play(seed, cap=300) for seed in range(2)]))
-    settings = replace(TINY, channels=32, steps=200, learning_rate=0.02, warm_up=10)
+    settings = replace(TINY, channels=32, steps=300, learning_rate=0.02, warm_up=10)
     run = Run(settings, few, CPU)
     before = run.measure(run.training)
     while run.step < settings.steps:
@@ -325,8 +432,11 @@ def a_log(unseen_policy: list[float]) -> RunLog:
             "sources": [{"source": "<script>alert(1)</script>"}],
             "digest": "0" * 64,
         },
-        "environment": {"device": "cpu"},
-        "code": None,
+        "measuring": {"every": 10, "sample": 64, "seen_games": 200, "unseen_games": 200},
+        "parts": [
+            {"from": at, "time": "any", "commit": None, "environment": {"device": "cpu"}}
+            for at in (0, 10)
+        ],
     }
     known = {"uniform": 3.0, "best": 0.25, "value": 0.9, "guess": 1.0}
     log = [
@@ -336,8 +446,8 @@ def a_log(unseen_policy: list[float]) -> RunLog:
             "seconds": 60.0,
             "learning_rate": 0.001,
             "positions_per_second": 1234,
-            "training": {"policy": 2.0, "value": 0.9},
-            "seen": {"policy": 2.0, **known},
+            "training": {"policy": 0.9 * policy, "value": 0.9},
+            "seen": {"policy": 0.9 * policy, **known},
             "unseen": {"policy": policy, **known},
         }
         for i, policy in enumerate(unseen_policy, 1)
@@ -355,14 +465,37 @@ def test_a_report_says_how_far_a_run_is():
 
 def test_a_report_says_what_to_look_at():
     def bad(run: RunLog) -> list[str]:
-        return [finding.text for finding in findings(run) if not finding.good]
+        return [finding.text for finding in findings(run) if finding.kind == LOOK]
 
     assert bad(a_log([2.5, 2.4])) == []
-    assert ["at step 20" in text for text in bad(a_log([2.5, 2.2, 2.4]))] == [True]
+    assert ["since about step 20" in text for text in bad(a_log([2.5, 2.2, 2.4]))] == [True]
+    # One checkpoint that is better by chance is not enough, among many.
+    assert bad(a_log([2.5, 2.4, 2.4, 2.3, 2.4, 2.4, 2.4, 2.4])) == []
+    gap = a_log([2.4])
+    gap.last["seen"]["policy"] = gap.last["training"]["policy"] = 1.8
+    assert ["may begin to" in text for text in bad(gap)] == [True]
+    # It is not learning by heart if it gets worse everywhere.
+    worse = a_log([2.5, 2.2, 2.4])
+    worse.last["seen"]["policy"] = worse.last["training"]["policy"] = 2.4
+    assert ["unstable" in text for text in bad(worse)] == [True]
     assert ["Expected: over 10%" in text for text in bad(a_log([2.9]))] == [True]
     off = a_log([2.4])
     off.last["seen"]["value"] = 1.2
     assert ["Batch normalization" in text for text in bad(off)] == [True]
+
+
+def test_a_report_does_not_say_too_much_too_early():
+    run = a_log([2.9])
+    run.about["settings"]["steps"] = 1000
+    assert sorted({finding.kind for finding in findings(run)})[0] == EARLY
+    few = a_log([2.9])
+    few.about["measuring"]["unseen_games"] = 12
+    assert "12 games, so it can be chance" in findings(few)[0].text
+    # All games ended the same, so that nothing can be better than always saying so.
+    same = a_log([2.4])
+    for part in ("training", "seen", "unseen"):
+        same.last[part].update(value=0.0, guess=0.0)
+    assert all(finding.kind != LOOK for finding in findings(same))
 
 
 def test_a_report_is_a_page_by_itself():
@@ -379,3 +512,13 @@ def test_a_report_is_a_page_by_itself():
         assert "nan" not in text and "None<" not in text.replace("<td>None</td>", "")
     with pytest.raises(ValueError, match="at most 8"):
         page([run] * 9, now)
+
+
+def test_the_dataset_command_says_what_it_left_out(tmp_path, monkeypatch, capsys):
+    games = tmp_path / "games.jsonl"
+    games.write_text(json.dumps(to_record(play(1), {"source": "here"})) + "\n", "utf-8")
+    monkeypatch.setattr("sys.argv", ["dataset", str(tmp_path / "x.npz"), str(games), str(games)])
+    make_dataset()
+    said = capsys.readouterr().out
+    assert "1 games: {'source': 'here'}" in said
+    assert "left out 1 games" in said

@@ -35,7 +35,8 @@ def random_games() -> Positions:
     positions = from_games(games)
     took = perf_counter() - start
     size = sum(array.nbytes for array in positions.arrays().values()) / len(positions)
-    print(f"stored from games: {len(positions) / took:,.0f} positions/s, {size:.0f} bytes each")
+    speed = f"{len(positions) / took:,.0f} positions/s, {size:.0f} bytes each"
+    print(f"stored from games, without playing or checking them: {speed}")
     return positions
 
 
@@ -67,6 +68,7 @@ def main() -> None:
     rows = run.rows(0)
     mirrored = torch.rand(len(rows), device=device) < 0.5
     size = f"{settings.blocks}x{settings.channels}, batches of {settings.batch}"
+    # Real data is larger than the cache of a processor, so this is the best case.
     measure("batches alone", len(rows), lambda: run.data.batch(rows, mirrored), device)
     measure(f"training, {size}", len(rows), run.train_step, device)
     # Only now: it cannot be taken back for a graphics card.

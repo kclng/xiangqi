@@ -109,7 +109,10 @@ figcaption p {
 .notes b {
   margin-right: 4px;
 }
-.good b {
+.early b {
+  color: var(--soft);
+}
+.fine b {
   color: var(--good);
 }
 .look b {

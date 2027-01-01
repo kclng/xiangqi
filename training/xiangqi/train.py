@@ -10,6 +10,7 @@ does not follow from the seed and the number of the step.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -32,6 +33,7 @@ from .batches import Batch, Data
 from .dataset import Positions, join, load, summary
 from .encoding import ENCODING
 from .export import halve, to_onnx
+from .files import replace_file, replace_text
 from .model import Network, Shape
 from .report import write_report
 
@@ -55,6 +57,15 @@ class Settings:
     # Calculates in bf16, which may be faster on a graphics card. The weights stay in 32 bits.
     bf16: bool = False
     seed: int = 1
+
+    def __post_init__(self) -> None:
+        for name, least in (("blocks", 1), ("channels", 1), ("steps", 1), ("batch", 1)):
+            if getattr(self, name) < least:
+                raise ValueError(f"{name}: at least {least}")
+        for name in ("learning_rate", "warm_up", "weight_decay", "value_weight", "seed"):
+            # Written so that it also refuses what is not a number.
+            if not 0 <= getattr(self, name) < math.inf:
+                raise ValueError(f"{name}: not below 0, and a number")
 
 
 class Losses(NamedTuple):
@@ -84,6 +95,17 @@ def learning_rate(settings: Settings, step: int) -> float:
     return settings.learning_rate * rise * fall
 
 
+def means(found: Losses, batch: Batch) -> Tensor:
+    """The mean losses of a batch for the policy and the value, and of how many positions each.
+
+    Each only over the positions that have something to learn for it. Otherwise games without a
+    result would make the value count less, and the losses look better than they are.
+    """
+    sums = torch.stack([found.policy.sum(), found.value.sum()])
+    counts = torch.stack([(batch.chances.sum(1) > 0).sum(), (batch.value.sum(1) > 0).sum()])
+    return torch.cat([sums / counts.clamp(min=1), counts])
+
+
 def _seed(*numbers: int) -> int:
     """Unrelated seeds for every step and every epoch."""
     return int(np.random.SeedSequence(numbers).generate_state(1, np.uint64)[0])
@@ -97,7 +119,20 @@ def environment(device: torch.device) -> dict[str, Any]:
         "threads": torch.get_num_threads(),
         "torch": str(torch.__version__),
         "cuda": torch.version.cuda,
+        "code": _CODE,
     }
+
+
+def _code() -> str:
+    """Of this package, also if it is not in git or was changed since."""
+    digest = hashlib.sha256()
+    for path in sorted(Path(__file__).parent.glob("*.py")):
+        digest.update(f"{path.name} ".encode() + path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
+# Once, at the start: that is what runs, whatever happens to the files afterwards.
+_CODE = _code()
 
 
 def _commit() -> str | None:
@@ -119,8 +154,9 @@ class Run:
         self.device = device
         self.step = 0
         self._digest = positions.digest()
-        self._sources = positions.sources
+        self._sources = positions.games_by_source()
         self._games = len(positions.keys)
+        self._game = positions.game
         self.data = Data(positions, device)
         held_back = positions.held_back()
         self.training = torch.from_numpy(np.flatnonzero(~held_back)).to(device)
@@ -155,12 +191,14 @@ class Run:
                 "games": self._games,
                 "training": len(self.training),
                 "held_back": len(self.held_back),
-                "sources": self._sources,
+                "sources": [{"games": games, **source} for source, games in self._sources[:20]],
                 "digest": self._digest,
             },
-            "environment": environment(self.device),
-            "code": _commit(),
         }
+
+    def games(self, rows: Tensor) -> int:
+        """How many games the positions at `rows` are from."""
+        return len(np.unique(self._game[rows.cpu().numpy()]))
 
     def rows(self, step: int) -> Tensor:
         """Every position once in each epoch, in another order every time.
@@ -181,8 +219,8 @@ class Run:
             policy, value = self.network(batch.planes)
         return policy, value
 
-    def train_step(self) -> Losses:
-        """The mean losses, still on the device: to look at them would mean to wait for them."""
+    def train_step(self) -> Tensor:
+        """What `means` gives, still on the device: to look at it would mean to wait for it."""
         # Before anything random. Dropout would follow from it as well.
         torch.manual_seed(_seed(self.settings.seed, 1, self.step))
         rows = self.rows(self.step)
@@ -190,13 +228,12 @@ class Run:
         for group in self._optimizer.param_groups:
             group["lr"] = learning_rate(self.settings, self.step)
         self.network.train()
-        found = losses(*self._answers(batch), batch)
-        mean = Losses(found.policy.mean(), found.value.mean())
+        found = means(losses(*self._answers(batch), batch), batch)
         self._optimizer.zero_grad(set_to_none=True)
-        (mean.policy + self.settings.value_weight * mean.value).backward()  # type: ignore[no-untyped-call]
+        (found[0] + self.settings.value_weight * found[1]).backward()  # type: ignore[no-untyped-call]
         self._optimizer.step()
         self.step += 1
-        return Losses(mean.policy.detach(), mean.value.detach())
+        return found.detach()
 
     @torch.no_grad()
     def measure(self, rows: Tensor) -> dict[str, float | None]:
@@ -240,21 +277,21 @@ class Run:
         }
 
     def save(self, path: Path) -> None:
-        unfinished = path.with_name(f"{path.name}.unfinished")
-        torch.save(
-            {
-                "format": CHECKPOINT,
-                "encoding": ENCODING,
-                "settings": asdict(self.settings),
-                "data": self._digest,
-                "environment": environment(self.device),
-                "step": self.step,
-                "network": self.network.state_dict(),
-                "optimizer": self._optimizer.state_dict(),
-            },
-            unfinished,
-        )
-        unfinished.replace(path)
+        """The one before stays next to it, in case something is wrong with this one."""
+        state = {
+            "format": CHECKPOINT,
+            "encoding": ENCODING,
+            "settings": asdict(self.settings),
+            "data": self._digest,
+            "environment": environment(self.device),
+            "step": self.step,
+            "network": self.network.state_dict(),
+            "optimizer": self._optimizer.state_dict(),
+        }
+        if path.exists():
+            # A copy, so that there is a checkpoint at every moment.
+            shutil.copyfile(path, path.with_name(f"previous-{path.name}"))
+        replace_file(path, lambda file: torch.save(state, file))
 
     def restore(self, path: Path) -> None:
         """Goes on from a checkpoint of the same run."""
@@ -267,9 +304,10 @@ class Run:
         ):
             if saved[name] != ours:
                 raise ValueError(f"{path} is from another run: {name} {saved[name]}, not {ours}")
-        here = environment(self.device)
-        if saved["environment"] != here:
-            print(f"Not exactly as without the break: {saved['environment']}, now {here}")
+        for name, now in environment(self.device).items():
+            before = saved["environment"].get(name)
+            if before != now:
+                print(f"Not exactly as without the break: {name} was {before}, and is now {now}")
         self.network.load_state_dict(saved["network"])
         self._optimizer.load_state_dict(saved["optimizer"])
         self.step = saved["step"]
@@ -289,28 +327,59 @@ def train(run: Run, folder: Path, every: int, sample: int, should_stop: Callable
     Saves, measures, and writes to `log.jsonl` and the report after `every` so many steps.
     `sample` is how many positions to measure with.
     """
-    checkpoint, log = folder / "checkpoint.pt", folder / "log.jsonl"
-    lines = log.read_text("utf-8").splitlines() if log.exists() else []
+    if every < 1 or sample < 1:
+        raise ValueError("every and sample: at least 1")
+    checkpoint, log, about = (folder / name for name in ("checkpoint.pt", "log.jsonl", "run.json"))
+    lines, parts = [], []
     # Without what came after the checkpoint, which will be done again.
-    kept = [line for line in lines if json.loads(line)["step"] <= run.step]
-    log.write_text("".join(f"{line}\n" for line in kept), "utf-8")
-
-    (folder / "run.json").write_text(json.dumps(run.about(), indent=2) + "\n", "utf-8")
+    if run.step > 0:
+        before = json.loads(about.read_text("utf-8"))
+        if before["measuring"]["sample"] != sample:
+            # With others, the same network would get other numbers.
+            raise ValueError(f"this run is measured with {before['measuring']['sample']} positions")
+        parts = [part for part in before["parts"] if part["from"] < run.step]
+        lines = log.read_text("utf-8").splitlines()
+        lines = [line for line in lines if json.loads(line)["step"] <= run.step]
+    if run.step == run.settings.steps:
+        write_report([folder])
+        return True
 
     choose = torch.Generator().manual_seed(_seed(run.settings.seed, 2))
     seen, unseen = (
         rows[torch.randperm(len(rows), generator=choose)[:sample].to(run.device)]
         for rows in (run.training, run.held_back)
     )
-    total, steps, start = torch.zeros(2, device=run.device), 0, perf_counter()
+    parts.append(
+        {
+            "from": run.step,
+            "time": datetime.now(UTC).isoformat(timespec="seconds"),
+            "commit": _commit(),
+            "environment": environment(run.device),
+        }
+    )
+    measuring = {
+        "every": every,
+        "sample": sample,
+        "seen_games": run.games(seen),
+        "unseen_games": run.games(unseen),
+    }
+    what = {**run.about(), "measuring": measuring, "parts": parts}
+    replace_text(about, json.dumps(what, indent=2) + "\n")
+
+    def nothing() -> Tensor:
+        return torch.zeros(4, dtype=torch.float64, device=run.device)
+
+    total, steps, start = nothing(), 0, perf_counter()
     while run.step < run.settings.steps:
-        total += torch.stack(run.train_step())
+        policy_mean, value_mean, policies, values = run.train_step()
+        # Sums again, so that every position counts the same as in `measure`.
+        total += torch.stack([policy_mean * policies, value_mean * values, policies, values])
         steps += 1
         stop = should_stop()
         if not stop and run.step % every != 0 and run.step != run.settings.steps:
             continue
-        policy, value = (total / steps).tolist()
-        if not math.isfinite(policy + value):
+        policy_sum, value_sum, policy_count, value_count = total.tolist()
+        if not math.isfinite(policy_sum + value_sum):
             raise ArithmeticError(f"the losses are no numbers any more, before step {run.step}")
         seconds = perf_counter() - start
         entry = {
@@ -323,18 +392,23 @@ def train(run: Run, folder: Path, every: int, sample: int, should_stop: Callable
             # same games, but measured as in play: a large difference means that the averages
             # for normalization are off. And one between `seen` and `unseen`, that the network
             # learns the games by heart.
-            "training": {"policy": policy, "value": value},
+            "training": {
+                "policy": policy_sum / policy_count if policy_count else None,
+                "value": value_sum / value_count if value_count else None,
+            },
             "seen": run.measure(seen),
             "unseen": run.measure(unseen),
         }
-        with log.open("a", encoding="utf-8") as file:
-            file.write(json.dumps(entry, allow_nan=False) + "\n")
+        # All of it again, which is not much. And before the checkpoint: what the log has too much
+        # is left out when the run goes on, but nothing could bring back what is missing.
+        lines.append(json.dumps(entry, allow_nan=False))
+        replace_text(log, "".join(f"{line}\n" for line in lines))
         run.save(checkpoint)
         write_report([folder])
         print(_describe(entry), flush=True)
         if stop:
             return run.step == run.settings.steps
-        total, steps, start = torch.zeros(2, device=run.device), 0, perf_counter()
+        total, steps, start = nothing(), 0, perf_counter()
     return True
 
 
@@ -373,6 +447,8 @@ def main(arguments: list[str] | None = None) -> None:
     positions = join([load(path) for path in options["data"]])
     print(summary(positions))
     run = Run(settings, positions, torch.device(options["device"]))
+    # On a graphics card, they are there now and no longer needed here.
+    del positions
     if (folder / "checkpoint.pt").exists():
         run.restore(folder / "checkpoint.pt")
         print(f"goes on after step {run.step}")
@@ -391,7 +467,7 @@ def main(arguments: list[str] | None = None) -> None:
             signal.signal(number, handler)
     if done:
         network = halve(to_onnx(run.network))
-        (folder / "network.onnx").write_bytes(network.SerializeToString())
+        replace_file(folder / "network.onnx", lambda file: file.write(network.SerializeToString()))
     print("done" if done else f"stopped after step {run.step}")
 
 
