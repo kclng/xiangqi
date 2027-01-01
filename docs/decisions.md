@@ -451,12 +451,25 @@ Proposed:
 
 1. **A new package, `evaluation/`,** in TypeScript: the bots and the runtime of the phone are there. It
    replaces `scripts/bot-match.mjs` and `scripts/bot-games.mjs`.
-2. **benchmark-1 is frozen:** 22 bots, 200 openings, all results and the ratings, with code-beginner at 100 (Kevin: a beginner below 0 looks odd). Anything else gets a new number. A test fails if the engine plays differently from then on.
+2. **benchmark-1 is frozen:** 22 bots, 200 openings, all results and the ratings, with
+   code-beginner at 100 (Kevin: a beginner below 0 looks odd). Anything else gets a new number. A test
+   fails if the engine plays differently from then on.
 3. **All 22 bots stay, and not about ten.** More of them cost nothing, since a network only plays the
    four nearest. And a level nearby is always there.
 4. **A network's rating is from 400 games:** 200 openings, each with the sides swapped, against the four bots
    that are nearest. With a range by bootstrap over the openings. It plays its first choice, without chance.
 5. **Datasets are recipes in the repository,** with the SHA-256 of what came out. The openings of the
    benchmark are never among them.
-6. **The report comes in the next PR,** together with the quick tests without matches, the baseline, and what the last
-   review found about the report.
+6. **The report is in the same PR** (Kevin): the benchmark is frozen once it is merged, and the report
+   is the first to use it. The quick tests without matches (mates, blunders) come later.
+7. **The rating is the main measure.** It alone decides which of two is better. Our first two networks
+   showed that a lower loss does not have to mean stronger play.
+8. **"Better" takes two ranges that are both clear of 0:** with other games (bootstrap over whole new
+   games, or over openings for the rating) and with other seeds (exact permutation test, from four
+   seeds on each side; one run against three or more seeds by Student's t). With fewer seeds, the
+   report says that it can be luck.
+9. **A baseline is a file in the repository,** in `training/baselines/`, one for each dataset: the
+   results of every seed, with the script that makes it next to it. So a report can compare without
+   the old networks. `practice-baseline` is only for trying this out. The real one needs the next
+   dataset.
+10. **All runs with the same data are measured with the same positions,** whatever their seed.

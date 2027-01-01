@@ -322,3 +322,6 @@ details dt {
 details dd {
   margin: 2px 0 0;
 }
+.measure svg text {
+  font-size: 12.5px;
+}

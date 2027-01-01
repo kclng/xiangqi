@@ -220,7 +220,7 @@ From Milestone 2, PR 1:
     much the search adds for its time is the question. Milestone 4 can do this, before self-play.
 - **Measuring strength:** matches and ratings are in `evaluation/`. Left:
   - Quick tests at every checkpoint, without matches: forced mates, what its moves lose compared with
-    a much deeper search, and how well its chances to win fit the results. With the report, next PR.
+    a much deeper search, and how well its chances to win fit the results. Before the real baseline.
   - The same bots can play a first dataset (Kevin), if Milestone 4 decides so. Games between different
     levels have more kinds of positions and mistakes than those of one bot. A stronger bot can then
     say the best move for each position, so that the network does not learn the mistakes.
@@ -228,15 +228,8 @@ From Milestone 2, PR 1:
     after a look at its license. code-veryhard is too slow for hundreds of games.
   - A rating with a search will need the same time for each move, and not only the same settings.
   - Ratings of people would take rated games against people, where a bot is allowed.
-- **Comparing runs** (Kevin, January 2027; `docs/decisions.md`). Proposed:
-  - **Two networks on the same new games:** take the difference for each game, and draw whole games again
-    and again (bootstrap). Positions of one game are much alike, so to count them one by one makes a
-    result look surer than it is. Wilcoxon's signed-rank test over the games as a second opinion.
-  - **Matches:** the same, with the two games of an opening as one. A binomial test does not know draws,
-    or that the two belong together.
-  - **Two ideas:** each with several seeds, and an exact permutation test over the runs. Three seeds for
-    each can never give less than p = 0.10 (both sides), four 0.03 and five 0.008. So five.
-  - One main measure for each test, chosen before. Among many, one always looks good by chance.
+- **Comparing runs** is in `training/xiangqi/compare.py`, and how in `docs/decisions.md` and `terms.md`. Left:
+  - A match between the two networks themselves, as a second opinion next to the ratings.
   - A first try, with one seed each (6×64, 1,000 steps): only the policy against policy and value. On 52
     new games, the first has a lower policy loss by 0.038 (95%: 0.022 to 0.056). Yet they drew their
     match at 50% (124 games; 42 to 57%). Against code-beginner, they scored 12% and 2% (102 and 106
@@ -244,14 +237,6 @@ From Milestone 2, PR 1:
     mean stronger play here, and one opponent alone can mislead.
 - **Training, left for when it is needed:** weights for single positions, the scores of a teacher
   next to its chances, and clipping gradients if the loss ever jumps.
-- **For the report** (last review of Milestone 3, PR 4, and Kevin's first look), next PR:
-  - A loss of exactly 0 and a run without anything to measure should say so.
-  - Simplify: an `IntEnum` for the kinds of findings, and one function that writes a source as text.
-  - Nothing about the value if it was not trained. One sentence on top that says how it went. Shorter
-    findings that do not contradict themselves. Plainer names: "games it trained on" and "new games".
-    The speed further down. Never "-0%".
-  - The comparison has to fit on a phone, and say which run is better.
-  - The rating from `strength.json`, and everything in the decision of 2027-01-01.
 - **Dependabot and `training/constraints.txt`:** an update of one of our packages can need others
   than the file has. Then a test fails, and `training/tests/constraints.py` says how to make it again.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the

@@ -29,7 +29,7 @@ node evaluation/src/make-dataset.ts practice-1       # code-medium against itsel
 python -m xiangqi.dataset data/practice-1.npz data/practice-1.jsonl
 python -m xiangqi.train runs/first data/practice-1.npz --steps 2000
 node evaluation/src/rate.ts runs/first/network.onnx  # how strong it is
-python -m xiangqi.report runs/first runs/second      # compares them
+python -m xiangqi.report runs/first                  # the report, now with the rating
 ```
 
 Ctrl+C saves and stops. The same command goes on from there, and the weights at the end are
@@ -37,11 +37,33 @@ exactly those of a run that never stopped. `data/` and `runs/` are not in git.
 
 A run has in its folder:
 
-- `report.html`: how it is going. Written again at every checkpoint;
+- `report.html`: how it is going, next to the baseline. Written again at every checkpoint;
 - `run.json` and `log.jsonl`: the settings, the data and all measurements, from which
   `python -m xiangqi.report runs/first` makes the report;
 - `checkpoint.pt`: everything needed to go on, and `previous-checkpoint.pt`, the one before;
-- `network.onnx`: the finished network, for the web app.
+- `network.onnx`: the finished network, for the web app;
+- `unseen.json`: what the finished network got in each of the new games, for comparisons;
+- `strength.json`: its rating, from `evaluation/src/rate.ts`.
+
+## Comparing
+
+```sh
+python -m xiangqi.compare runs/new-1 --with runs/old-1                         # two networks
+python -m xiangqi.compare runs/new-{1,2,3,4,5} --with runs/old-{1,2,3,4,5}     # two ways to train
+python -m xiangqi.compare runs/new-{1,2,3,4,5}                                 # with the baseline
+```
+
+It writes `comparison.html` into the folder of the first run. What counts is the rating, and the
+losses help to understand it. One network against another only says which of these two is better:
+the next seed can turn it round. To choose between two ideas takes five seeds of each. Runs with
+different data or benchmarks are not compared.
+
+[`xiangqi/terms.md`](xiangqi/terms.md) defines every word and loss in the reports, and how each
+range is calculated.
+
+**The baseline** is in [`baselines/`](baselines), one file for each dataset: settings, data, and the
+results of every seed. Next to it is the script that makes it again. It never changes; a better
+one gets a new name.
 
 The practice games are all from one bot, and few: after some passes through them, a network knows
 them by heart and not how to play. They show whether training works, and not how good it can get.
@@ -58,7 +80,12 @@ them by heart and not how to play. They show whether training works, and not how
 - `xiangqi/files.py`: writing files so that there is never half of one.
 - `xiangqi/batches.py`: from training data to what the network sees.
 - `xiangqi/train.py`: the training loop.
-- `xiangqi/report.py`, `.css` and `.js`: the page about a run.
+- `xiangqi/report.py`: the page about a run.
+- `xiangqi/compare.py`: the page that compares two runs, or two groups of them.
+- `xiangqi/significance.py`: how sure a difference is.
+- `xiangqi/results.py`: reading what came out of runs, and baselines.
+- `xiangqi/pages.py`, `report.css` and `report.js`: charts, tables and the style of both pages.
+- `xiangqi/terms.md`: what the words in them mean. It is part of each page.
 - `xiangqi/export.py`: from PyTorch to ONNX, which the web app runs.
 - `xiangqi/speed_networks.py`: makes the networks of the web app's speed test page. Run it again
   after a change to the network.
