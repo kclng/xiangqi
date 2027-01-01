@@ -222,6 +222,19 @@ From Milestone 2, PR 1:
   - One rating like Elo, from matches, with code-medium fixed at 1000 for good. Every opening is
     played twice with the sides swapped. A rating belongs to a network with its search settings, and
     always comes with its margin of error.
+  - The bots of the app are too far apart to measure with: code-easy scored 98% against code-beginner,
+    and code-medium 92% against code-easy (60 games each). So there will be many more, only for
+    measuring and not in the app (Kevin). The same search with other settings: depth, temperature, and
+    how often it plays a random or a greedy move, or looks one move deeper. A few games say:
+    - Depth 1½ (each move at depth 1 or 2, by chance) lies between 1 and 2, about 90 points above the
+      one and 165 below the other (88 games each). So a mixed depth makes even steps.
+    - From depth 2 to 3 is a large step, which needs more than one between.
+    - Random moves, 5 to 40% of the time, make smaller steps down (12 to 14 games each, so not sure).
+      Greedy moves cost far more: with 20% of them, depth 3 lost all 12 games.
+  - Measure all of them against each other once, choose about ten at 100 to 200 points apart, and then
+    never change them or their ratings.
+  - They all judge positions in the same way, so they share their blind spots. A network can be better
+    or worse against them than against others.
   - Quick tests at every checkpoint, without matches: forced mates, what its moves lose compared with
     a much deeper search, and how well its chances to win fit the results.
   - Once networks beat code-veryhard, a stronger opponent, such as Pikafish with little time to think,
