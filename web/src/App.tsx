@@ -1,34 +1,51 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { type Color, type GameState } from '@xiangqi/engine';
-import { Review } from './Review.js';
 import type { Analyst } from './analysis.js';
 import { Board } from './Board.js';
 import type { BotPlayer } from './bot-player.js';
+import { BOTS } from './bots.js';
 import { openAddress, shareLink } from './browser.js';
+import { type Coach, LAST_STEP } from './coach.js';
 import type { Controller } from './controller.js';
+import { LeadBar, LearningButton, Lessons } from './Learning.js';
 import { positionLink } from './link.js';
-import { Player } from './Players.js';
 import { NewGame } from './NewGame.js';
-import { type Action, currentGame, isPeek, resigning, targets, undoTo } from './session.js';
+import { Player } from './Players.js';
+import { Review } from './Review.js';
+import {
+  type Action,
+  botToMove,
+  currentGame,
+  isPeek,
+  resigning,
+  targets,
+  undoTo,
+} from './session.js';
 import {
   actionText,
   colorName,
-  lastMoveText,
   glyph,
   hintText,
+  lastMoveText,
   moveRows,
   playerText,
   selectionText,
+  sightText,
   statusText,
+  suggestionText,
+  tipText,
+  withoutColor,
 } from './text.js';
+import { sightOf } from './tips.js';
 
 interface Props {
   readonly controller: Controller;
   readonly bots: BotPlayer;
   readonly analyst: Analyst;
+  readonly coach: Coach;
 }
 
-export function App({ controller, bots, analyst }: Props) {
+export function App({ controller, bots, analyst, coach }: Props) {
   const { session, notice, unsaved } = useSyncExternalStore(
     controller.subscribe,
     controller.view,
@@ -36,6 +53,7 @@ export function App({ controller, bots, analyst }: Props) {
   );
   const bot = useSyncExternalStore(bots.subscribe, bots.view, bots.view);
   const analysis = useSyncExternalStore(analyst.subscribe, analyst.view, analyst.view);
+  const learning = useSyncExternalStore(coach.subscribe, coach.view, coach.view);
   const dispatch = (action: Action): void => controller.dispatch(action);
 
   // Show notices only after the first render: screen readers announce changes only.
@@ -67,10 +85,24 @@ export function App({ controller, bots, analyst }: Props) {
   // The first state of the game that the new game dialog was opened on. If another tab
   // changes the game, that is a new object, and the dialog goes away.
   const [choosing, setChoosing] = useState<GameState | null>(null);
-  const action = actionText(game, session.states.at(-2), opponent);
   const lastMove = lastMoveText(game, session.states.at(-2));
+  const action = actionText(game, lastMove, opponent);
   const destinations = targets(session);
   const peek = isPeek(session);
+  const { tip } = learning;
+  const sight =
+    learning.on && session.selected !== null && !game.isOver
+      ? sightOf(game.position, session.selected)
+      : null;
+  /** What learning mode says in place of the last move. */
+  const lesson = ((): readonly [string, string] | null => {
+    if (learning.failed) return ['The computer ran into a problem.', 'Tap Hint to try again.'];
+    if (learning.step > 0 || learning.suggesting) {
+      if (!tip) return ['Looking at the position…', BOTS[learning.by].name];
+      return learning.suggesting ? suggestionText(tip) : tipText(tip, learning.step);
+    }
+    return sight && sightText(sight);
+  })();
 
   /** The session after a look at storage, so that no question is about an old board. */
   const latest = () => {
@@ -102,7 +134,7 @@ export function App({ controller, bots, analyst }: Props) {
   );
 
   return (
-    <main className={analysis ? 'reviewing' : undefined}>
+    <main className={analysis ? 'reviewing' : learning.on ? 'learning' : undefined}>
       {analysis ? (
         <Review
           analysis={analysis}
@@ -130,9 +162,16 @@ export function App({ controller, bots, analyst }: Props) {
             selected={session.selected}
             targets={destinations}
             peek={peek}
+            sight={sight}
+            suggested={learning.suggesting && tip ? tip.move : null}
+            pointed={
+              tip && learning.step === LAST_STEP && !learning.suggesting ? tip.move.from : null
+            }
             flipped={session.flipped}
             onTap={(square) => dispatch({ type: 'tap', square })}
-          />
+          >
+            {learning.on && <LeadBar lead={learning.lead} flipped={session.flipped} />}
+          </Board>
           {player(session.flipped ? 'black' : 'red')}
           <div className="side">
             {/* aria-disabled, not disabled: a button that disables itself loses keyboard focus. */}
@@ -182,19 +221,35 @@ export function App({ controller, bots, analyst }: Props) {
                 Share
               </button>
             </div>
-            {action && (
-              <div className="action" aria-hidden="true">
-                {action.piece && (
+            <div className="now">
+              <div className={lesson ? 'action lesson' : 'action'} aria-hidden="true">
+                {!lesson && action?.piece && (
                   <i className={`disc ${action.piece.color}`} lang="zh-Hans">
                     {glyph(action.piece)}
                   </i>
                 )}
-                <p>
-                  <b>{action.english}</b>
-                  <span lang="zh-Hans">{action.chinese}</span>
-                </p>
+                {lesson ? (
+                  <p>
+                    <b>{lesson[0]}</b>
+                    <span>{lesson[1]}</span>
+                  </p>
+                ) : action ? (
+                  <p>
+                    <b>{withoutColor(action.english)}</b>
+                    <span lang="zh-Hans">{action.chinese}</span>
+                  </p>
+                ) : (
+                  <p>{hintText(game, opponent)}</p>
+                )}
               </div>
+              <LearningButton on={learning.on} onToggle={() => coach.toggle()} />
+            </div>
+            {learning.on && !game.isOver && (
+              <Lessons coach={coach} view={learning} enabled={!botToMove(session)} />
             )}
+            <p className="unseen" role="status">
+              {lesson?.join(' ')}
+            </p>
             {/* The same for screen readers, with whose turn it is. Always there. */}
             <p className="status unseen" role="status">
               {lastMove && `${lastMove.english}. `}
@@ -215,10 +270,8 @@ export function App({ controller, bots, analyst }: Props) {
               >
                 Try again
               </button>
-            ) : game.moves.length > 0 ? (
-              <MoveList game={game} />
             ) : (
-              !game.isOver && <p className="hint">{hintText(game, opponent)}</p>
+              game.moves.length > 0 && <MoveList game={game} />
             )}
             {/* A new tab: the home-screen app has no back button. */}
             <p className={game.moves.length > 0 ? 'foot playing' : 'foot'}>

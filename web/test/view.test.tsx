@@ -10,6 +10,7 @@ import {
   parseSquare,
 } from '@xiangqi/engine';
 import { Analyst, type Mistake } from '../src/analysis.js';
+import { Coach } from '../src/coach.js';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
 import { BotPlayer, type BotView } from '../src/bot-player.js';
@@ -159,7 +160,7 @@ describe('the badge of a move', () => {
 
 describe('the last move', () => {
   const text = (game: GameState, before?: GameState, opponent: Opponent | null = null) => {
-    const action = actionText(game, before, opponent);
+    const action = actionText(game, lastMoveText(game, before), opponent);
     return action && [action.english, action.chinese];
   };
 
@@ -214,12 +215,16 @@ describe('App', () => {
     return controller;
   };
   /** Bots that never answer. */
-  const app = (initial = newSession(), analyzing = false): string => {
+  const app = (initial = newSession(), analyzing = false, learning = false): string => {
     const controller = showing(initial);
     const bots = new BotPlayer(controller, () => new Promise(() => undefined));
     const analyst = new Analyst(controller, () => new Promise(() => undefined));
     if (analyzing) analyst.start();
-    return renderToStaticMarkup(<App controller={controller} bots={bots} analyst={analyst} />);
+    const coach = new Coach(controller, () => new Promise(() => undefined), null);
+    if (learning) coach.toggle();
+    return renderToStaticMarkup(
+      <App controller={controller} bots={bots} analyst={analyst} coach={coach} />,
+    );
   };
   const hard: Opponent = { bot: 'hard', color: 'black', seed: 1 };
 
@@ -243,9 +248,9 @@ describe('App', () => {
     expect(html).toMatch(/code-hard<\/b><small>Black<.*user<\/b><small>Red · your move</);
     expect(html).toContain('<div class="player active"><span class="disc picture red"');
     expect(html.match(/player active/g)).toHaveLength(1);
-    expect(app({ ...newSession(), opponent: { ...hard, color: 'red' } })).toMatch(
-      /code-hard is thinking….*code-hard moves first\./,
-    );
+    const first = app({ ...newSession(), opponent: { ...hard, color: 'red' } });
+    expect(first).toContain('code-hard is thinking…');
+    expect(first).toContain('code-hard moves first.');
   });
 
   it('offers no undo before the player has moved', () => {
@@ -309,6 +314,34 @@ describe('App', () => {
     const html = app(newSession(at('R3k4/1R7/9/9/9/9/9/9/9/3K5 b - - 0 1')));
     expect(html).not.toContain('moves first');
     expect(html).toContain('Licenses');
+  });
+
+  it('has a button for learning mode, which brings a bar and hints', () => {
+    const off = app();
+    expect(off).toMatch(/aria-label="Learning mode" aria-pressed="false"/);
+    expect(off).not.toMatch(/lead-bar|>Hint</);
+    const on = app(newSession(), false, true);
+    expect(on).toMatch(/aria-label="Learning mode" aria-pressed="true"/);
+    expect(on).toMatch(/aria-label="Who is ahead is not known yet"><span style="height:50.0%"/);
+    expect(on).toMatch(/aria-disabled="false">Hint</);
+    // Not while the bot is to move, and not once the game is over.
+    const waiting = { ...newSession(), opponent: { ...hard, color: 'red' } as const };
+    expect(app(waiting, false, true)).toMatch(/aria-disabled="true">Hint</);
+    expect(app(reduce(newSession(), { type: 'resign' }), false, true)).not.toContain('>Hint<');
+  });
+
+  it('shows the screens of a cannon and the legs of a horse, in learning mode only', () => {
+    const pick = (square: string) =>
+      reduce(newSession(), { type: 'tap', square: parseSquare(square) });
+    expect(app(pick('h2'))).not.toContain('class="sight');
+    const cannon = app(pick('h2'), false, true);
+    expect(cannon).toContain('aria-label="h7, Black cannon, screen for the cannon"');
+    expect(cannon.match(/class="sight line"/g)).toHaveLength(1);
+    expect(cannon).toContain('A cannon jumps a screen to take.');
+    const horse = app(pick('b0'), false, true);
+    expect(horse).toContain('aria-label="c0, Red elephant, blocks the horse"');
+    expect(horse.match(/class="sight leg"/g)).toHaveLength(1);
+    expect(horse.match(/class="sight blocked"/g)).toHaveLength(1);
   });
 
   it('has a live region for notices from the start', () => {

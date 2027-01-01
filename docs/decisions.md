@@ -238,4 +238,27 @@ Proposed:
 9. **The analysis looks as deep as code-hard** (Kevin), after a quick first pass as before.
    In two bot games the deeper pass changed 13 of 60 and 21 of 56 ratings. Most went between
    strong and standard, but four moves rated strong were blunders. Games of 34 to 118 plies
-   took 8 to 13 s on the server. There is no limit on the whole analysis, but Done stops it.
+   took 8 to 13 s on the server, with three analyses at once. There is no limit on the whole
+   analysis, but Done stops it.
+
+## Milestone 2, PR 8
+
+Learning mode, asked for by Kevin. Proposed:
+
+1. **Off by default, and remembered on the device.** It is the exception to showing no score or
+   hint during a game (PR 4 decision 5, PR 6 decision 1). It is not noted with the game, since
+   games are not compared.
+2. **The bar beside the board is scored as deep as code-hard**, whoever gives the hints, so that
+   it does not jump when that changes. It is full only for a forced or finished win.
+3. **A hint has three steps:** an idea ("Look for a hanging piece."), the reason ("The horse on
+   e6 is not protected."), and which piece to look at. "Suggest a move" is a button of its own,
+   and draws the move as an arrow.
+4. **The player chooses between code-medium, code-hard and code-veryhard for the hints**, at
+   first code-hard. Weaker bots would teach mistakes. They play their best move here, without
+   the variety they have as opponents.
+5. **A hint only says what was checked on the board.** The reasons are tried in a fixed order:
+   forced results, checks, threats, captures, saving a piece, attacks, development.
+6. **A selected cannon shows its screens, and a horse its legs**, for either side and only in
+   learning mode. Purple is the color of everything that learning mode adds to the board.
+7. **The hint takes the place of the last move in the box**, so the board stays almost as large.
+   On a screen less than 720 px high, the list of moves is hidden in learning mode.

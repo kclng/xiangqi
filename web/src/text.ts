@@ -18,6 +18,7 @@ import type { Ply } from './analysis.js';
 import type { BotView } from './bot-player.js';
 import { BOTS } from './bots.js';
 import type { Opponent } from './session.js';
+import type { Placed, Reason, Sight, Tip } from './tips.js';
 
 /** Simplified Chinese piece characters: [Red, Black]. */
 const GLYPHS: Readonly<Record<PieceType, readonly [string, string]>> = {
@@ -105,23 +106,26 @@ interface Action {
 }
 
 /**
- * What just happened, in English and in Chinese: the last move, or how the game ended.
- * `before` is the state before the last move. Null if nothing has happened yet.
+ * What just happened, in English and in Chinese: how the game ended, or else `lastMove`,
+ * from `lastMoveText`. Null if nothing has happened yet.
  */
 export function actionText(
   game: GameState,
-  before: GameState | undefined,
+  lastMove: Action | null,
   opponent: Opponent | null,
 ): Action | null {
   const { result, reason } = game.status;
-  if (!reason) return lastMoveText(game, before);
+  if (!reason) return lastMove;
   const [winner, loser] = result === 'red_win' ? ['红', '黑'] : ['黑', '红'];
   const end = CHINESE_ENDS[reason];
   const chinese = result === 'draw' ? `和棋：${end}` : `${loser}方${end}，${winner}方胜`;
   return { piece: null, english: statusText(game, opponent), chinese };
 }
 
-/** The last move, also if it ended the game. Null if the game ended without one. */
+/**
+ * The last move, also if it ended the game. `before` is the state before it. Null if there is
+ * none, or if the game ended otherwise.
+ */
 export function lastMoveText(game: GameState, before: GameState | undefined): Action | null {
   const move = game.moves.at(-1);
   const piece = move && game.position.pieceAt(move.to);
@@ -136,6 +140,90 @@ export function lastMoveText(game: GameState, before: GameState | undefined): Ac
     english: game.inCheck ? `${english}, check` : english,
     chinese: game.inCheck ? `${chinese}，将军` : chinese,
   };
+}
+
+/** The last move in the box. The color is left out, since the piece is shown next to it. */
+export const withoutColor = (english: string): string =>
+  english.replace(/^(?:Red|Black) (.)/, (_, first: string) => first.toUpperCase());
+
+/** A hint of learning mode: first an idea, then the reason, then which piece. */
+export function tipText({ move, piece, reason }: Tip, step: number): readonly [string, string] {
+  const [idea, why] = reasonText(reason, piece);
+  if (step <= 1) return [idea, 'Tap Hint again for more.'];
+  return [idea, step === 2 ? why : `Look at your ${piece.type} on ${squareName(move.from)}.`];
+}
+
+/** The suggested move, with the reason. */
+export function suggestionText({ move, piece, reason }: Tip): readonly [string, string] {
+  const way = `${squareName(move.from)} → ${squareName(move.to)}`;
+  return [`Try your ${piece.type}: ${way}`, reasonText(reason, piece)[1]];
+}
+
+function reasonText(reason: Reason, mover: Piece): readonly [string, string] {
+  const on = ({ piece, square }: Placed): string => `${piece.type} on ${squareName(square)}`;
+  const them = colorName(opposite(mover.color));
+  switch (reason.kind) {
+    case 'only':
+      return ['There is only one legal move.', 'So there is nothing to choose.'];
+    case 'win':
+      return [
+        'You can force a win.',
+        reason.check ? 'Start with a check.' : 'It starts without a check.',
+      ];
+    case 'lost':
+      return [`${them} can force a win.`, 'This holds out the longest.'];
+    case 'escape':
+      return [
+        'You are in check.',
+        {
+          general: 'Move your general to safety.',
+          capture: 'You can take a piece and stop the check.',
+          other: 'You can stop the check with another piece.',
+        }[reason.how],
+      ];
+    case 'threat':
+      return ["Stop the opponent's threat.", `The ${on(reason.by)} threatens to win at once.`];
+    case 'hanging':
+      return ['Look for a hanging piece.', `The ${on(reason.target)} is not protected.`];
+    case 'trade':
+      return ['Look for a good trade.', `The ${on(reason.target)} is worth more than it costs.`];
+    case 'even':
+      return ['Look for an even trade.', `You can trade for the ${on(reason.target)}.`];
+    case 'sacrifice':
+      return ['Look for a bold capture.', `Taking the ${on(reason.target)} pays off later.`];
+    case 'protect':
+      return [
+        'Protect your own pieces.',
+        `Your ${on(reason.piece)} is attacked by a ${reason.by.piece.type}.`,
+      ];
+    case 'check':
+      return ['Look for a check.', `Your ${mover.type} can give one.`];
+    case 'attack':
+      return [
+        'Put some pressure on.',
+        mover.type === 'cannon'
+          ? `A cannon can aim at the ${on(reason.target)}.`
+          : `You can attack the ${on(reason.target)}.`,
+      ];
+    case 'develop':
+      return ['Develop your pieces.', `A ${mover.type} is still where it started.`];
+    case 'soldier':
+      return [
+        'Think about your soldiers.',
+        reason.crosses ? 'Across the river, one can also go sideways.' : 'One can step forward.',
+      ];
+    case 'guard':
+      return ['Look after your general.', `Your ${mover.type} can stand better.`];
+    case 'improve':
+      return ['Find a better place for a piece.', `Your ${mover.type} can do more elsewhere.`];
+  }
+}
+
+/** What learning mode shows on the board when a cannon or a horse is selected. */
+export function sightText({ kind }: Sight): readonly [string, string] {
+  return kind === 'cannon'
+    ? ['A cannon jumps a screen to take.', 'The screen is circled.']
+    : ['A neighbor can block a horse.', '✕ marks where.'];
 }
 
 /** What a side is doing, next to its name. `statusText` says the same in a sentence. */

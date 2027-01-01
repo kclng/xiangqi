@@ -56,7 +56,8 @@ export interface SearchResult {
   readonly score: number;
   /**
    * The score that a search to one ply less would give, or after a stop that of the depth
-   * before. The same as `score` at depth 0 or 1.
+   * before. The same as `score` at depth 0 or 1. With a temperature, both are of the move
+   * that was chosen at their depth.
    */
   readonly shallow: number;
   /**

@@ -57,9 +57,11 @@ export type BotId = keyof typeof BOTS;
 export const BOT_IDS = Object.keys(BOTS) as readonly BotId[];
 /**
  * The analyst does not play. It scores the positions of finished games: first all of them
- * quickly, then deeper. Each time, `closer` has a further look at some of them.
+ * quickly, then deeper. Each time, `closer` has a further look at some of them. Learning mode
+ * asks it too, and sometimes `deepest`.
  */
-export type AnalystId = 'analyst' | 'analyst-closer' | 'analyst-deep' | 'analyst-deep-closer';
+export type AnalystId =
+  'analyst' | 'analyst-closer' | 'analyst-deep' | 'analyst-deep-closer' | 'analyst-deepest';
 export type Thinker = BotId | AnalystId;
 
 /** No bot thinks longer than this for a move (docs/decisions.md). */
