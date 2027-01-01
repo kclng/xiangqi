@@ -119,6 +119,9 @@ From Milestone 2, PR 1:
 - **Transforming whole games.** The engine has no `mirrorGame`/`colorSwapGame`; the
   game fixture tests do it move by move (contract §2.4). Add them if data
   augmentation needs whole games rather than positions.
+- **Runs on the development server** have 4 cores and no GPU, and the server is thrown away after
+  a while. Checkpoints have to be saved elsewhere before that, and not in git beyond the limits
+  of spec §3.4. Decide where before the first run worth keeping.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
   choice itself waits for the benchmark at the spec §3.1 decision gate).
   Simulation and inference are coupled, so design them together:

@@ -271,6 +271,18 @@ Learning mode, asked for by Kevin. Proposed:
    move. Where there is no room, the list of moves is hidden during the game, but not for screen
    readers.
 
+## Milestone 3, plan (Kevin, 2027-01-01)
+
+1. **The network bot may think for up to 60 s a move**, the same limit as the other bots. This
+   replaces the limit of about 3 s in spec §3.3. The limit on the size of the download stays.
+2. **No early draw for too few pieces.** The rules stay as they are (contract §4), unless
+   self-play needs it to be faster.
+3. **Hardware:** later Kevin's own GPU, an RTX 5070 or 5090, which can run all the time. Until
+   then perhaps a cloud service, and first runs on the CPU of the development server. So the
+   training code has to run on both, and stop and resume at any time.
+4. **The iPhone benchmark comes before the training loop**, since it decides how large the
+   network can be.
+
 ## Milestone 3, PR 1
 
 The rules in Python. Proposed:
