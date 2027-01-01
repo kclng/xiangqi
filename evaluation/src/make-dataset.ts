@@ -6,8 +6,9 @@
  * that, it says whether the same came out again.
  */
 
-import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readFileSync, renameSync, writeSync } from 'node:fs';
 import { type Made, datasetFile, jobsOf, linesOf, readDataset, sha256 } from './datasets.ts';
+import { replaceText } from './files.ts';
 import { playAll } from './parallel.ts';
 
 const [name] = process.argv.slice(2);
@@ -17,13 +18,15 @@ const { recipe, made: before } = readDataset(name);
 const folder = new URL('../../data/', import.meta.url);
 mkdirSync(folder, { recursive: true });
 const path = new URL(`${name}.jsonl`, folder);
+// It only gets its name once it is complete and right.
+const unfinished = new URL(`${name}.jsonl.unfinished`, folder);
 const jobs = jobsOf(name, recipe);
 console.log(`${jobs.length} openings`);
 
 // In order, although the games end in another one.
 const waiting = new Map<number, string>();
 let [written, moves] = [0, 0];
-const file = openSync(path, 'w');
+const file = openSync(unfinished, 'w');
 await playAll(jobs, (pair, index) => {
   moves += pair.games.reduce((sum, game) => sum + game.moves_iccs.length, 0);
   waiting.set(index, linesOf(pair, recipe, index));
@@ -34,7 +37,7 @@ await playAll(jobs, (pair, index) => {
 });
 closeSync(file);
 
-const text = readFileSync(path, 'utf8');
+const text = readFileSync(unfinished, 'utf8');
 const made: Made = {
   games: 2 * jobs.length,
   moves,
@@ -42,10 +45,13 @@ const made: Made = {
   sha256: sha256(text),
   firstTwo: sha256(text.split('\n').slice(0, 2).join('\n') + '\n'),
 };
-console.log(path.pathname, made);
-if (!before) {
-  writeFileSync(datasetFile(name), `${JSON.stringify({ recipe, made }, null, 2)}\n`);
-} else if (before.sha256 !== made.sha256) {
+console.log(made);
+if (before && before.sha256 !== made.sha256) {
   console.error(`Not the same as before: ${before.sha256}. Did the engine or the bots change?`);
+  console.error(`What came out is in ${unfinished.pathname}`);
   process.exitCode = 1;
+} else {
+  renameSync(unfinished, path);
+  console.log(path.pathname);
+  if (!before) replaceText(datasetFile(name), `${JSON.stringify({ recipe, made }, null, 2)}\n`);
 }

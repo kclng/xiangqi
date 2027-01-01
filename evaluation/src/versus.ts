@@ -8,8 +8,8 @@
  * '{"depth":2,"temperature":5,"random":0,"greedy":0.1}'.
  */
 
-import { writeFileSync } from 'node:fs';
 import { readMatches, readOpenings } from './benchmark.ts';
+import { replaceText } from './files.ts';
 import { playAll } from './parallel.ts';
 import { rate } from './ratings.ts';
 import { parsePlayer } from './strength.ts';
@@ -43,5 +43,5 @@ if (file) {
       return JSON.stringify({ ...game, provenance });
     }),
   );
-  writeFileSync(file, `${lines.join('\n')}\n`);
+  replaceText(file, `${lines.join('\n')}\n`);
 }

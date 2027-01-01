@@ -16,6 +16,13 @@ export const PLAYER = 'player';
 /** For each step of the search for bots that are about as strong. */
 const TO_FIND = 5;
 const OPPONENTS = 4;
+/**
+ * Everything about how a player is measured, for the fingerprint. `version` stands for what is not
+ * a number: how opponents are chosen, which seeds the games have, and that a network plays the
+ * first of its favorite moves. A test rates a small network again. If it fails, either that was a
+ * mistake, or this needs a new version, and old ratings no longer compare.
+ */
+export const PROTOCOL = { version: 1, toFind: TO_FIND, opponents: OPPONENTS };
 
 /**
  * First looks for bots of about the same strength, with a few games each, which do not count.

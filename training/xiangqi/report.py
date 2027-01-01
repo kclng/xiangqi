@@ -27,12 +27,23 @@ from .pages import (
     duration,
     or_dash,
     percent,
+    signed,
     table,
     tile,
     whole,
     whole_page,
 )
-from .results import Side, baseline_for, read_json, read_log, read_side, read_strength, source_text
+from .results import (
+    Side,
+    baseline_for,
+    read_json,
+    read_log,
+    read_side,
+    read_strength,
+    read_unseen,
+    sample_of,
+    source_text,
+)
 
 
 @dataclass(frozen=True)
@@ -129,10 +140,7 @@ def checks(run: RunLog) -> list[Check]:
 
 def share(value: float) -> str:
     """A difference, such as +16%."""
-    if math.isinf(value):
-        return "no end"
-    text = f"{abs(value):.0%}"
-    return text if text == "0%" else f"{'+' if value > 0 else '−'}{text}"
+    return signed(value, "{:.0%}".format)
 
 
 def _rise(run: RunLog, measure: str) -> tuple[int, float]:
@@ -185,19 +193,15 @@ def summary(run: RunLog) -> str:
     unseen, strength = run.last["unseen"], run.strength
     parts = []
     if strength:
-        low, high = (signed_rating(strength[name]) for name in ("low", "high"))
+        low, high = (whole(strength[name]) for name in ("low", "high"))
         edge = (
             " It won or lost everything, so this is only a limit." if strength["atTheEdge"] else ""
         )
-        rating = signed_rating(strength["rating"])
+        rating = whole(strength["rating"])
         parts.append(f"It plays at a rating of {rating} (95%: {low} to {high}).{edge}")
     if unseen["best"] is not None:
         parts.append(f"In new games, it finds {unseen['best']:.0%} of the moves.")
     return " ".join(parts) or "Nothing to measure it with."
-
-
-def signed_rating(value: float) -> str:
-    return whole(value).replace("-", "−")
 
 
 def _points(run: RunLog, part: str, measure: str) -> list[tuple[int, float]]:
@@ -236,9 +240,9 @@ _PARTS = (("While training", "training"), ("Training games", "seen"), ("New game
 def _tiles(run: RunLog, baseline: Side | None) -> str:
     unseen, strength = run.last["unseen"], run.strength
     if strength:
-        low, high = (signed_rating(strength[name]) for name in ("low", "high"))
+        low, high = (whole(strength[name]) for name in ("low", "high"))
         note = "only a limit" if strength["atTheEdge"] else f"{low} to {high}"
-        tiles = [tile("Rating", signed_rating(strength["rating"]), note)]
+        tiles = [tile("Rating", whole(strength["rating"]), note)]
     else:
         tiles = [tile("Rating", "–", "needs rate.ts")]
     at_first = f"{or_dash(run.log[0]['unseen']['best'], percent)} at step {run.log[0]['step']:,}"
@@ -275,11 +279,14 @@ def _with_baseline(run: RunLog, side: Side | None, baseline: Side | None) -> str
 
 def _as_side(run: RunLog) -> Side:
     settings = {name: x for name, x in run.about["settings"].items() if name != "seed"}
-    return Side(run.name, settings, run.about["data"], [])
+    return Side(run.name, settings, run.about["data"], [], sample_of(run.about))
 
 
 def _on_the_way(run: RunLog, baseline: Side) -> str:
     """Before the end of a run, there is only what was measured at the same step."""
+    if not _as_side(run).compares_on_the_way(baseline):
+        text = "The baseline was measured with another --sample. The comparison comes at the end."
+        return f"<p>{text}</p>"
     step, ours = run.last["step"], run.last["unseen"]["policy"]
     theirs = [
         entry["policy"] for each in baseline.runs for entry in each.curve if entry["step"] == step
@@ -394,13 +401,14 @@ def _details(run: RunLog) -> list[list[str]]:
 
 def page(run: RunLog, now: datetime, side: Side | None, baseline: Side | None) -> str:
     """`side` is the same run for the comparison, once it is finished."""
+    curves = baseline if baseline and _as_side(run).compares_on_the_way(baseline) else None
     return whole_page(
         f"Training: {run.name}",
         f"<h1>Training run: {escape(run.name)}</h1><p>{escape(status(run, now))}</p>"
-        f"{_tiles(run, baseline)}"
+        f"{_tiles(run, curves)}"
         f"<h2>Compared with the baseline</h2>{_with_baseline(run, side, baseline)}"
         f"<h2>Checks</h2>{_checks(run)}"
-        f"<h2>Progress</h2>{_charts(run, baseline)}"
+        f"<h2>Progress</h2>{_charts(run, curves)}"
         f"<details><summary>Measured with</summary>{table([], _measured_with(run, baseline))}"
         "</details>"
         f"<details><summary>All measurements</summary>{_measurements(run)}</details>"
@@ -410,8 +418,9 @@ def page(run: RunLog, now: datetime, side: Side | None, baseline: Side | None) -
 
 
 def _sides(folder: Path, run: RunLog) -> tuple[Side | None, Side | None]:
-    finished = (folder / "unseen.json").exists()
-    return read_side([folder]) if finished else None, baseline_for(run.about["data"]["digest"])
+    digest = run.about["data"]["digest"]
+    finished = read_unseen(folder, digest) is not None
+    return read_side([folder]) if finished else None, baseline_for(digest)
 
 
 def write_report(folder: Path) -> Path:

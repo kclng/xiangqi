@@ -8,7 +8,7 @@ machine. Needs `npm run build` first. Node runs the TypeScript files as they are
 node evaluation/src/rate.ts runs/first/network.onnx              # its rating: 400 games
 node evaluation/src/versus.ts code-easy "depth 2" 50 games.jsonl # two players, 50 openings
 node evaluation/src/make-dataset.ts practice-1                   # games to data/practice-1.jsonl
-node evaluation/src/calibrate.ts                                 # the benchmark itself
+node evaluation/src/calibrate.ts                                 # does the benchmark still hold?
 ```
 
 ## What a rating means
@@ -66,15 +66,25 @@ strongest bots.
 
 The bold ones are in the app.
 
+**It ends at code-hard.** A network that is much stronger wins nearly everything, and then its rating is a
+guess with a wide range. From about 2000 on, we need a new benchmark with stronger bots.
+
 **It never changes.** With other bots, openings or ratings, old results would mean something else. An
 improvement gets a new folder and number. The same goes for a change to the engine that makes the
 bots play differently: a test plays some of the games again, and fails then. Every result names the benchmark and its
-fingerprint, and results with different ones must not be compared.
+fingerprint, and results with different ones must not be compared. The fingerprint is also about how
+players are measured: the opponents, the seeds, and the encoding of the network's input. The version of ONNX
+Runtime is written down next to it, and a test shows that a new version still chooses the same moves.
+
+`calibrate.ts` made it. Now that it is finished, the command no longer writes anything: it plays the first
+openings of all 41 matches again, and compares.
 
 - `benchmark-1/openings.json`: the openings, and how they were made.
 - `benchmark-1/matches.json`: the settings of the bots and all results, one digit for the two games of each
   opening: 0 for two losses, 4 for two wins.
 - `benchmark-1/ratings.json`: what follows from them.
+- `benchmark-1/replay.json`: hashes of whole games of the quick bots, and single moves of the strongest
+  ones, which the tests play again.
 
 ## Datasets
 
@@ -86,13 +96,15 @@ each again. A change gets a new name.
 | ------------ | ----- | ------------------------------------------------------------- |
 | `practice-1` | 960   | code-medium against itself, to try out whether training works |
 
-The openings of the benchmark are never in a dataset.
+No game of a dataset starts from an opening of the benchmark. It can still come to such a position on its
+way.
 
 ## Files
 
 - `src/players.ts`: who can play, a search with any settings or a network.
 - `src/openings.ts`, `src/match.ts`, `src/parallel.ts` and `src/worker.ts`: openings, two games from each, and
   many at once.
-- `src/ratings.ts` and `src/strength.ts`: from results to ratings.
+- `src/ratings.ts` and `src/strength.ts`: from results to ratings. `src/measure.ts` does that with the benchmark.
+- `src/replay.ts`: what the tests play again.
 - `src/benchmark.ts` and `src/datasets.ts`: what is stored in this folder.
 - `src/calibrate.ts`, `src/rate.ts`, `src/versus.ts` and `src/make-dataset.ts`: the commands above.

@@ -21,7 +21,7 @@ from typing import NamedTuple
 import numpy as np
 
 from .files import replace_text
-from .pages import Line, chart, decimals, percent, table, whole, whole_page
+from .pages import Line, chart, decimals, percent, signed, table, whole, whole_page
 from .results import (
     Result,
     ResultError,
@@ -81,7 +81,8 @@ class Comparison:
             return f"{which.capitalize()}, but too few seeds"
         if not self.other_seeds.is_clear:
             return f"{which.capitalize()}, but not clear with other seeds"
-        return f"Clearly {which}"
+        # Only the main measure decides, and with several others one can look good by chance.
+        return f"Clearly {which}" if self.measure is RATING else which.capitalize()
 
 
 class Compared(NamedTuple):
@@ -111,7 +112,8 @@ def compare(ours: Side, theirs: Side) -> Compared:
     unfinished = [side.name for side in sides if any(run.games is None for run in side.runs)]
     if unfinished:
         notes.append(
-            f"Not finished: {' and '.join(unfinished)}. So there are no losses at the end."
+            f"No losses at the end for {' and '.join(unfinished)}. Running the training command "
+            "again adds them."
         )
     elif ours.data["digest"] != theirs.data["digest"]:
         notes.append("They had different data, so their losses do not compare. Only ratings do.")
@@ -240,16 +242,6 @@ def verdict(ours: Side, theirs: Side, found: Compared) -> str:
     return f"{better.name} leads by {points}. Not clear: {why}."
 
 
-def signed(value: float, form: Callable[[float], str]) -> str:
-    """With a sign, but never -0."""
-    if math.isinf(value):
-        return "no end"
-    text = form(abs(value))
-    if not text.strip("0.%"):
-        return text
-    return f"{'+' if value > 0 else '−'}{text}"
-
-
 def _ranges(comparison: Comparison) -> str:
     """The two ranges, as numbers and as lines. Better is always to the right of 0."""
     rows = [("games", comparison.other_games)]
@@ -287,11 +279,10 @@ def _p(p: float) -> str:
 
 
 def _values(values: list[float], form: Callable[[float], str]) -> str:
-    mean = form(sum(values) / len(values)).replace("-", "−")
+    mean = form(sum(values) / len(values))
     if len(values) == 1:
         return mean
-    low, high = (form(x).replace("-", "−") for x in (min(values), max(values)))
-    return f"{mean} ({low} to {high})"
+    return f"{mean} ({form(min(values))} to {form(max(values))})"
 
 
 def cards(ours: Side, theirs: Side, found: Compared) -> str:
@@ -352,9 +343,8 @@ def title(name: str) -> str:
 
 def page(ours: Side, theirs: Side, now: datetime) -> str:
     found = compare(ours, theirs)
-    same_data = ours.data["digest"] == theirs.data["digest"]
     charts = []
-    if same_data:
+    if ours.compares_on_the_way(theirs):
         for measure, key in ((BEST, "best"), (POLICY, "policy"), (VALUE, "value")):
             if measure is VALUE and not (ours.learns_value and theirs.learns_value):
                 continue

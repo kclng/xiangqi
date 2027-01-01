@@ -2,15 +2,22 @@
  * Makes the benchmark: `node evaluation/src/calibrate.ts`, after `npm run build`.
  *
  * It took 72 minutes on four cores. What is there already is not played again, so it can be
- * stopped at any time. The same bots, openings and engine always give the same results.
+ * stopped at any time. The same bots, openings and engine always give the same results, and it
+ * plays some games again to see whether the engine is still the same.
+ *
+ * A finished benchmark never changes: then it only plays the first openings of every match again,
+ * 2 or as many as you say, and compares.
  */
 
 import { RULESET } from '@xiangqi/engine';
 import {
   ANCHOR,
   ANCHOR_RATING,
+  BENCHMARK,
   type StoredMatch,
+  isFinished,
   readMatches,
+  readOpenings,
   store,
   unpack,
   write,
@@ -20,6 +27,7 @@ import { makeOpenings } from './openings.ts';
 import { playAll } from './parallel.ts';
 import { APP_BOTS, type Settings } from './players.ts';
 import { rate } from './ratings.ts';
+import { replay } from './replay.ts';
 
 const OPENINGS = { count: 200, plies: 8, firstSeed: 1, limit: 50, depth: 4 };
 /** Games between the strongest bots take ten times as long as all others. */
@@ -58,13 +66,41 @@ const BOTS: Readonly<Record<string, Settings>> = {
   'code-hard': APP_BOTS['code-hard'],
 };
 
-const openings = makeOpenings(OPENINGS);
-write('openings', { made: OPENINGS, openings });
+/** Plays the first openings of every match again. */
+async function playsTheSame(stored: readonly StoredMatch[], count: number): Promise<boolean> {
+  const { openings } = readOpenings();
+  const jobs = stored.flatMap(({ a, b, halfPoints }) =>
+    Array.from({ length: Math.min(count, halfPoints.length) }, (_, number) => ({
+      ...{ a: BOTS[a]!, b: BOTS[b]!, opening: openings[number]!, number },
+      ...{ name: `${a} against ${b}, opening ${number}`, before: halfPoints[number] },
+    })),
+  );
+  const pairs = await playAll(jobs.map(({ a, b, opening, number }) => ({ a, b, opening, number })));
+  const other = jobs.filter(({ before }, i) => store([sum(pairs[i]!.scores)]) !== before);
+  for (const { name } of other) console.error(`Not as before: ${name}`);
+  console.log(`${jobs.length - other.length} of ${jobs.length} openings came out as before`);
+  return other.length === 0;
+}
+
+const sum = (scores: readonly number[]): number => scores.reduce((total, x) => total + x, 0);
 
 const before = readMatches();
+if (isFinished()) {
+  console.log(`${BENCHMARK} is finished, and never changes. Playing some of it again:`);
+  const settings = JSON.stringify(before.bots) === JSON.stringify(BOTS);
+  if (!settings) console.error('Not as before: the settings of the bots');
+  const games = await playsTheSame(before.matches, Number(process.argv[2] ?? 2));
+  process.exit(settings && games ? 0 : 1);
+}
+
+const openings = makeOpenings(OPENINGS);
+write('openings', { made: OPENINGS, openings });
 const same = (name: string): boolean =>
   JSON.stringify(before.bots[name]) === JSON.stringify(BOTS[name]);
 const matches: StoredMatch[] = before.matches.filter(({ a, b }) => same(a) && same(b));
+if (!(await playsTheSame(matches, 1))) {
+  throw new Error('the engine plays differently now: delete matches.json, and begin again');
+}
 
 const names = Object.keys(BOTS);
 for (const [i, a] of names.entries()) {
@@ -76,10 +112,10 @@ for (const [i, a] of names.entries()) {
       .slice(0, count)
       .map((opening, number) => ({ a: BOTS[a]!, b: BOTS[b]!, opening, number }));
     const pairs = await playAll(jobs);
-    const scores = pairs.map(({ scores: [red, black] }) => red + black);
+    const scores = pairs.map(({ scores }) => sum(scores));
     matches.push({ a, b, halfPoints: store(scores) });
     write('matches', { ruleset: RULESET, plyCap: PLY_CAP, bots: BOTS, matches });
-    const score = 1 - scores.reduce((sum, x) => sum + x, 0) / 2 / count;
+    const score = 1 - sum(scores) / 2 / count;
     const seconds = Math.round((performance.now() - start) / 1000);
     console.log(`${b} got ${(100 * score).toFixed(1)}% against ${a} (${seconds} s)`);
   }
@@ -95,6 +131,8 @@ const ratings = names.map((name) => {
   const round = Math.round;
   return [name, { rating: round(rating), low: round(low), high: round(high) }] as const;
 });
+write('replay', await replay());
+// At the end, as this makes it finished.
 write('ratings', Object.fromEntries(ratings));
 for (const [name, { rating, low, high }] of ratings) {
   console.log(`${String(rating).padStart(6)}  (${low} to ${high})  ${name}`);

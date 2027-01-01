@@ -52,7 +52,17 @@ def percent(value: float) -> str:
 
 
 def whole(value: float) -> str:
-    return f"{value:,.0f}"
+    return f"{value:,.0f}".replace("-", "−")
+
+
+def signed(value: float, form: Callable[[float], str]) -> str:
+    """A difference, always with a sign, but never -0."""
+    if math.isinf(value):
+        return "no end"
+    text = form(abs(value))
+    if not text.strip("0.%"):
+        return text
+    return f"{'+' if value > 0 else '−'}{text}"
 
 
 def chart(

@@ -30,7 +30,7 @@ The same losses, but of the batches it was learning from, and averaged over all 
 
 ## Policy loss
 
-How surprised the network is by the move to learn. In one position it is −Σ t(m) · ln p(m), over all legal moves m. Here p(m) is the chance that the network gives the move, and t(m) the share to learn, which is 1 for the move that was played and else 0. So it is −ln p(the move played). 0 is perfect. A loss of 2.3 is as good as choosing among 10 moves by chance, and 1.6 among 5.
+How surprised the network is by the move to learn. In one position it is −Σ t(m) · ln p(m), over all legal moves m. Here p(m) is the chance that the network gives the move, and t(m) is how often to play it. In all data so far, t is 1 for the move that was played and else 0, so the loss is −ln p(the move played). A search or a teacher could give several moves a share. 0 is perfect. A loss of 2.3 is as good as choosing among 10 moves by chance, and 1.6 among 5.
 
 ## Any move
 
@@ -67,7 +67,7 @@ How strong it plays, from 400 games against bots of about its strength. 100 poin
 
 ## Main measure
 
-The rating. It is the one that decides which of two is better, and that is fixed before anybody looks. With many measures, one of them always looks good by chance. The others help to understand why.
+The rating. It is the one that decides which of two is better, and that is fixed before anybody looks. With many measures, one of them always looks good by chance. The others help to understand why, and are never called "clearly" better.
 
 ## 95% range
 
@@ -75,15 +75,15 @@ Where the real value probably is. If it was wrong, we would see a result like ou
 
 ## With other games
 
-The range from the choice of games. We draw as many games again from those we have, some more than once, and look how much the result changes, 10,000 times (bootstrap). Whole games, since the positions of one are much alike. For ratings it is openings, with both games of each. It is about exactly these networks, and not about how they were trained.
+The range from the choice of games. We draw as many games again from those we have, some more than once, and look how much the result changes, 10,000 times (bootstrap). Whole games, since the positions of one are much alike. For ratings it is openings, with both games of each. It is about exactly these networks, and not about how they were trained. It takes the ratings of the bots as exact, which they are not. That adds about ±1 point between two groups of five that met nearly the same bots, and up to ±17 between two single networks that met others.
 
 ## With other seeds
 
-The range from the luck in training. The seed decides the first weights and the order of the positions. It is about the way of training, and so it is the one that counts for choosing between two ideas. For two groups of runs, it comes from a permutation test: if both were the same, every way to split the runs into two groups would be equally likely. For one run against a group, it is how far one more run of the group could be from their average (Student's t). It takes four seeds on each side, or one run against at least three. With fewer, nobody can say.
+The range from the luck in training. The seed decides the first weights and the order of the positions. It is about the way of training, and so it is the one that counts for choosing between two ideas. For two groups of runs, it comes from a permutation test: if both were the same, every way to split the runs into two groups would be equally likely. For one run against a group, it is a prediction interval: how far one more run of the group could be from their average (Student's t). That asks for much more than comparing two groups, as one run can always be a lucky one. It takes four seeds on each side, or one run against at least three. With fewer, nobody can say. The same seed on both sides is not treated as a pair: with five pairs, such a test could never be clear (p is at least 0.06).
 
 ## p
 
-How often chance alone would give a difference at least as large, on either side. Below 0.05 counts as clear.
+Twice the chance to see a difference at least as large in this direction, if both ways to train were the same. Below 0.05 counts as clear.
 
 ## Wilcoxon
 
@@ -95,7 +95,7 @@ The runs that every other run is compared with: a simple network, trained with s
 
 ## Data
 
-Two runs had the same data if the digest is the same: the SHA-256 of all positions, moves and results. Losses with other data do not compare, since some games are harder to guess than others.
+Two runs had the same data if the digest is the same. It is the SHA-256 of everything in the dataset: positions, legal moves, moves to learn, results, and where each game is from. Losses with other data do not compare, since some games are harder to guess than others.
 
 ## Benchmark
 

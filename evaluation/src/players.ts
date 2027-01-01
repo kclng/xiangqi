@@ -60,6 +60,8 @@ export function searcher(settings: Settings): Choose {
   };
 }
 
+export const RUNTIME = `onnxruntime-web ${ort.env.versions.web}`;
+
 /** As the app will run it: the same runtime, with one thread. */
 export async function network(path: string): Promise<Choose> {
   ort.env.wasm.numThreads = 1;

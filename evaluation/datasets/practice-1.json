@@ -2,6 +2,7 @@
   "recipe": {
     "about": "code-medium against itself. To try out the training, and too small and too uniform for more than that.",
     "license": "MIT",
+    "benchmark": "benchmark-1",
     "openings": {
       "count": 480,
       "plies": 8,

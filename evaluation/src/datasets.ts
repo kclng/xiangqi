@@ -2,7 +2,7 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { readMatches, readOpenings } from './benchmark.ts';
+import { BENCHMARK, readMatches, readOpenings } from './benchmark.ts';
 import type { Pair } from './match.ts';
 import { type OpeningOptions, makeOpenings } from './openings.ts';
 import type { Job } from './parallel.ts';
@@ -12,8 +12,10 @@ export interface Recipe {
   /** What it is, and what it is for. */
   readonly about: string;
   readonly license: string;
+  /** Whose bots they are. Another benchmark could have others with the same names. */
+  readonly benchmark: string;
   readonly openings: OpeningOptions;
-  /** Bots of the benchmark. Opening 0 is for the first two of them, opening 1 for the next two. */
+  /** Opening 0 is for the first two of them, opening 1 for the next two. */
   readonly players: readonly (readonly [string, string])[];
 }
 
@@ -38,8 +40,14 @@ export const datasetFile = (name: string): URL =>
 export const readDataset = (name: string): Dataset =>
   JSON.parse(readFileSync(datasetFile(name), 'utf8')) as Dataset;
 
-/** The openings of the benchmark are not among them, so that no network has learned those. */
+/**
+ * No game starts from an opening of the benchmark, so that no network has learned those games. A
+ * game can still come to such a position on its way.
+ */
 export function jobsOf(name: string, recipe: Recipe, count = recipe.openings.count): Job[] {
+  if (recipe.benchmark !== BENCHMARK) {
+    throw new Error(`${name} needs the bots of ${recipe.benchmark}, not ${BENCHMARK}`);
+  }
   const bots = readMatches().bots;
   const get = (bot: string): Settings => {
     const settings = bots[bot];

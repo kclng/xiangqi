@@ -21,24 +21,40 @@ export async function playAll(
   workers = availableParallelism(),
 ): Promise<Pair[]> {
   const pairs = new Array<Pair>(jobs.length);
+  const all: Worker[] = [];
   let next = 0;
   const one = async (): Promise<void> => {
     const worker = new Worker(new URL('./worker.ts', import.meta.url), { execArgv: [] });
-    try {
-      while (next < jobs.length) {
-        const index = next++;
-        const pair = await new Promise<Pair>((resolve, reject) => {
-          worker.once('message', resolve).once('error', reject);
-          worker.postMessage(jobs[index]);
-        });
-        worker.removeAllListeners('error');
-        pairs[index] = pair;
-        done(pair, index);
-      }
-    } finally {
-      await worker.terminate();
+    all.push(worker);
+    while (next < jobs.length) {
+      const index = next++;
+      const pair = await answer(worker, jobs[index]!);
+      pairs[index] = pair;
+      done(pair, index);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(workers, jobs.length) }, one));
+  try {
+    await Promise.all(Array.from({ length: Math.min(workers, jobs.length) }, one));
+  } finally {
+    // If one failed, nobody waits for the games of the others.
+    await Promise.all(all.map((worker) => worker.terminate()));
+  }
   return pairs;
+}
+
+/** Or an error, also if the worker stops without one: else nobody would ever hear of it. */
+export function answer(worker: Worker, job: Job): Promise<Pair> {
+  return new Promise((resolve, reject) => {
+    const settle = (act: () => void): void => {
+      // Only ours: Node has listeners of its own there.
+      worker.off('message', onMessage).off('error', onError).off('exit', onExit);
+      act();
+    };
+    const onMessage = (pair: Pair): void => settle(() => resolve(pair));
+    const onError = (error: Error): void => settle(() => reject(error));
+    const onExit = (code: number): void =>
+      settle(() => reject(new Error(`a worker stopped, with code ${code}`)));
+    worker.on('message', onMessage).on('error', onError).on('exit', onExit);
+    worker.postMessage(job);
+  });
 }

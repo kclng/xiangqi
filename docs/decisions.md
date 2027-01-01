@@ -452,14 +452,17 @@ Proposed:
 1. **A new package, `evaluation/`,** in TypeScript: the bots and the runtime of the phone are there. It
    replaces `scripts/bot-match.mjs` and `scripts/bot-games.mjs`.
 2. **benchmark-1 is frozen:** 22 bots, 200 openings, all results and the ratings, with
-   code-beginner at 100 (Kevin: a beginner below 0 looks odd). Anything else gets a new number. A test
-   fails if the engine plays differently from then on.
+   code-beginner at 100 (Kevin: a beginner below 0 looks odd). Anything else gets a new number. Tests
+   fail from then on if a bot plays one move differently, also the strongest ones, or if a small network gets
+   another rating. The fingerprint also stands for how networks are measured.
 3. **All 22 bots stay, and not about ten.** More of them cost nothing, since a network only plays the
    four nearest. And a level nearby is always there.
-4. **A network's rating is from 400 games:** 200 openings, each with the sides swapped, against the four bots
-   that are nearest. With a range by bootstrap over the openings. It plays its first choice, without chance.
-5. **Datasets are recipes in the repository,** with the SHA-256 of what came out. The openings of the
-   benchmark are never among them.
+4. **A network's rating is from 400 games.** The 200 openings are shared among the four nearest bots, 50 each, and every
+   opening is played twice with the sides swapped. With a range by bootstrap over the openings. It plays its
+   first choice, without chance.
+5. **Datasets are recipes in the repository,** with the SHA-256 of what came out, and the benchmark
+   whose bots they use. No game starts from an opening of the benchmark. It can still come to such a
+   position on its way.
 6. **The report is in the same PR** (Kevin): the benchmark is frozen once it is merged, and the report
    is the first to use it. The quick tests without matches (mates, blunders) come later.
 7. **The rating is the main measure.** It alone decides which of two is better. Our first two networks
@@ -467,9 +470,13 @@ Proposed:
 8. **"Better" takes two ranges that are both clear of 0:** with other games (bootstrap over whole new
    games, or over openings for the rating) and with other seeds (exact permutation test, from four
    seeds on each side; one run against three or more seeds by Student's t). With fewer seeds, the
-   report says that it can be luck.
-9. **A baseline is a file in the repository,** in `training/baselines/`, one for each dataset: the
-   results of every seed, with the script that makes it next to it. So a report can compare without
-   the old networks. `practice-baseline` is only for trying this out. The real one needs the next
+   report says that it can be luck. Only the rating is called "clearly" better. The same seed on both
+   sides is not a pair: in our first comparison, the ratings of same seeds had nothing in common
+   (correlation −0.37), and with five pairs such a test never gets below p = 0.06.
+9. **A baseline is a file in the repository,** in `training/baselines/`, exactly one for each
+   dataset: the results of every seed, with the script that makes it next to it. So a report can compare without
+   the old networks. It fits to one benchmark and one way to measure. `practice-baseline` is only for trying this out. The real one needs the next
    dataset.
 10. **All runs with the same data are measured with the same positions,** whatever their seed.
+    That takes the same `--sample`. With another one, only the results at the end are compared, which are
+    always from all new games.

@@ -77,6 +77,14 @@ From Milestone 2, PR 1:
   a very long row of captured pieces is squeezed.
 - **Traditional Chinese notation** (炮二平五) for the last move and the move list, in place of or
   next to the coordinates.
+- **Ratings in the new game dialog** (Kevin, 2027-01-01): small, in italics and parentheses after each bot's name. The
+  next PR for the app. Random, code-beginner, code-easy, code-medium and code-hard have one.
+  Greedy and code-veryhard first have to be rated against the benchmark.
+- **Links with the whole game** (Kevin, 2027-01-01). Today a link only has the position. Written as the number of
+  each move among the legal ones, a game of 120 moves of both sides takes about 240 characters, which fits in
+  any link. Whoever opens it can go through the moves, undo, and analyze, which gives the same result on
+  every device, so the analysis itself need not be in it. Needed: a version in the link, a check of every
+  move, who played, and a question before it takes the place of a game that is going on. Old links keep working.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
 - **International chess as a second game** (Kevin, 2026-12-31): approved, and planned in `docs/chess-plan.md`. It starts
@@ -225,15 +233,45 @@ From Milestone 2, PR 1:
     best step is at most 0.003 better than the last. Stopping early would gain nothing.
   - Value: best after about 1.5 epochs (0.80), and 0.96 at the end. There is only one result per game, and
     898 games. More games help most. A smaller value weight is the next thing to try.
-  - So one moment to stop does not fit both. Compare runs of different lengths instead, each with its own
-    fall of the learning rate, and decide by the rating.
+  - So one moment to stop does not fit both. Instead, we compared runs of different lengths, each with its own
+    fall of the learning rate. Policy only, `practice-1`, four seeds (five for 1,000 steps):
+
+    | Steps | Epochs | Rating | Loss on new games | On training games |
+    | ----: | -----: | -----: | ----------------: | ----------------: |
+    |   500 |    2.3 |   −714 |             2.672 |             2.595 |
+    | 1,000 |    4.7 |   −536 |             2.602 |             2.417 |
+    | 2,000 |    9.3 |   −404 |             2.597 |             2.151 |
+
+    Each step up is clearly better by rating (+179 and +132 points). From 1,000 to 2,000, the loss on new games
+    does not change clearly, and at 2,000 it is best near step 1,500 and then rises by 0.02. So stopping
+    at the lowest loss may stop too early. Next: 4,000 steps, and the network from the step with the lowest loss
+    against the last one.
+
   - If a run ever keeps its best step, it has to be chosen with other games than those of the
     comparison. Otherwise the loss looks better than it is.
+- **fp16 against bf16 in training** (Kevin, 2027-01-01): right after the PR on measuring strength. Until Kevin has their own
+  card, cloud services mostly offer the T4, which has no hardware for bf16. fp16 has the same 16 bits, but more digits
+  and a much smaller range: small gradients can become 0, and large numbers infinite.
+  - It needs what bf16 does not: the loss is scaled up before the backward pass, and steps with infinite gradients are
+    skipped (`torch.amp.GradScaler`). The scale belongs in the checkpoint, or a resumed run is not the same.
+  - Watch: skipped steps, the scale, batch normalization, and our −1e9 for illegal moves, which does not fit in
+    fp16. It is applied in 32 bits today, and has to stay there.
+  - Compare 32 bits, bf16 and fp16 with the same data and five seeds each, by rating and losses. The question is whether
+    fp16 is as good, so first say how large a difference would still be fine.
+  - Evaluation apart from that: the files for the phone already have their weights in 16 bits. Check that a network
+    chooses the same moves when it also calculates in fp16.
+  - Here on the server we can test that it is correct and stable, in small. Speed needs a T4. Cloud costs need Kevin's go-ahead.
 - **Several seeds at once** (Kevin's question). They share nothing but the data, so each can run by itself. On the
   server, one run already uses all four cores: one at a time made 880 to 1,450 positions a second, two
   about 1,120 to 1,210 together, and four 1,310 to 1,620 (measured twice, batches of 1,024). On a graphics
   card, try several processes first, and then all seeds in one batch (`torch.func`), which needs care with
   the averages of batch normalization. Not measured.
+  - Shared data and input (Kevin's idea): on the server there is nothing to gain, as making batches takes under
+    1% of the time. On a graphics card, one copy of the data for all seeds saves memory, up to 8 GB for
+    each, and the network is so much faster that the input can begin to matter. Profile this on the first
+    day with a card: one run, several processes, and one process for all seeds.
+  - To share the batches as well, all seeds would need the same order of positions. Then they only differ in their
+    first weights, and "with other seeds" would mean less. So share the data, and not the order.
 - **Training, left for when it is needed:** weights for single positions, the scores of a teacher
   next to its chances, and clipping gradients if the loss ever jumps.
 - **Dependabot and `training/constraints.txt`:** an update of one of our packages can need others

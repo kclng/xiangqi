@@ -12,6 +12,10 @@ from .files import replace_text
 
 BASELINES = Path(__file__).parents[1] / "baselines"
 FORMAT = "baseline-v1"
+# What `train.py` measures of every position, in this order: whether it has a move to learn, the
+# policy loss, whether the first choice is that move, whether it has a value to learn, and the
+# value loss.
+MEASURED = ("moves", "policy", "best", "values", "value")
 
 
 class ResultError(ValueError):
@@ -43,10 +47,17 @@ class Side:
     # `digest`, `sources` and how many games and positions.
     data: dict[str, Any]
     runs: list[Result]
+    # On the way, they were measured with so many positions of the new games.
+    sample: int
 
     @property
     def learns_value(self) -> bool:
         return bool(self.settings["value_weight"])
+
+    def compares_on_the_way(self, other: Side) -> bool:
+        """Whether their curves come from the same positions. At the end, it is always all of the
+        new games."""
+        return (self.data["digest"], self.sample) == (other.data["digest"], other.sample)
 
 
 def read_json(path: Path) -> Any:
@@ -65,30 +76,52 @@ def read_strength(folder: Path) -> dict[str, Any] | None:
     strength, network = read_json(folder / "strength.json"), folder / "network.onnx"
     if strength is None or not network.exists():
         return None
-    digest = hashlib.sha256(network.read_bytes()).hexdigest()
-    return strength if strength["network"] == digest else None
+    return strength if strength["network"] == sha256(network) else None
+
+
+def read_unseen(folder: Path, digest: str) -> dict[str, list[float]] | None:
+    """Only if it is about the network that is there now, and these games."""
+    unseen, network = read_json(folder / "unseen.json"), folder / "network.onnx"
+    if unseen is None or not network.exists():
+        return None
+    ours = {"measured": list(MEASURED), "data": digest, "network": sha256(network)}
+    if any(unseen.get(name) != x for name, x in ours.items()):
+        return None
+    games: dict[str, list[float]] = unseen["games"]
+    return games
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def sample_of(about: dict[str, Any]) -> int:
+    """There may be fewer positions than `--sample` asks for."""
+    return min(int(about["measuring"]["sample"]), int(about["data"]["held_back"]))
 
 
 def read_side(folders: list[Path], name: str | None = None) -> Side:
-    runs, settings, data = [], [], []
+    runs, settings, data, samples = [], [], [], set()
     for folder in folders:
         about = read_json(folder / "run.json")
         if about is None:
             raise ResultError(f"{folder}: no run")
-        unseen = read_json(folder / "unseen.json")
         seed = about["settings"].pop("seed")
         settings.append(about["settings"])
         data.append(about["data"])
         curve = [{"step": entry["step"], **entry["unseen"]} for entry in read_log(folder)]
-        games = unseen["games"] if unseen else None
+        samples.add(sample_of(about))
+        games = read_unseen(folder, about["data"]["digest"])
         runs.append(Result(seed, curve, games, read_strength(folder), about["parts"]))
     if any(other != settings[0] for other in settings):
         raise ResultError(f"{_names(folders)}: one side can only differ in the seed")
     if len({each["digest"] for each in data}) > 1:
         raise ResultError(f"{_names(folders)}: they had different data")
+    if len(samples) > 1:
+        raise ResultError(f"{_names(folders)}: measured with another --sample")
     if len({run.seed for run in runs}) < len(runs):
         raise ResultError(f"{_names(folders)}: the same seed twice says nothing new")
-    return Side(name or _common_name(folders), settings[0], data[0], runs)
+    return Side(name or _common_name(folders), settings[0], data[0], runs, samples.pop())
 
 
 def _names(folders: list[Path]) -> str:
@@ -115,11 +148,15 @@ def write_baseline(side: Side, about: str, folder: Path = BASELINES) -> Path:
         "about": about,
         "settings": side.settings,
         "data": side.data,
+        "sample": side.sample,
         "runs": [vars(run) for run in side.runs],
     }
     path = folder / f"{side.name}.json"
     if path.exists():
         raise ResultError(f"{path} is there already, and a baseline never changes")
+    other = baseline_for(side.data["digest"], folder)
+    if other:
+        raise ResultError(f"{other.name} is the baseline for this data, and there can only be one")
     replace_text(path, json.dumps(content, separators=(",", ":"), allow_nan=False) + "\n")
     return path
 
@@ -129,13 +166,13 @@ def read_baseline(path: Path) -> Side:
     if content["format"] != FORMAT:
         raise ResultError(f"{path}: {content['format']}, not {FORMAT}")
     runs = [Result(**run) for run in content["runs"]]
-    return Side(content["name"], content["settings"], content["data"], runs)
+    return Side(content["name"], content["settings"], content["data"], runs, content["sample"])
 
 
 def baseline_for(digest: str, folder: Path = BASELINES) -> Side | None:
     """The one that was trained with the same data, if there is one."""
-    sides = [read_baseline(path) for path in sorted(folder.glob("*.json"))]
-    return next((side for side in reversed(sides) if side.data["digest"] == digest), None)
+    sides = (read_baseline(path) for path in sorted(folder.glob("*.json")))
+    return next((side for side in sides if side.data["digest"] == digest), None)
 
 
 def source_text(source: dict[str, Any]) -> str:

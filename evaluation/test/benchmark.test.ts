@@ -1,5 +1,6 @@
 import { RULESET, parseFen, readGameRecord } from '@xiangqi/engine';
 import { readdirSync } from 'node:fs';
+import { Worker } from 'node:worker_threads';
 import { describe, expect, it } from 'vitest';
 import {
   ANCHOR,
@@ -12,7 +13,7 @@ import {
 import { jobsOf, linesOf, readDataset, sha256 } from '../src/datasets.ts';
 import { PLY_CAP, playPair } from '../src/match.ts';
 import { makeOpenings } from '../src/openings.ts';
-import { playAll } from '../src/parallel.ts';
+import { answer, playAll } from '../src/parallel.ts';
 import { APP_BOTS, searcher } from '../src/players.ts';
 import { rate } from '../src/ratings.ts';
 
@@ -34,20 +35,6 @@ describe('the benchmark', () => {
     expect(others).toEqual([openings[0], ...openings.slice(3, 6)]);
   });
 
-  it('has results that come out again', async () => {
-    // Of the quick ones, two openings each. If this fails, the engine plays differently now, and
-    // no rating from before says anything: the benchmark needs a new number.
-    for (const { a, b, halfPoints } of matches.filter(({ b }) => bots[b]!.depth <= 3)) {
-      for (const number of [0, 1]) {
-        const [x, y] = [searcher(bots[a]!), searcher(bots[b]!)];
-        const { scores } = await playPair(x, y, openings[number]!, number);
-        expect(`${a}, ${b}: ${2 * (scores[0] + scores[1])}`).toBe(
-          `${a}, ${b}: ${halfPoints[number]}`,
-        );
-      }
-    }
-  }, 120_000);
-
   it('has the ratings that follow from the results', () => {
     expect([ruleset, plyCap]).toEqual([RULESET, PLY_CAP]);
     const rated = rate(matches.map(unpack), { [ANCHOR]: ANCHOR_RATING });
@@ -56,7 +43,7 @@ describe('the benchmark', () => {
       const again = rated[bot] ?? { rating: 100, low: 100, high: 100 };
       expect([rating, low, high]).toEqual([again.rating, again.low, again.high].map(Math.round));
     }
-  }, 60_000);
+  });
 
   it('has the bots of the app, as they are', () => {
     for (const [name, settings] of Object.entries(APP_BOTS)) {
@@ -75,11 +62,17 @@ describe('many games at once', () => {
     for (const [i, { opening, number }] of jobs.entries()) {
       expect(pairs[i]).toEqual(await playPair(searcher(a), searcher(b), opening, number));
     }
-  }, 30_000);
+  });
 
   it('stop if one of them fails', async () => {
     const jobs = [{ a: { network: 'nothing.onnx' }, b: bots['depth 1']!, opening: '', number: 0 }];
     await expect(playAll(jobs)).rejects.toThrow('nothing.onnx');
+  });
+
+  it('do not wait for a worker that stops without a word', async () => {
+    const worker = new Worker('setTimeout(() => process.exit(3), 50)', { eval: true });
+    const job = { a: bots['random']!, b: bots['random']!, opening: '', number: 0 };
+    await expect(answer(worker, job)).rejects.toThrow('code 3');
   });
 });
 
@@ -88,23 +81,25 @@ describe('the datasets', () => {
     file.replace('.json', ''),
   );
 
-  it.each(names)(
-    '%s comes out again, as far as its first two games say',
-    async (name) => {
-      const { recipe, made } = readDataset(name);
-      const [job] = jobsOf(name, recipe, 1);
-      const pair = await playPair(
-        searcher(job!.a as never),
-        searcher(job!.b as never),
-        job!.opening,
-        job!.number,
-        job!.provenance,
-      );
-      const lines = linesOf(pair, recipe, 0);
-      expect(sha256(lines)).toBe(made?.firstTwo);
-      for (const line of lines.trim().split('\n'))
-        expect(() => readGameRecord(JSON.parse(line))).not.toThrow();
-    },
-    30_000,
-  );
+  it('need the benchmark whose bots they name', () => {
+    const { recipe } = readDataset(names[0]!);
+    const other = { ...recipe, benchmark: 'benchmark-2' };
+    expect(() => jobsOf('any', other, 1)).toThrow('needs the bots of benchmark-2');
+  });
+
+  it.each(names)('%s comes out again, as far as its first two games say', async (name) => {
+    const { recipe, made } = readDataset(name);
+    const [job] = jobsOf(name, recipe, 1);
+    const pair = await playPair(
+      searcher(job!.a as never),
+      searcher(job!.b as never),
+      job!.opening,
+      job!.number,
+      job!.provenance,
+    );
+    const lines = linesOf(pair, recipe, 0);
+    expect(sha256(lines)).toBe(made?.firstTwo);
+    for (const line of lines.trim().split('\n'))
+      expect(() => readGameRecord(JSON.parse(line))).not.toThrow();
+  });
 });

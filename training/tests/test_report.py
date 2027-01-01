@@ -9,13 +9,14 @@ import numpy as np
 import pytest
 
 from xiangqi import results
-from xiangqi.compare import BEST, POLICY, RATING, VALUE, compare, rating_of, signed, verdict
+from xiangqi.compare import BEST, POLICY, RATING, VALUE, compare, rating_of, verdict
 from xiangqi.compare import main as compare_command
 from xiangqi.compare import page as comparison_page
-from xiangqi.pages import TERMS, decimals, percent
+from xiangqi.pages import TERMS, decimals, percent, signed
 from xiangqi.report import Kind, RunLog, checks, page, status, summary, write_report
 from xiangqi.results import (
     BASELINES,
+    MEASURED,
     ResultError,
     read_baseline,
     read_side,
@@ -86,6 +87,12 @@ def a_run(folder: Path, seed: int, skill: float = 0.0, games: int = 100, **setti
     }
     network = f"{folder}".encode()
     (folder / "network.onnx").write_bytes(network)
+    about_new_games = {
+        "measured": MEASURED,
+        "data": run.about["data"]["digest"],
+        "network": hashlib.sha256(network).hexdigest(),
+        "games": unseen,
+    }
     strength = {
         "benchmark": "made-up",
         "fingerprint": "abc",
@@ -104,7 +111,7 @@ def a_run(folder: Path, seed: int, skill: float = 0.0, games: int = 100, **setti
     (folder / "log.jsonl").write_text(log, "utf-8")
     for name, content in (
         ("run", run.about),
-        ("unseen", {"games": unseen}),
+        ("unseen", about_new_games),
         ("strength", strength),
     ):
         (folder / f"{name}.json").write_text(json.dumps(content), "utf-8")
@@ -234,16 +241,17 @@ def test_a_better_way_to_train_is_found(tmp_path):
     ]
     for each in found.measures[:3]:
         assert each.is_better and each.p == pytest.approx(2 / 252)
-        assert each.verdict() == "Clearly better"
+        # Only the one that decides is "clearly" anything.
+        assert each.verdict() == ("Clearly better" if each.measure is RATING else "Better")
     assert found.measures[2].other_games.value == pytest.approx(-0.3, abs=0.02)
     assert verdict(good, bad, found).startswith("good is clearly better than bad, by ")
     other_way = compare(bad, good)
     assert verdict(bad, good, other_way) == verdict(good, bad, found)
-    assert other_way.measures[2].verdict() == "Clearly worse"
+    assert other_way.measures[2].verdict() == "Worse"
     # The value loss is exactly the same everywhere.
     assert found.measures[3].verdict() == "No clear difference"
     for each in compare(bad, same).measures:
-        assert "Clearly" not in each.verdict()
+        assert each.verdict() not in ("Clearly better", "Clearly worse", "Better", "Worse")
 
 
 def test_few_seeds_say_little(tmp_path):
@@ -273,6 +281,7 @@ def test_what_does_not_compare_is_left_out(tmp_path):
     change(second / "strength.json", "network", to="other")
     assert "No rating yet for b" in names()[-1]
     change(second / "run.json", "data", "digest", to="other")
+    change(second / "unseen.json", "data", to="other")
     assert len(names()) == 2 and "different data" in names()[-1]
     with pytest.raises(ResultError, match="had different data"):
         read_side([first, second])
@@ -303,6 +312,8 @@ def test_a_baseline_says_the_same_as_the_runs_it_is_made_of(tmp_path, monkeypatc
     page = (other / "comparison.html").read_text("utf-8")
     assert "other against simple" in page and "main measure" in page
 
+    with pytest.raises(ResultError, match="there can only be one"):
+        write_baseline(read_side([other]), "made up", tmp_path)
     (other / "unseen.json").unlink()
     with pytest.raises(ResultError, match="not finished"):
         write_baseline(read_side([other]), "made up", tmp_path)
@@ -325,9 +336,46 @@ def test_a_report_compares_with_the_baseline(tmp_path):
     assert "no baseline for this data" in write_report(better).read_text("utf-8")
 
 
+def test_results_belong_to_one_network_and_its_data(tmp_path):
+    run = a_run(tmp_path / "run", 1)
+    path = run / "unseen.json"
+    right = path.read_text("utf-8")
+    assert read_side([run]).runs[0].games
+    for name, other in (
+        ("network", "0" * 64),
+        ("data", "1" * 64),
+        ("measured", ["policy", "moves", "best", "values", "value"]),
+    ):
+        change(path, name, to=other)
+        assert read_side([run]).runs[0].games is None
+        assert "No losses at the end for run" in str(compare(*[read_side([run])] * 2).notes)
+        path.write_text(right, "utf-8")
+
+
+def test_curves_only_compare_if_they_are_from_the_same_positions(tmp_path):
+    runs = [a_run(tmp_path / f"simple-{seed}", seed) for seed in range(3)]
+    baseline = read_side(runs)
+    run = a_log([2.5, 2.4])
+    assert "Baseline, new games" in page(run, NOW, None, baseline)
+    # There are only 5, so that is all of them as well.
+    run.about["measuring"]["sample"] = 7
+    assert "Baseline, new games" in page(run, NOW, None, baseline)
+    run.about["measuring"]["sample"] = 3
+    text = page(run, NOW, None, baseline)
+    assert "Baseline, new games" not in text and "with another --sample" in text
+    change(runs[0] / "run.json", "measuring", "sample", to=3)
+    with pytest.raises(ResultError, match="measured with another --sample"):
+        read_side(runs)
+
+
 def test_numbers_have_a_sign_but_never_a_lonely_one():
     assert [signed(x, decimals) for x in (0.1, -0.1, -0.0001)] == ["+0.100", "−0.100", "0.000"]
     assert signed(-0.0004, percent) == "0.0%" and signed(float("inf"), percent) == "no end"
+
+
+def test_there_is_one_baseline_for_each_dataset():
+    digests = [read_baseline(path).data["digest"] for path in CHECKED_IN]
+    assert len(set(digests)) == len(digests)
 
 
 @pytest.mark.parametrize("path", CHECKED_IN, ids=lambda path: path.stem)

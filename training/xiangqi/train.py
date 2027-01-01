@@ -36,11 +36,9 @@ from .export import halve, to_onnx
 from .files import replace_file, replace_text
 from .model import Network, Shape
 from .report import write_report
+from .results import MEASURED, sha256
 
 CHECKPOINT = "checkpoint-v1"
-# What is measured of every position: whether it has a move to learn, the policy loss, whether the
-# first choice is that move, whether it has a value to learn, and the value loss.
-_MEASURED = ("moves", "policy", "best", "values", "value")
 
 
 @dataclass(frozen=True)
@@ -248,7 +246,7 @@ class Run:
     @torch.no_grad()
     def _measured(self, rows: Tensor) -> Iterator[tuple[Tensor, Tensor]]:
         """For a part of the positions at a time: their value to learn, and for each position what
-        `_MEASURED` says. As it would play: with the averages for normalization."""
+        `MEASURED` says. As it would play: with the averages for normalization."""
         self.network.eval()
         for part in torch.split(rows, self.settings.batch):
             batch = self.data.batch(part, torch.zeros(len(part), dtype=torch.bool).to(self.device))
@@ -275,7 +273,7 @@ class Run:
         the network's first choice is the one to learn. None without any position to measure it
         with. What they mean exactly is in `terms.md`.
         """
-        sums = torch.zeros(len(_MEASURED) + 1, dtype=torch.float64, device=self.device)
+        sums = torch.zeros(len(MEASURED) + 1, dtype=torch.float64, device=self.device)
         results = torch.zeros(3, dtype=torch.float64, device=self.device)
         for value, columns in self._measured(rows):
             sums += columns.sum(1)
@@ -291,15 +289,16 @@ class Run:
         }
 
     def by_game(self, rows: Tensor) -> dict[str, list[float]]:
-        """The sums of `_MEASURED` for each game, under its key.
+        """The sums of `MEASURED` for each game, under its key.
 
         To compare two networks, whole games have to be the unit: the positions of one are too
-        much alike to count as many.
+        much alike to count as many. Two games with the same key only differ in the counter at the
+        start, so they count as one.
         """
         columns = torch.cat([columns for _, columns in self._measured(rows)], 1).cpu().numpy()
         keys = self._keys[self._game[rows.cpu().numpy()]]
         games, which = np.unique(keys, return_inverse=True)
-        sums = [np.bincount(which, column, len(games)) for column in columns[: len(_MEASURED)]]
+        sums = [np.bincount(which, column, len(games)) for column in columns[: len(MEASURED)]]
         return {
             f"{key:016x}": [round(float(x), 4) for x in row]
             for key, row in zip(games.tolist(), np.stack(sums, 1), strict=True)
@@ -513,10 +512,16 @@ def main(arguments: list[str] | None = None) -> None:
         for number, handler in zip((signal.SIGINT, signal.SIGTERM), before, strict=True):
             signal.signal(number, handler)
     if done:
-        games = {"measured": _MEASURED, "games": run.by_game(run.held_back)}
-        replace_text(folder / "unseen.json", json.dumps(games) + "\n")
         network = halve(to_onnx(run.network))
         replace_file(folder / "network.onnx", lambda file: file.write(network.SerializeToString()))
+        unseen = {
+            "measured": MEASURED,
+            # Whose results these are. `results.py` takes no others.
+            "data": run.about()["data"]["digest"],
+            "network": sha256(folder / "network.onnx"),
+            "games": run.by_game(run.held_back),
+        }
+        replace_text(folder / "unseen.json", json.dumps(unseen) + "\n")
         # Once more, now that there is something to compare with the baseline.
         if (folder / "log.jsonl").exists():
             write_report(folder)

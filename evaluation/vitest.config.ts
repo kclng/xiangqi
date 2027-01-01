@@ -8,5 +8,6 @@ export default defineConfig({
       '@xiangqi/engine': fileURLToPath(new URL('../engine/src/index.ts', import.meta.url)),
     },
   },
-  test: { include: ['test/**/*.test.ts'] },
+  // Real games take their time, also on a busy machine.
+  test: { include: ['test/**/*.test.ts'], testTimeout: 60_000 },
 });

@@ -6,44 +6,31 @@
  */
 
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { BENCHMARK, fingerprint, readMatches, readOpenings, readRatings } from './benchmark.ts';
-import { playAll } from './parallel.ts';
-import { parsePlayer, strengthOf } from './strength.ts';
+import { BENCHMARK, fingerprint, readMatches, readRatings } from './benchmark.ts';
+import { replaceText } from './files.ts';
+import { measure } from './measure.ts';
+import { RUNTIME } from './players.ts';
+import { parsePlayer } from './strength.ts';
 
 const [name, count] = process.argv.slice(2);
 if (!name) throw new Error('usage: rate.ts <network.onnx, or a bot> [openings]');
-const { bots } = readMatches();
-const { openings } = readOpenings();
-const ratings = Object.fromEntries(
-  Object.entries(readRatings()).map(([bot, { rating }]) => [bot, rating]),
-);
-const player = parsePlayer(name, bots);
+const player = parsePlayer(name, readMatches().bots);
+const ratings = readRatings();
+const digest = (path: string): string =>
+  createHash('sha256').update(readFileSync(path)).digest('hex');
+const before = 'network' in player ? digest(player.network) : '';
 
 const start = performance.now();
-let games = 0;
-const strength = await strengthOf(
-  async (bot, numbers) => {
-    const jobs = numbers.map((number) => ({
-      a: player,
-      b: bots[bot]!,
-      opening: openings[number]!,
-      number,
-    }));
-    games += 2 * jobs.length;
-    return (await playAll(jobs)).map(({ scores: [red, black] }) => red + black);
-  },
-  ratings,
-  Math.min(Number(count ?? openings.length), openings.length),
-);
+const { games, ...strength } = await measure(player, count ? Number(count) : undefined);
 
 const { rating, low, high, atTheEdge } = strength;
 const against = strength.matches.map(({ b, scores }) => {
   const points = Object.values(scores);
   return {
     bot: b,
-    rating: ratings[b]!,
+    rating: ratings[b]!.rating,
     games: 2 * points.length,
     score: points.reduce((sum, score) => sum + score, 0) / 2 / points.length,
   };
@@ -59,10 +46,14 @@ console.log(
 );
 
 if ('network' in player) {
+  // Each worker reads it when it starts.
+  if (digest(player.network) !== before) throw new Error(`${name} changed during the games`);
   const result = {
     benchmark: BENCHMARK,
     fingerprint: fingerprint(),
-    network: createHash('sha256').update(readFileSync(player.network)).digest('hex'),
+    network: before,
+    // Not in the fingerprint: another version should choose the same moves, and a test looks.
+    runtime: RUNTIME,
     rating: Math.round(rating),
     low: Math.round(low),
     high: Math.round(high),
@@ -72,6 +63,6 @@ if ('network' in player) {
     scores: Object.fromEntries(strength.matches.map(({ b, scores }) => [b, scores])),
   };
   const path = join(dirname(player.network), 'strength.json');
-  writeFileSync(path, `${JSON.stringify(result, null, 2)}\n`);
+  replaceText(path, `${JSON.stringify(result, null, 2)}\n`);
   console.log(path);
 }
