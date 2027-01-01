@@ -69,6 +69,7 @@ publishes the app to <https://kclng.github.io/xiangqi/>.
   - [x] PR 1: the rules in Python, compared with the TypeScript engine
   - [x] PR 2: what the network sees and answers, in both languages
   - [x] PR 3: the network, untrained, and a speed test for the iPhone
+  - [x] PR 4: training data, the training loop and a report for every run
 - [ ] **4. Supervised / distillation pretraining**: first real checkpoint,
       playable in the web app
 - [ ] **5. Self-play RL** (only if the throughput benchmark shows it is worth

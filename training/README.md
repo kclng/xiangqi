@@ -4,8 +4,8 @@ Python + PyTorch pipeline: dataset loading, model definition, training, ONNX exp
 and evaluation. See §3.1, §3.3, §3.5 and §3.6 of the
 [spec](../docs/claude-spec-handoff-v4.md).
 
-**Status:** the rules, the encoding and the network are there. Training comes next
-(Milestone 3).
+**Status:** the rules, the encoding, the network and training are there. Self-play and matches come
+next (Milestone 3).
 
 ```sh
 python3 -m venv .venv && source .venv/bin/activate   # once; Python 3.12 or 3.13
@@ -18,7 +18,33 @@ On Linux, PyTorch brings several gigabytes for graphics cards. Without one, firs
 smaller one, as [CI](../.github/workflows/ci.yml) does:
 `pip install --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.16.0`.
 
-`constraints.txt` has the exact versions of what our packages need themselves.
+`constraints.txt` has the exact versions of what our packages need themselves. A test says when it
+is out of date, and `tests/constraints.py` makes it again.
+
+## Training a network
+
+```sh
+npm run build -w @xiangqi/engine
+mkdir -p data
+node scripts/bot-games.mjs medium medium 100 1 > data/games.jsonl   # code-medium against itself
+python -m xiangqi.dataset data/games.npz data/games.jsonl
+python -m xiangqi.train runs/first data/games.npz --steps 2000
+python -m xiangqi.report runs/first runs/second      # compares them
+```
+
+Ctrl+C saves and stops. The same command goes on from there, and the weights at the end are
+exactly those of a run that never stopped. `data/` and `runs/` are not in git.
+
+A run has in its folder:
+
+- `report.html`: how it is going. Written again at every checkpoint;
+- `run.json` and `log.jsonl`: the settings, the data and all measurements, from which
+  `python -m xiangqi.report runs/first` makes the report;
+- `checkpoint.pt`: everything needed to go on, and `previous-checkpoint.pt`, the one before;
+- `network.onnx`: the finished network, for the web app.
+
+The practice games are all from one bot, and few: after some passes through them, a network knows
+them by heart and not how to play. They show whether training works, and not how good it can get.
 
 ## Files
 
@@ -28,11 +54,17 @@ smaller one, as [CI](../.github/workflows/ci.yml) does:
 - `xiangqi/record.py`: game records as JSON.
 - `xiangqi/encoding.py`: what a network sees, and what its answers mean.
 - `xiangqi/model.py`: the network, in any size.
+- `xiangqi/dataset.py`: training data, from game records to one file.
+- `xiangqi/files.py`: writing files so that there is never half of one.
+- `xiangqi/batches.py`: from training data to what the network sees.
+- `xiangqi/train.py`: the training loop.
+- `xiangqi/report.py`, `.css` and `.js`: the page about a run.
 - `xiangqi/export.py`: from PyTorch to ONNX, which the web app runs.
 - `xiangqi/speed_networks.py`: makes the networks of the web app's speed test page. Run it again
   after a change to the network.
 - `xiangqi/playouts.py`: random games to compare with the TypeScript engine.
 - `xiangqi/benchmark.py`: how fast the rules and the encoding are.
+- `xiangqi/training_benchmark.py`: how fast training is.
 
 ## How the rules are checked
 

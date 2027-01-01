@@ -2,6 +2,7 @@
 //
 // 1. Imports the built engine package the way a consumer (the web app) will, and
 // checks that it works.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import {
   GameState,
@@ -43,8 +44,14 @@ for (const name of ['react', 'react-dom', 'scheduler']) {
 const { version } = JSON.parse(
   readFileSync(new URL('../node_modules/onnxruntime-web/package.json', import.meta.url), 'utf8'),
 );
-if (!read('onnxruntime-licenses.txt').startsWith(`ONNX Runtime ${version},`)) {
+const texts = read('onnxruntime-licenses.txt');
+if (!texts.startsWith(`ONNX Runtime ${version},`)) {
   problems.push(`onnxruntime-licenses.txt is not for version ${version}`);
+}
+// As it was when it was compared with the package that NOTICE.md names.
+const checked = '69ce8957811a26105e51ac48e3b152e2371d377eb789e5fb219d788ba7844011';
+if (createHash('sha256').update(texts).digest('hex') !== checked) {
+  problems.push('onnxruntime-licenses.txt was changed: compare it with the package again');
 }
 
 const tags =

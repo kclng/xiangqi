@@ -160,49 +160,31 @@ From Milestone 2, PR 1:
     training would need whole games in order. An experiment for after the first trained network.
 - **Python, small things left as they are:** the tests have no type checks, and `Game.push` takes
   `True` for square 1.
-- **Fast training** (Kevin's request, January 2027). The numbers are provisional: measured once, with
-  throwaway scripts, on two cores of the development server (no graphics card), for 6×64 and batches
-  of 1,024 positions unless it says otherwise. The PR that builds a part also brings a benchmark
-  that can be run again, and its numbers replace these.
-  - For the dataset format, in the next PR:
-    - Store positions as 90 bytes for the board, and the side, repetition, check and counter, never
-      as planes.
-    - Store the legal moves with them, as one long list with offsets. Working them out again takes
-      about 70 µs a position, far longer than anything else in loading.
-    - Keep the game and the ply, to keep whole games apart from the test data, and for recurrence.
-    - The size of one position, for the PR to confirm:
+- **Fast training** (Kevin's request, January 2027). Milestone 3, PR 4 built the data format and the
+  training loop this way, and `python -m xiangqi.training_benchmark` measures them:
 
-      | Field                                                  | Bytes   |
-      | ------------------------------------------------------ | ------- |
-      | board                                                  | 90      |
-      | side, repetition and checks (bits of one byte)         | 1       |
-      | counter                                                | 2       |
-      | result, move played, game, ply                         | 9       |
-      | where its legal moves start                            | 8       |
-      | legal moves and their search results, 2 + 2 bytes each | 120–160 |
-      | **Together**                                           | 230–270 |
+  | On the development server, 4 threads, no graphics card | Positions/s |
+  | ------------------------------------------------------ | ----------- |
+  | storing finished games, without checking them          | 24,000      |
+  | making batches                                         | 237,000     |
+  | training 6×64, batches of 1,024                        | 1,510       |
+  | the same, exactly repeatable, as real runs are         | 1,330       |
+  | the same, in bf16                                      | 460         |
 
-      That is for 30 to 40 legal moves. Games between our own bots had 28 on average, and 62 at
-      most.
+  Measured once. The batches came from data so small that it stays in the processor's cache, so that
+  is the best case. It is still far faster than training, so nothing needs to load in parallel here.
+  bf16 stays off on this processor, which has no instructions for it. A position took 228 bytes in games between our bots, and 270 in
+  random games, which have more legal moves.
 
-    - On a graphics card with 12 GB, leave about 4 GB to training itself (the network, the optimizer,
-      what it keeps for the backward pass, CUDA). The other 8 GB hold about 30 million positions.
-      More than that stays in the computer's memory and is copied a batch at a time.
-  - For the training loop, in the next PR:
-    - Keep the data in memory, and make planes and mirrored positions a batch at a time, on the
-      graphics card if there is one. That ran at about 240,000 positions a second, and training at
-      about 800 (32 bits, `channels_last`, plain SGD). So nothing needs to load in parallel here. On a
-      graphics card, measure it again.
-    - Pick out the logits of legal moves, make them 32-bit, and only then apply the softmax. Masking
-      with minus infinity makes the loss NaN when a target has more than one move.
-    - Weights in 32 bits always, and nothing below bf16 in training (Kevin). On a graphics card, try
-      bf16 for the calculations (autocast), and keep it if it is faster. Our server's processor has
-      no bf16: it was three times slower (batches of 256).
-    - `channels_last` was about 50% faster (532 and 801 positions a second). `torch.compile` added
-      7 to 9% to that, so it is optional.
-    - Exact resuming needs `use_deterministic_algorithms(True)`, which can cost speed. Measure how
-      much. Precision and settings belong in the checkpoint, since changing them changes the result.
-    - Save the network itself and not its compiled wrapper, whose weights have other names.
+  - On a graphics card with 12 GB, leave about 4 GB to training itself (the network, the optimizer,
+    what it keeps for the backward pass, CUDA). The other 8 GB hold about 30 million positions.
+    Today all data has to fit there. More than that has to stay in the computer's memory and be
+    copied a batch at a time, which is not built.
+  - On the first graphics card, run the tests and the benchmark before a long run. The test that a
+    run which was stopped ends with the same weights then also runs there. Keep bf16 if it is faster, and
+    see what exact repeating costs there. Nothing goes below bf16 in training (Kevin).
+  - `torch.compile` added 7 to 9% on the server, measured once. Try it on a graphics card. Save the
+    network itself then, and not its compiled wrapper, whose weights have other names.
   - For self-play: many games in one process, with one batch of positions for the network from all of
     them. On the CPU the network is the slow part: about 2,600 positions a second on two cores with
     ONNX Runtime (batches of 8 to 256), against 14,000 on one core for the rules. With a graphics
@@ -215,10 +197,42 @@ From Milestone 2, PR 1:
     - Faster WebAssembly instructions (relaxed SIMD) would need our own build of ONNX Runtime.
     - WebGPU needs a larger runtime: in onnxruntime-web 1.31.1, 28.7 MB in place of 14.8 MB. We have
       not measured whether it is faster for networks as small as ours.
-- **Stopping and resuming a run** has to bring back more than the weights: the optimizer, the
-  learning rate schedule, the random numbers and the place in the data. Test it by comparing a
-  run that was stopped with one that was not: on the same machine, the weights have to be exactly
-  the same.
+
+- **Is policy, value and tree search the best approach?** (Kevin's question, January 2027.) Kevin is
+  not convinced, so we begin with C and compare the others with it, one at a time (`docs/decisions.md`):
+  - **A. Policy and value, with tree search** (spec §3.3, as built). What the network learns from games
+    or a teacher knows nothing of the search. Only self-play teaches it that, as the visits of the
+    search become what the policy learns, and even then only in part.
+  - **B. A value for every move** (Q), and play the best one. It needs a teacher that scores every
+    move: a finished game only says how the played one turned out. The format can hold a chance for
+    each move, but not yet a score. It needs one evaluation for each position, no search.
+  - **C. Only the policy**, and play its first choice. The simplest and fastest: no value to learn by
+    heart, and no search to build. Learning from games, it copies their players. To get better than
+    they are, it needs a teacher or reinforcement learning on results.
+  - **D. Only the value**, and play the move to the best next position. That is about 28 evaluations for
+    each position, one for every legal move.
+  - B and C can be trained with the same body and data as A. C is A's policy, except that here
+    the value also shapes the body: so train once with `value_weight` 0 as well.
+  - To read first: "Amortized Planning with Large-Scale Transformers: A Case Study on Chess"
+    (arXiv 2402.04494) compares B, C and D for chess without search. We only know summaries of it so
+    far. They say that B came out best, but with many more examples, and not clearly with equally many.
+  - Compare by matches, at the same time for each move and not only with one evaluation each: how
+    much the search adds for its time is the question. Milestone 4 can do this, before self-play.
+- **Measuring strength** (Kevin's question, January 2027). Agreed with Kevin, for the next PR:
+  - One rating like Elo, from matches, with code-medium fixed at 1000 for good. Every opening is
+    played twice with the sides swapped. A rating belongs to a network with its search settings, and
+    always comes with its margin of error.
+  - Quick tests at every checkpoint, without matches: forced mates, what its moves lose compared with
+    a much deeper search, and how well its chances to win fit the results.
+  - Once networks beat code-veryhard, a stronger opponent, such as Pikafish with little time to think,
+    after a look at its license.
+  - It says nothing about ratings of people. That would take rated games against people, where a bot
+    is allowed.
+- **Training, left for when it is needed:** weights for single positions, the scores of a teacher
+  next to its chances, clipping gradients if the loss ever jumps, and a place for match results in
+  the report.
+- **Dependabot and `training/constraints.txt`:** an update of one of our packages can need others
+  than the file has. Then a test fails, and `training/tests/constraints.py` says how to make it again.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
   choice itself waits for the benchmark at the spec §3.1 decision gate).
   Simulation and inference are coupled, so design them together:

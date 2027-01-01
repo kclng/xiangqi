@@ -1,6 +1,7 @@
 # Exact versions of what our packages need themselves, for the same result on every machine.
 # `pyproject.toml` has those that we use directly. Without those for graphics cards:
 # PyTorch itself asks for nearly all of them in exact versions.
+# Made by training/tests/constraints.py.
 ast-serialize==0.13.1
 filelock==4.7.0
 flatbuffers==26.12.11
