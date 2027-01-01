@@ -418,3 +418,17 @@ as better is written down before the test. Where one of them searches, they get 
 
 So tree search, which the spec has in Milestone 3, moves behind the baseline, and with it the
 measurement of how fast self-play is.
+
+## Everything we generate can be made again (Kevin, 2027-01-01)
+
+That is every dataset, rating, opening and network:
+
+1. **What makes it is in the repository,** as a script with its settings in a file, and not a command
+   that somebody typed once. All chance in it comes from a seed.
+2. **Small results are in the repository too:** the bots to measure with, their ratings, the openings
+   and the results of the matches behind a rating.
+3. **Large ones are not** (games, datasets, checkpoints). In their place, the repository has a short
+   description for each that we build on: the script, its settings, the seeds, the commit, how much
+   came out, and a hash to check it with.
+4. **A test makes a small piece again** and compares it, so that a change to a bot or the rules cannot
+   change old data without a word.

@@ -233,6 +233,9 @@ From Milestone 2, PR 1:
       Greedy moves cost far more: with 20% of them, depth 3 lost all 12 games.
   - Measure all of them against each other once, choose about ten at 100 to 200 points apart, and then
     never change them or their ratings.
+  - The same bots can play a first dataset (Kevin), if Milestone 4 decides so. Games between different
+    levels have more kinds of positions and mistakes than those of one bot. A stronger bot can then
+    say the best move for each position, so that the network does not learn the mistakes.
   - They all judge positions in the same way, so they share their blind spots. A network can be better
     or worse against them than against others.
   - Quick tests at every checkpoint, without matches: forced mates, what its moves lose compared with
