@@ -163,7 +163,17 @@ From Milestone 2, PR 1:
 - **Fast training** (Kevin's request, January 2027). Milestone 3, PR 4 built the data format and the
   training loop this way, and `python -m xiangqi.training_benchmark` measures them:
 
-  - Its numbers are still to be added here, measured on an empty machine.
+  | On the development server, 4 threads, no graphics card | Positions/s |
+  | ------------------------------------------------------ | ----------- |
+  | storing finished games                                 | 24,000      |
+  | making batches                                         | 237,000     |
+  | training 6×64, batches of 1,024                        | 1,510       |
+  | the same, exactly repeatable, as real runs are         | 1,330       |
+  | the same, in bf16                                      | 460         |
+
+  Measured once. So nothing needs to load in parallel here, and bf16 stays off on this processor,
+  which has no instructions for it. A position took 228 bytes in games between our bots, and 270 in
+  random games, which have more legal moves.
 
   - On a graphics card with 12 GB, leave about 4 GB to training itself (the network, the optimizer,
     what it keeps for the backward pass, CUDA). The other 8 GB hold about 30 million positions.
@@ -186,6 +196,16 @@ From Milestone 2, PR 1:
     - WebGPU needs a larger runtime: in onnxruntime-web 1.31.1, 28.7 MB in place of 14.8 MB. We have
       not measured whether it is faster for networks as small as ours.
 
+- **Measuring strength** (Kevin's question, January 2027). Proposed, not decided yet:
+  - One rating like Elo, from matches, with code-medium fixed at 1000 for good. Every opening is
+    played twice with the sides swapped. A rating belongs to a network with its search settings, and
+    always comes with its margin of error.
+  - Quick tests at every checkpoint, without matches: forced mates, what its moves lose compared with
+    a much deeper search, and how well its chances to win fit the results.
+  - Once networks beat code-veryhard, a stronger opponent, such as Pikafish with little time to think,
+    after a look at its license.
+  - It says nothing about ratings of people. That would take rated games against people, where a bot
+    is allowed.
 - **Training, left for when it is needed:** weights for single positions, the scores of a teacher
   next to its chances, clipping gradients if the loss ever jumps, and a place for match results in
   the report.
