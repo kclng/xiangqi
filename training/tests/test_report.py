@@ -13,7 +13,7 @@ from xiangqi.compare import BEST, POLICY, RATING, VALUE, compare, rating_of, sig
 from xiangqi.compare import main as compare_command
 from xiangqi.compare import page as comparison_page
 from xiangqi.pages import TERMS, decimals, percent
-from xiangqi.report import Kind, RunLog, findings, page, status, summary, write_report
+from xiangqi.report import Kind, RunLog, checks, page, status, summary, write_report
 from xiangqi.results import (
     BASELINES,
     ResultError,
@@ -122,59 +122,65 @@ def change(path: Path, *keys: str, to) -> None:
 def test_a_report_says_how_far_a_run_is():
     run = a_log([2.5, 2.4])
     soon, later = (datetime(2027, 1, 1, 0, 3, tzinfo=UTC), datetime(2027, 1, 1, 5, tzinfo=UTC))
-    assert status(run, soon) == "Step 20 of 100 (20%), after 2 min of training. About 8 min to go."
+    assert status(run, soon) == (
+        "Step 20 of 100 (20%), epoch 4.0 of 20.0, 2 min. About 8 min to go."
+    )
     assert "nothing new for 5.0 h" in status(run, later)
-    assert status(a_log([2.4] * 10), later) == "Finished: 100 steps in 10 min of training."
+    assert status(a_log([2.4] * 10), later) == "Finished: 100 steps, 20.0 epochs, 10 min."
     assert summary(run) == "In new games, it finds 25% of the moves."
 
 
 def test_a_report_says_what_to_look_at():
-    def bad(run: RunLog) -> list[str]:
-        return [finding.text for finding in findings(run) if finding.kind == Kind.LOOK]
+    def bad(run: RunLog) -> list[tuple[str, str]]:
+        return [(each.what, each.hint) for each in checks(run) if each.kind == Kind.LOOK]
 
+    by_heart, unstable = "learns its games by heart", "training may be unstable"
     assert bad(a_log([2.5, 2.4])) == []
-    assert ["since about step 20" in text for text in bad(a_log([2.5, 2.2, 2.4]))] == [True]
+    assert bad(a_log([2.5, 2.2, 2.4])) == [("Moves: rise since its best, step 20", by_heart)]
     # One checkpoint that is better by chance is not enough, among many.
     assert bad(a_log([2.5, 2.4, 2.4, 2.3, 2.4, 2.4, 2.4, 2.4])) == []
     gap = a_log([2.4])
     gap.last["seen"]["policy"] = gap.last["training"]["policy"] = 1.8
-    assert ["may begin to" in text for text in bad(gap)] == [True]
+    assert bad(gap) == [("Moves: new against training games", "may learn its games by heart")]
     # It is not learning by heart if it gets worse everywhere.
     worse = a_log([2.5, 2.2, 2.4])
     worse.last["seen"]["policy"] = worse.last["training"]["policy"] = 2.4
-    assert ["unstable" in text for text in bad(worse)] == [True]
-    assert ["Expected: over 10%" in text for text in bad(a_log([2.9]))] == [True]
+    assert bad(worse) == [("Moves: rise since its best, step 20", unstable)]
+    hardly = checks(a_log([2.9]))[0]
+    assert hardly[1:4] == ("Moves: loss against “any move”", "−3%", "below −10%")
+    assert hardly.hint == "has hardly learned anything"
     off = a_log([2.4])
     off.last["seen"]["value"] = 1.2
-    assert ["batch normalization" in text for text in bad(off)] == [True]
+    assert [hint for _, hint in bad(off)] == ["batch normalization may be off"]
 
 
 def test_a_report_does_not_say_too_much():
     run = a_log([2.9], steps=1000)
-    assert sorted({finding.kind for finding in findings(run)})[0] == Kind.EARLY
+    assert min(each.kind for each in checks(run)) == Kind.EARLY
     few = a_log([2.9])
     few.about["measuring"]["unseen_games"] = 12
-    assert "only 12 new games, it can be chance" in findings(few)[0].text
+    assert "Only 12 new games: it can be chance" in page(few, NOW, None, None)
+    assert "it can be chance" not in page(a_log([2.9]), NOW, None, None)
     # Nothing about what it was not trained for.
     only_moves = a_log([2.4], value_weight=0.0)
-    assert all(finding.text.startswith("Moves") for finding in findings(only_moves))
+    assert all(each.what.startswith("Moves") for each in checks(only_moves))
     assert "Value loss" not in page(only_moves, NOW, None, None).split("What the words mean")[0]
-    # The same is not "0% higher".
+    # The same has no sign.
     same = a_log([2.4])
     same.last["seen"]["policy"] = 2.4
-    assert any("about the same as on training games" in found.text for found in findings(same))
+    assert ("Moves: new against training games", "0%") in [each[1:3] for each in checks(same)]
 
 
 def test_a_report_says_if_there_is_nothing_to_see():
     one_answer = a_log([2.4])
     for part in ("training", "seen", "unseen"):
         one_answer.last[part].update(value=0.0, guess=0.0)
-    assert "only one answer is possible" in findings(one_answer)[0].text
+    assert checks(one_answer)[0].hint == "only one answer is possible"
     nothing = a_log([2.4])
     nothing.last["unseen"] = dict.fromkeys(nothing.last["unseen"])
-    assert [found.text for found in findings(nothing)] == [
-        "Moves: nothing to measure this with in the new games.",
-        "Results: nothing to measure this with in the new games.",
+    assert [(each.what, each.hint) for each in checks(nothing)] == [
+        ("Moves", "nothing to measure it with"),
+        ("Results", "nothing to measure it with"),
     ]
 
 
@@ -228,16 +234,16 @@ def test_a_better_way_to_train_is_found(tmp_path):
     ]
     for each in found.measures[:3]:
         assert each.is_better and each.p == pytest.approx(2 / 252)
-        assert each.verdict() == "Better, and by more than other games or seeds can explain."
+        assert each.verdict() == "Clearly better"
     assert found.measures[2].other_games.value == pytest.approx(-0.3, abs=0.02)
-    assert verdict(good, bad, found).startswith("good plays better than bad, by ")
+    assert verdict(good, bad, found).startswith("good is clearly better than bad, by ")
     other_way = compare(bad, good)
     assert verdict(bad, good, other_way) == verdict(good, bad, found)
-    assert other_way.measures[2].verdict().startswith("Worse, and")
+    assert other_way.measures[2].verdict() == "Clearly worse"
     # The value loss is exactly the same everywhere.
-    assert found.measures[3].verdict().startswith("No clear difference")
+    assert found.measures[3].verdict() == "No clear difference"
     for each in compare(bad, same).measures:
-        assert "explain" not in each.verdict()
+        assert "Clearly" not in each.verdict()
 
 
 def test_few_seeds_say_little(tmp_path):
@@ -247,7 +253,7 @@ def test_few_seeds_say_little(tmp_path):
     one, two, four = side("one", 0.3, 1), side("two", 0.0, 2), side("four", 0.0, 3, 4, 5, 6)
     alone = compare(one, two).measures[2]
     assert alone.other_seeds is None and alone.wilcoxon is not None and alone.wilcoxon < 1e-6
-    assert "can still be luck" in alone.verdict()
+    assert alone.verdict() == "Better, but too few seeds"
     found = compare(one, four).measures[2]
     assert found.other_seeds is not None and found.other_seeds.high < 0 and found.p is None
     back = compare(four, one).measures[2]
@@ -293,7 +299,7 @@ def test_a_baseline_says_the_same_as_the_runs_it_is_made_of(tmp_path, monkeypatc
     other = a_run(tmp_path / "other", 9, 0.3)
     compare_command([str(other), "--with", *map(str, runs)])
     said = capsys.readouterr().out
-    assert "other got " in said or "other plays better than simple" in said
+    assert "other leads by " in said or "other is clearly better than simple" in said
     page = (other / "comparison.html").read_text("utf-8")
     assert "other against simple" in page and "main measure" in page
 
@@ -307,11 +313,11 @@ def test_a_report_compares_with_the_baseline(tmp_path):
     baseline = read_side(runs)
     better = a_run(tmp_path / "better", 9, 0.3, blocks=3)
     text = page(a_log([2.5, 2.2], blocks=3), NOW, read_side([better]), baseline)
-    assert "better plays better than simple, by " in text
+    assert "better leads by " in text or "better is clearly better than simple" in text
     assert "<td>Blocks</td><td>3</td><td>1</td>" in text
     # On the way, with the same step.
     text = page(a_log([2.5, 2.2]), NOW, None, baseline)
-    assert "was 2.500 to 2.500 then, so it is lower" in text
+    assert "Policy loss at step 20: 2.200, baseline 2.500 to 2.500 (4 seeds), so lower" in text
     text = page(a_log([2.5, 2.4, 2.3]), NOW, None, baseline)
     assert "the baseline has nothing at this step" in text
     text = page(a_log([2.5, 2.4]), NOW, read_side([runs[0]]), baseline)

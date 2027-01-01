@@ -107,7 +107,7 @@ def chart(
             path = " ".join(f"{x(step)},{y(value)}" for step, value in line.points)
             end_step, end = line.points[-1]
             parts.append(f'<polyline class="c{line.color}" points="{path}"/>')
-            parts.append(f'<circle class="c{line.color}" cx="{x(end_step)}" cy="{y(end)}" r="4"/>')
+            parts.append(f'<circle class="c{line.color}" cx="{x(end_step)}" cy="{y(end)}" r="3"/>')
     if limit:
         shown.append([limit.name, "", *[form(limit.value)] * len(steps)])
         height = y(limit.value)
@@ -168,10 +168,7 @@ def terms() -> str:
     for part in TERMS.read_text("utf-8").split("\n## ")[1:]:
         name, _, text = part.partition("\n")
         shown.append(f"<dt>{escape(name)}</dt><dd>{escape(text.strip())}</dd>")
-    return (
-        "<details><summary>What the words mean, and how each loss is calculated</summary>"
-        f"<dl>{''.join(shown)}</dl></details>"
-    )
+    return f"<details><summary>What the words mean</summary><dl>{''.join(shown)}</dl></details>"
 
 
 def whole_page(title: str, content: str, now: datetime) -> str:

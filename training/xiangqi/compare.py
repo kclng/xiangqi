@@ -74,14 +74,14 @@ class Comparison:
         return (self.other_games.value > 0) == self.measure.higher_is_better
 
     def verdict(self) -> str:
-        which = "Better" if self.is_better else "Worse"
+        which = "better" if self.is_better else "worse"
         if not self.other_games.is_clear:
-            return "No clear difference: with other games, it could be the other way round."
+            return "No clear difference"
         if self.other_seeds is None:
-            return f"{which} in this test. With so few seeds, it can still be luck in training."
+            return f"{which.capitalize()}, but too few seeds"
         if not self.other_seeds.is_clear:
-            return f"{which} in this test, but not by more than another seed can change."
-        return f"{which}, and by more than other games or seeds can explain."
+            return f"{which.capitalize()}, but not clear with other seeds"
+        return f"Clearly {which}"
 
 
 class Compared(NamedTuple):
@@ -121,7 +121,7 @@ def compare(ours: Side, theirs: Side) -> Compared:
         if ours.learns_value and theirs.learns_value:
             measures += [_on_new_games(VALUE, 4, 3, ours, theirs)]
         else:
-            notes.append("At least one of them does not learn the value, so that is not compared.")
+            notes.append("Value loss: not compared, as not both learn the value.")
     return Compared([each for each in measures if each is not None], notes)
 
 
@@ -231,15 +231,13 @@ def verdict(ours: Side, theirs: Side, found: Compared) -> str:
     if main is None:
         return "Which one plays better is open."
     if not main.other_games.is_clear:
-        return f"Neither clearly plays better: {ours.name} or {theirs.name}."
+        return f"{ours.name} and {theirs.name}: no clear difference."
     better, worse = (ours, theirs) if main.is_better else (theirs, ours)
     points = f"{abs(main.other_games.value):.0f} points"
     if main.other_seeds and main.other_seeds.is_clear:
-        return f"{better.name} plays better than {worse.name}, by {points}. That is more than luck."
-    text = f"No clear winner yet. {better.name} got {points} more than {worse.name}, but "
-    if main.other_seeds:
-        return f"{text}another seed can change as much."
-    return f"{text}with so few seeds, that can be luck in training."
+        return f"{better.name} is clearly better than {worse.name}, by {points}."
+    why = "another seed can change as much" if main.other_seeds else "there are too few seeds"
+    return f"{better.name} leads by {points}. Not clear: {why}."
 
 
 def signed(value: float, form: Callable[[float], str]) -> str:
@@ -253,37 +251,34 @@ def signed(value: float, form: Callable[[float], str]) -> str:
 
 
 def _ranges(comparison: Comparison) -> str:
-    """The two ranges as lines around 0, and as numbers."""
-    rows = [("with other games", comparison.other_games)]
+    """The two ranges, as numbers and as lines. Better is always to the right of 0."""
+    rows = [("games", comparison.other_games)]
     if comparison.other_seeds:
-        rows.append(("with other seeds", comparison.other_seeds))
+        rows.append(("seeds", comparison.other_seeds))
     ends = [abs(x) for _, each in rows for x in each if math.isfinite(x)]
     largest = max(ends) * 1.1 or 1.0
-    left, right = 10, 350
+    left, right = 180, 352
     middle = (left + right) / 2
+    direction = 1 if comparison.measure.higher_is_better else -1
 
     def x(value: float) -> float:
         # Without an end, it goes on to the edge.
-        return round(middle + (right - left) / 2 * max(-1, min(1, value / largest)), 1)
+        part = max(-1, min(1, direction * value / largest))
+        return round(middle + (right - left) / 2 * part, 1)
 
-    higher, lower = ("better", "worse")[:: 1 if comparison.measure.higher_is_better else -1]
-    parts = [
-        f'<text x="{middle - 6}" y="10" text-anchor="end">← {lower}</text>',
-        f'<text x="{middle + 6}" y="10">{higher} →</text>',
-    ]
     form = comparison.measure.form
+    height = 20 * len(rows)
+    parts = [f'<line class="zero" x1="{middle}" x2="{middle}" y1="2" y2="{height - 2}"/>']
     for i, (name, each) in enumerate(rows):
         low, high = (signed(end, form) for end in (each.low, each.high))
-        y = 36 + 36 * i
+        y = 10 + 20 * i
         parts += [
-            f'<text x="{left}" y="{y - 8}">{name}: {low} to {high}</text>',
-            f'<line class="zero" x1="{middle}" x2="{middle}" y1="{y - 4}" y2="{y + 12}"/>',
-            f'<line class="range" x1="{x(each.low)}" x2="{x(each.high)}" y1="{y + 4}"'
-            f' y2="{y + 4}"/>',
-            f'<circle class="at" cx="{x(each.value)}" cy="{y + 4}" r="5"/>',
+            f'<text x="0" y="{y + 4}">{name}</text>',
+            f'<text x="48" y="{y + 4}">{low} to {high}</text>',
+            f'<line class="range" x1="{x(each.low)}" x2="{x(each.high)}" y1="{y}" y2="{y}"/>',
+            f'<circle class="at" cx="{x(each.value)}" cy="{y}" r="4"/>',
         ]
     label = escape(f"{comparison.measure.name}: the difference and its 95% ranges")
-    height = 16 + 36 * len(rows)
     return f'<svg viewBox="0 0 360 {height}" role="img" aria-label="{label}">{"".join(parts)}</svg>'
 
 
@@ -305,23 +300,24 @@ def cards(ours: Side, theirs: Side, found: Compared) -> str:
         measure = each.measure
         name = measure.name + (" (main measure)" if measure is RATING else "")
         difference = signed(each.other_games.value, measure.form)
-        tests = [f"Other seeds: {_p(each.p)}"] if each.p is not None else []
-        tests += [f"Wilcoxon: {_p(each.wilcoxon)}"] if each.wilcoxon is not None else []
+        says = [each.verdict()]
+        says += [_p(each.p)] if each.p is not None else []
+        says += [f"Wilcoxon {_p(each.wilcoxon)}"] if each.wilcoxon is not None else []
         shown.append(
-            f'<div class="measure"><h3>{escape(name)}</h3><dl>'
-            f"<dt>{escape(ours.name)}</dt><dd>{_values(each.ours, measure.form)}</dd>"
-            f"<dt>{escape(theirs.name)}</dt><dd>{_values(each.theirs, measure.form)}</dd>"
-            f"<dt>Difference</dt><dd>{difference}</dd></dl>{_ranges(each)}"
-            f"<p>{escape(each.verdict())}</p>"
-            + (f"<small>{'. '.join(tests)}</small>" if tests else "")
-            + "</div>"
+            f'<div class="card measure"><h3>{escape(name)}<b>{difference}</b></h3>'
+            f"<p>{_values(each.ours, measure.form)} against "
+            f"{_values(each.theirs, measure.form)}</p>"
+            f"{_ranges(each)}<small>{escape(' · '.join(says))}</small></div>"
         )
-    notes = "".join(f"<p>{escape(note)}</p>" for note in found.notes)
+    notes = "".join(f"<p><small>{escape(note)}</small></p>" for note in found.notes)
     several = max(len(ours.runs), len(theirs.runs)) > 1
-    about = (
-        "<p>Of several seeds: the average, and the lowest to the highest.</p>" if several else ""
+    about = f"{ours.name} against {theirs.name}"
+    about += ", averages (lowest to highest seed)" if several else ""
+    about += ". Lines: 95% ranges with other games and seeds, right of 0 is better."
+    return (
+        f"<p><small>{escape(about)}</small></p>"
+        f'<section class="charts">{"".join(shown)}</section>{notes}'
     )
-    return f'{about}<section class="charts">{"".join(shown)}</section>{notes}'
 
 
 def mean_curve(side: Side, measure: str) -> list[tuple[int, float]]:
@@ -362,7 +358,7 @@ def page(ours: Side, theirs: Side, now: datetime) -> str:
         for measure, key in ((BEST, "best"), (POLICY, "policy"), (VALUE, "value")):
             if measure is VALUE and not (ours.learns_value and theirs.learns_value):
                 continue
-            note = f"On new games. {'Higher' if measure.higher_is_better else 'Lower'} is better."
+            note = f"New games. {'Higher' if measure.higher_is_better else 'Lower'} is better."
             lines = [*side_lines(ours, key, 0), *side_lines(theirs, key, 1)]
             charts.append(chart(measure.name, note, lines, measure.form))
     settings = different_settings(ours, theirs)
@@ -384,7 +380,7 @@ def page(ours: Side, theirs: Side, now: datetime) -> str:
         f"<h1>{escape(ours.name)} against {escape(theirs.name)}</h1>"
         f'<p class="verdict">{escape(verdict(ours, theirs, found))}</p>'
         f"{cards(ours, theirs, found)}{progress if charts else ''}"
-        f"<h2>What is different, and what it was measured with</h2>{table(head, settings)}",
+        f"<h2>Differences</h2>{table(head, settings)}",
         now,
     )
 
@@ -403,7 +399,7 @@ def as_text(ours: Side, theirs: Side) -> str:
         lines.append(
             f"{each.measure.name}: {_values(each.ours, form)} against "
             f"{_values(each.theirs, form)}, {signed(each.other_games.value, form)} "
-            f"({'; '.join(ranges)}). {each.verdict()}"
+            f"({'; '.join(ranges)}). {each.verdict()}."
         )
     return "\n".join([*lines, *found.notes])
 

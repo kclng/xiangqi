@@ -47,22 +47,22 @@ body {
   background: var(--page);
   color: var(--ink);
   font:
-    16px/1.45 system-ui,
+    15px/1.4 system-ui,
     -apple-system,
     'Segoe UI',
     sans-serif;
 }
 h1 {
-  font-size: 24px;
-  margin: 0 0 4px;
+  font-size: 20px;
+  margin: 0 0 2px;
   overflow-wrap: anywhere;
 }
 h2 {
-  font-size: 18px;
-  margin: 28px 0 10px;
+  font-size: 16px;
+  margin: 20px 0 8px;
 }
 h3 {
-  font-size: 16px;
+  font-size: 14px;
   margin: 0;
 }
 p {
@@ -77,37 +77,55 @@ small,
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
+  gap: 8px;
+  margin-top: 12px;
 }
 .tile,
+.card,
 figure,
-details,
-.notes li {
+details {
   background: var(--surface);
-  border-radius: 10px;
+  border-radius: 8px;
   box-shadow: 0 0 0 1px var(--ring);
-  padding: 12px 14px;
+  padding: 8px 10px;
+  min-width: 0;
 }
 .tile b {
   display: block;
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 1.25;
+  font-variant-numeric: tabular-nums;
 }
 .tile span,
 small,
 figcaption p {
-  font-size: 14px;
+  font-size: 13px;
 }
-.notes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
+.checks td:nth-child(n + 3),
+.checks th:nth-child(n + 3) {
+  text-align: right;
 }
-.notes b {
-  margin-right: 4px;
+.checks td:last-child {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.checks th,
+.checks td {
+  padding: 4px 8px 4px 0;
+}
+.checks table {
+  width: 100%;
+  font-size: 13px;
+}
+.checks thead th {
+  border-top: 0;
+}
+.checks small {
+  display: block;
+}
+.checks b {
+  white-space: nowrap;
 }
 .early b {
   color: var(--soft);
@@ -119,16 +137,15 @@ figcaption p {
   background: #fbb315;
   color: #0b0b0b;
   border-radius: 4px;
-  padding: 1px 6px;
+  padding: 1px 4px;
 }
 .charts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 figure {
   margin: 0;
-  min-width: 0;
 }
 .plot {
   position: relative;
@@ -223,7 +240,7 @@ summary {
 }
 .charts + p,
 .verdict + p {
-  margin: 12px 0;
+  margin: 6px 0;
 }
 table {
   border-collapse: collapse;
@@ -274,40 +291,24 @@ footer {
   opacity: 0.35;
 }
 .verdict {
-  font-size: 18px;
-  margin: 12px 0;
-}
-.measure {
-  background: var(--surface);
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--ring);
-  padding: 12px 14px;
-  min-width: 0;
-}
-.measure dl {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 12px;
+  font-size: 16px;
   margin: 8px 0;
+}
+.measure h3 {
+  display: flex;
+  justify-content: space-between;
   font-variant-numeric: tabular-nums;
 }
-.measure dt,
-.measure dd {
-  margin: 0;
-}
-.measure dt {
-  overflow-wrap: anywhere;
-}
-.measure dd {
-  font-weight: 600;
-  text-align: right;
+.measure p {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 svg .zero {
   stroke: var(--soft);
 }
 svg .range {
   stroke: var(--c0);
-  stroke-width: 3;
+  stroke-width: 2.5;
   stroke-linecap: round;
 }
 svg .at {
@@ -321,7 +322,8 @@ details dt {
 }
 details dd {
   margin: 2px 0 0;
+  white-space: pre-line;
 }
 .measure svg text {
-  font-size: 12.5px;
+  font-size: 13px;
 }

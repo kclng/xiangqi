@@ -16,6 +16,10 @@ The games that it never learns from: about 1 in 20, chosen by a hash of their mo
 
 One change of the network, after looking at one batch of positions from the training games.
 
+## Epoch
+
+Once through all positions of the training games, in a new order every time. So 1,000 steps with batches of 512 from 110,000 positions are 4.7 epochs.
+
 ## After step N
 
 The network as it is after that many steps, and as it would play then. It is measured with positions of the new games, always the same ones: all of them, or a sample if there are more than the setting says. And with as many of the training games. The comparison at the end is always with all new games.
@@ -47,6 +51,15 @@ What training makes smaller: policy loss + w · value loss, with w the "value we
 ## Finds the move
 
 In how many of the positions the network's first choice is the move that was played. A position can have several good moves, so nobody gets 100%.
+
+## Checks
+
+Rules of thumb, the same for every run, all about losses:
+
+- Against “any move” and “always the same”: how much lower the loss on new games is than that of a player who knows nothing. If it is hardly lower, the network has learned nothing.
+- New against training games: how much higher the loss is on games it has never seen. A large gap means that it learns its games by heart.
+- Rise since its best: how much higher the loss on new games is now than at its best step. Averages over three measurements, as a single one can be low by chance. If it rises, training was too long for this much data.
+- Measured against while training: only shown if it is too high. Then the averages that batch normalization collected are off.
 
 ## Rating
 

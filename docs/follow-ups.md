@@ -218,6 +218,22 @@ From Milestone 2, PR 1:
     as well made the moves worse: policy loss +0.031 (95%: +0.024 to +0.037), and 0.8 points fewer moves found. The rating was lower
     by 60 points (−124 to +4, p = 0.087), which is not clear. So only the policy stays the baseline. This is one small dataset,
     without a search, which is what the value is for. Ask again with the next dataset.
+- **How long to train** (Kevin's question, January 2027). A run has a fixed number of steps and measures
+  on the way, but never stops early. What the first ten runs say (`practice-1`, 1,000 steps of 512,
+  so 4.7 epochs):
+  - Policy: the loss on new games stays flat from step 850 on, when the learning rate is almost 0. The
+    best step is at most 0.003 better than the last. Stopping early would gain nothing.
+  - Value: best after about 1.5 epochs (0.80), and 0.96 at the end. There is only one result per game, and
+    898 games. More games help most. A smaller value weight is the next thing to try.
+  - So one moment to stop does not fit both. Compare runs of different lengths instead, each with its own
+    fall of the learning rate, and decide by the rating.
+  - If a run ever keeps its best step, it has to be chosen with other games than those of the
+    comparison. Otherwise the loss looks better than it is.
+- **Several seeds at once** (Kevin's question). They share nothing but the data, so each can run by itself. On the
+  server, one run already uses all four cores: one at a time made 880 to 1,450 positions a second, two
+  about 1,120 to 1,210 together, and four 1,310 to 1,620 (measured twice, batches of 1,024). On a graphics
+  card, try several processes first, and then all seeds in one batch (`torch.func`), which needs care with
+  the averages of batch normalization. Not measured.
 - **Training, left for when it is needed:** weights for single positions, the scores of a teacher
   next to its chances, and clipping gradients if the loss ever jumps.
 - **Dependabot and `training/constraints.txt`:** an update of one of our packages can need others

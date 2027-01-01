@@ -69,84 +69,70 @@ class Kind(IntEnum):
     FINE = 2
 
 
-class Finding(NamedTuple):
+class Check(NamedTuple):
     kind: Kind
-    text: str
+    what: str
+    value: str
+    # What is fine.
+    limit: str
+    # What it can mean, if it is not.
+    hint: str = ""
 
 
-def findings(run: RunLog) -> list[Finding]:
+def checks(run: RunLog) -> list[Check]:
     """What to look at, by the same rules for every run. Problems come first.
 
-    The limits are rules of thumb. They are in the text, to judge them as well. In the first tenth
-    of a run, a network cannot be expected to know anything yet.
+    The limits are rules of thumb, and shown, to judge them as well. In the first tenth of a run,
+    a network cannot be expected to know anything yet. `terms.md` says what each one is.
     """
     found = []
     early = run.last["step"] < run.about["settings"]["steps"] / 10
     problem = Kind.EARLY if early else Kind.LOOK
-    games = run.about["measuring"]["unseen_games"]
-    chance = f" With only {games} new games, it can be chance." if games < 100 else ""
+
+    def check(what: str, value: float, limit: float, bad: Kind, hint: str) -> None:
+        kind = bad if value > limit else Kind.FINE
+        allowed = f"{'up to' if limit > 0 else 'below'} {share(limit)}"
+        found.append(Check(kind, what, share(value), allowed, hint if kind is bad else ""))
+
     training, seen, unseen = (run.last[part] for part in ("training", "seen", "unseen"))
-    for name, measure, simple, limit, known in (
-        ("Moves", "policy", "uniform", 0.10, "for choosing any move"),
-        ("Results", "value", "guess", 0.02, "for always giving the same chances"),
+    for name, measure, simple, needed, guess in (
+        ("Moves", "policy", "uniform", -0.10, "any move"),
+        ("Results", "value", "guess", -0.02, "always the same"),
     ):
         if measure == "value" and not run.learns_value:
             continue
         if unseen[measure] is None or seen[measure] is None:
-            text = f"{name}: nothing to measure this with in the {'new' if seen[measure] else ''} "
-            found.append(Finding(Kind.LOOK, f"{' '.join(text.split())} games."))
+            found.append(Check(Kind.LOOK, name, "–", "", "nothing to measure it with"))
             continue
         if unseen[simple] == 0:
-            text = (
-                f"{name}: in the new games, only one answer is possible. So the loss says nothing."
-            )
-            found.append(Finding(Kind.LOOK, text))
+            found.append(Check(Kind.LOOK, name, "–", "", "only one answer is possible"))
             continue
-        better = 1 - unseen[measure] / unseen[simple]
-        text = f"Its loss on new games is {_more(-better)} {known}."
-        if better > limit:
-            found.append(Finding(Kind.FINE, f"{name}: it has learned something. {text}"))
-        elif early:
-            found.append(Finding(Kind.EARLY, f"{name}: it has only just begun. {text}"))
-        else:
-            text += f" Expected: over {limit:.0%} lower.{chance}"
-            found.append(Finding(Kind.LOOK, f"{name}: it has hardly learned anything. {text}"))
-
-        since, worse = _rise(run, measure)
+        hint = "has only just begun" if early else "has hardly learned anything"
+        value = unseen[measure] / unseen[simple] - 1
+        check(f"{name}: loss against “{guess}”", value, needed, problem, hint)
         # Without a loss, there is nothing to divide by, and nothing left to learn there.
         gap = unseen[measure] / seen[measure] - 1 if seen[measure] > 0 else math.inf
-        there = f"{_more(gap)} on training games"
-        if worse <= 0.02 and gap <= 0.25:
-            text = f"{name}: what it learned also holds for new games. The loss there is {there}, "
-            found.append(Finding(Kind.FINE, f"{text}and not rising."))
-        elif worse <= 0.02:
-            text = f"{name}: it may begin to learn its games by heart. On new games the loss is "
-            found.append(Finding(Kind.LOOK, f"{text}{there}, but not rising yet.{chance}"))
-        elif gap > 0.1:
-            text = f"{name}: it is learning its games by heart. On new games, the loss has risen "
-            text += f"by {worse:.0%} since about step {since:,}, and is {there}.{chance}"
-            found.append(Finding(Kind.LOOK, text))
-        else:
-            text = f"{name}: training may have become unstable. The loss has risen by {worse:.0%} "
-            text += f"since about step {since:,}, and not only on new games.{chance}"
-            found.append(Finding(problem, text))
-
+        hint = "may learn its games by heart"
+        check(f"{name}: new against training games", gap, 0.25, Kind.LOOK, hint)
+        since, worse = _rise(run, measure)
+        by_heart = gap > 0.1
+        hint = "learns its games by heart" if by_heart else "training may be unstable"
+        bad = Kind.LOOK if by_heart else problem
+        what = f"{name}: rise since its best" + (f", step {since:,}" if worse > 0 else "")
+        check(what, worse, 0.02, bad, hint)
         if training[measure] and seen[measure] / training[measure] > 1.1:
             gap = seen[measure] / training[measure] - 1
-            text = f"{name}: batch normalization may be off. On training games, the loss is "
-            text += f"{_more(gap)} while training."
-            found.append(Finding(problem, text))
-    return sorted(found)
+            hint = "batch normalization may be off"
+            check(f"{name}: measured against while training", gap, 0.1, problem, hint)
+    return sorted(found, key=lambda each: each.kind)
 
 
-def _more(share: float) -> str:
-    if math.isinf(share):
-        return "far higher than"
-    if round(abs(share), 2) == 0:
-        return "about the same as"
-    if share >= 1:
-        return f"{1 + share:.1f} times as high as"
-    return f"{abs(share):.0%} {'higher' if share > 0 else 'lower'} than"
+def share(value: float) -> str:
+    """A difference, such as +16%."""
+    if math.isinf(value):
+        return "no end"
+    text = f"{abs(value):.0%}"
+    return text if text == "0%" else f"{'+' if value > 0 else '−'}{text}"
 
 
 def _rise(run: RunLog, measure: str) -> tuple[int, float]:
@@ -166,13 +152,18 @@ def _rise(run: RunLog, measure: str) -> tuple[int, float]:
     return step, means[-1][0] / lowest - 1 if lowest > 0 else 0.0
 
 
+def epochs(run: RunLog, steps: int) -> float:
+    return float(steps * run.about["settings"]["batch"] / run.about["data"]["training"])
+
+
 def status(run: RunLog, now: datetime) -> str:
     step, steps = run.last["step"], run.about["settings"]["steps"]
     spent = sum(entry["seconds"] for entry in run.log)
     if step >= steps:
-        return f"Finished: {steps:,} steps in {duration(spent)} of training."
+        return f"Finished: {steps:,} steps, {epochs(run, steps):.1f} epochs, {duration(spent)}."
     quiet = (now - datetime.fromisoformat(run.last["time"])).total_seconds()
-    text = f"Step {step:,} of {steps:,} ({step / steps:.0%}), after {duration(spent)} of training."
+    text = f"Step {step:,} of {steps:,} ({step / steps:.0%}), "
+    text += f"epoch {epochs(run, step):.1f} of {epochs(run, steps):.1f}, {duration(spent)}."
     # Measuring takes time as well, which `seconds` leaves out.
     if quiet > 60 + 5 * run.last["seconds"]:
         return f"{text} Stopped, or nothing new for {duration(quiet)}."
@@ -183,12 +174,14 @@ def as_text(run: RunLog, now: datetime) -> str:
     """The short form, for a message."""
     marks = ("LOOK", "soon", "ok")
     lines = [f"{run.name}: {status(run, now)}", summary(run)]
-    lines += [f"{marks[kind]:4} {text}" for kind, text in findings(run)]
+    for kind, what, value, limit, hint in checks(run):
+        allowed = f" (fine: {limit})" if limit else ""
+        lines.append(f"{marks[kind]:4} {what}: {value}{allowed}{f', {hint}' if hint else ''}")
     return "\n".join(lines)
 
 
 def summary(run: RunLog) -> str:
-    """One or two sentences on how it is going."""
+    """One or two sentences on how it is going, for a message."""
     unseen, strength = run.last["unseen"], run.strength
     parts = []
     if strength:
@@ -215,33 +208,48 @@ def _points(run: RunLog, part: str, measure: str) -> list[tuple[int, float]]:
 # The page. --------------------------------------------------------------------------------------
 
 
-def _notes(found: list[Finding]) -> str:
-    names = {Kind.LOOK: "! Look", Kind.EARLY: "… Early", Kind.FINE: "✓ Fine"}
-    items = "".join(
-        f'<li class="{kind.name.lower()}"><b>{names[kind]}</b> {escape(text)}</li>'
-        for kind, text in found
+def _checks(run: RunLog) -> str:
+    names = {Kind.LOOK: ("!", "Look"), Kind.EARLY: ("…", "Early"), Kind.FINE: ("✓", "Fine")}
+
+    def mark(kind: Kind) -> str:
+        sign, name = names[kind]
+        return f'<b role="img" aria-label="{name}">{sign}</b>'
+
+    rows = "".join(
+        f'<tr class="{kind.name.lower()}"><td>{mark(kind)}</td>'
+        f"<td>{escape(what)}{f'<small>{escape(hint)}</small>' if hint else ''}</td>"
+        f"<td>{escape(value)}</td><td>{escape(limit)}</td></tr>"
+        for kind, what, value, limit, hint in checks(run)
     )
-    return f'<ul class="notes">{items}</ul>' if found else ""
+    games = run.about["measuring"]["unseen_games"]
+    chance = f"<p><small>Only {games} new games: it can be chance.</small></p>"
+    return (
+        '<div class="card checks"><table><thead><tr><th></th><th>Check</th><th>Now</th>'
+        f"<th>Fine</th></tr></thead><tbody>{rows}</tbody></table>"
+        f"{chance if games < 100 else ''}</div>"
+    )
 
 
 _PARTS = (("While training", "training"), ("Training games", "seen"), ("New games", "unseen"))
 
 
-def _tiles(run: RunLog) -> str:
-    unseen, first, strength = run.last["unseen"], run.log[0], run.strength
-    tiles = []
+def _tiles(run: RunLog, baseline: Side | None) -> str:
+    unseen, strength = run.last["unseen"], run.strength
     if strength:
         low, high = (signed_rating(strength[name]) for name in ("low", "high"))
-        tiles.append(tile("Rating", signed_rating(strength["rating"]), f"95%: {low} to {high}"))
+        note = "only a limit" if strength["atTheEdge"] else f"{low} to {high}"
+        tiles = [tile("Rating", signed_rating(strength["rating"]), note)]
     else:
-        tiles.append(tile("Rating", "–", "none yet: needs evaluation/src/rate.ts"))
-    before = or_dash(first["unseen"]["best"], percent)
-    note = f"{before} after step {first['step']:,}"
+        tiles = [tile("Rating", "–", "needs rate.ts")]
+    at_first = f"{or_dash(run.log[0]['unseen']['best'], percent)} at step {run.log[0]['step']:,}"
+    curve = mean_curve(baseline, "best") if baseline else []
+    theirs = dict(curve).get(run.last["step"])
+    note = at_first if theirs is None else f"baseline {percent(theirs)}"
     tiles.append(tile("Finds the move", or_dash(unseen["best"], percent), note))
-    note = f"any move: {or_dash(unseen['uniform'])}"
+    note = f"any move {or_dash(unseen['uniform'])}"
     tiles.append(tile("Policy loss", or_dash(unseen["policy"]), note))
     if run.learns_value:
-        note = f"always the same: {or_dash(unseen['guess'])}"
+        note = f"always the same {or_dash(unseen['guess'])}"
         tiles.append(tile("Value loss", or_dash(unseen["value"]), note))
     return f'<section class="tiles">{"".join(tiles)}</section>'
 
@@ -279,11 +287,10 @@ def _on_the_way(run: RunLog, baseline: Side) -> str:
     if ours is None or len(theirs) < len(baseline.runs) or None in theirs:
         return "<p>The comparison comes at the end: the baseline has nothing at this step.</p>"
     low, high = min(theirs), max(theirs)
-    place = "lower" if ours < low else "higher" if ours > high else "within that"
+    place = "lower" if ours < low else "higher" if ours > high else "the same"
     return (
-        f"<p>After step {step:,}, its policy loss is {ours:.3f}. That of the baseline's "
-        f"{len(theirs)} seeds was {low:.3f} to {high:.3f} then, so it is {place}. "
-        "The full comparison comes at the end.</p>"
+        f"<p>Policy loss at step {step:,}: {ours:.3f}, baseline {low:.3f} to {high:.3f} "
+        f"({len(theirs)} seeds), so {place}. The full comparison comes at the end.</p>"
     )
 
 
@@ -307,13 +314,13 @@ def _charts(run: RunLog, baseline: Side | None) -> str:
     charts = [
         chart(
             "Policy loss",
-            "How surprised it is by the moves that were played. Lower is better.",
+            "Lower is better.",
             lines("policy"),
             limit=Limit("any move", uniform) if uniform else None,
         ),
         chart(
             "Finds the move",
-            "How often its first choice is the move that was played. Higher is better.",
+            "Higher is better.",
             lines("best"),
             percent,
         ),
@@ -322,7 +329,7 @@ def _charts(run: RunLog, baseline: Side | None) -> str:
         charts.append(
             chart(
                 "Value loss",
-                "How surprised it is by how the games ended. Lower is better.",
+                "Lower is better.",
                 lines("value"),
                 limit=Limit("always the same", guess) if guess else None,
             )
@@ -369,13 +376,12 @@ def _measured_with(run: RunLog, baseline: Side | None) -> list[list[str]]:
 
 
 def _details(run: RunLog) -> list[list[str]]:
-    about, settings, data = run.about, run.about["settings"], run.about["data"]
+    about, settings = run.about, run.about["settings"]
     parts = about["parts"]
-    times = run.last["step"] * settings["batch"] / data["training"]
     speed = f"{whole(run.last['positions_per_second'])} positions a second"
     return [
         ["Network", f"{settings['blocks']}x{settings['channels']}, {about['weights']:,} weights"],
-        ["Times through the data", f"{times:.1f}"],
+        ["Epochs", f"{epochs(run, run.last['step']):.1f}"],
         ["Speed", f"{speed}, without measuring"],
         *([title(name), str(value)] for name, value in settings.items()),
         *([title(name), str(value)] for name, value in parts[-1]["environment"].items()),
@@ -391,11 +397,12 @@ def page(run: RunLog, now: datetime, side: Side | None, baseline: Side | None) -
     return whole_page(
         f"Training: {run.name}",
         f"<h1>Training run: {escape(run.name)}</h1><p>{escape(status(run, now))}</p>"
-        f'<p class="verdict">{escape(summary(run))}</p>{_tiles(run)}'
+        f"{_tiles(run, baseline)}"
         f"<h2>Compared with the baseline</h2>{_with_baseline(run, side, baseline)}"
-        f"<h2>What to look at</h2>{_notes(findings(run))}"
+        f"<h2>Checks</h2>{_checks(run)}"
         f"<h2>Progress</h2>{_charts(run, baseline)}"
-        f"<h2>Measured with</h2>{table([], _measured_with(run, baseline))}"
+        f"<details><summary>Measured with</summary>{table([], _measured_with(run, baseline))}"
+        "</details>"
         f"<details><summary>All measurements</summary>{_measurements(run)}</details>"
         f"<details><summary>Settings and machine</summary>{table([], _details(run))}</details>",
         now,
