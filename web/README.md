@@ -83,6 +83,7 @@ alternating colors and one seed per game:
 | code-easy v. Greedy        | 1 to 100 | 100  | 0      | 0     |
 | code-medium v. code-easy   | 1 to 100 | 96   | 1      | 3     |
 | code-hard v. code-medium   | 1 to 18  | 17   | 1      | 0     |
+| code-veryhard v. code-hard | 1 to 6   | 6    | 0      | 0     |
 
 - **Every game has a random seed**, saved with it. After a reload, or an undo and the same
   move, the bot plays the same reply.
