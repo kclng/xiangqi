@@ -13,6 +13,7 @@ import { type Action, currentGame, isPeek, resigning, targets, undoTo } from './
 import {
   actionText,
   colorName,
+  lastMoveText,
   glyph,
   hintText,
   moveRows,
@@ -67,6 +68,7 @@ export function App({ controller, bots, analyst }: Props) {
   // changes the game, that is a new object, and the dialog goes away.
   const [choosing, setChoosing] = useState<GameState | null>(null);
   const action = actionText(game, session.states.at(-2), opponent);
+  const lastMove = lastMoveText(game, session.states.at(-2));
   const destinations = targets(session);
   const peek = isPeek(session);
 
@@ -183,7 +185,7 @@ export function App({ controller, bots, analyst }: Props) {
             {action && (
               <div className="action" aria-hidden="true">
                 {action.piece && (
-                  <i className={action.piece.color} lang="zh-Hans">
+                  <i className={`disc ${action.piece.color}`} lang="zh-Hans">
                     {glyph(action.piece)}
                   </i>
                 )}
@@ -195,7 +197,7 @@ export function App({ controller, bots, analyst }: Props) {
             )}
             {/* The same for screen readers, with whose turn it is. Always there. */}
             <p className="status unseen" role="status">
-              {action?.piece && `${action.english}. `}
+              {lastMove && `${lastMove.english}. `}
               {statusText(game, opponent, bot.state)}
             </p>
             <p className="warning" role="status">

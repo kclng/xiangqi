@@ -21,7 +21,7 @@ export function Player({ side, opponent, game, active, text }: Props) {
   const pieces = captured(game, side);
   return (
     <div className={active ? 'player active' : 'player'}>
-      <span className={`picture ${side}`} aria-hidden="true">
+      <span className={`disc picture ${side}`} aria-hidden="true">
         <svg viewBox="0 0 24 24">{PICTURES[bot ?? 'user']}</svg>
       </span>
       <span className="name">
@@ -41,7 +41,7 @@ export function Player({ side, opponent, game, active, text }: Props) {
 /** Pieces of a kind overlap. `last` is the one on top. */
 const Taken = ({ piece, last }: { piece: Piece; last: boolean }) => (
   <span className={last ? 'last' : undefined}>
-    <i className={piece.color} lang="zh-Hans">
+    <i className={`disc ${piece.color}`} lang="zh-Hans">
       {glyph(piece)}
     </i>
   </span>

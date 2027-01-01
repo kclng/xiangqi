@@ -43,6 +43,11 @@ describe('legal moves and in_check (shared/fixtures/movegen.json)', () => {
     const moves = legalMoves(check, 'black').map(formatIccsMove);
     expect(moves).toContain('e1d1');
     expect(moves).not.toContain('e1e0');
+    // Nor a move that leaves the generals facing each other.
+    const between = parseFen('4k4/9/9/4r4/9/9/9/9/9/4K4 w - - 0 1').position;
+    const along = legalMoves(between, 'black').map(formatIccsMove);
+    expect(along).toContain('e6e5');
+    expect(along).not.toContain('e6d6');
   });
 
   it('fixture move lists are in canonical order', () => {

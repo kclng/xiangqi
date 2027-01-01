@@ -47,7 +47,8 @@ export const BOTS = {
   },
   veryhard: {
     name: 'code-veryhard',
-    about: 'Looks 7 moves ahead. Takes several seconds a move, and longer on a slow phone.',
+    about:
+      'Looks 7 moves ahead. A move can take 10 seconds or more, up to a minute on a slow phone.',
     quip: 'Has already finished this game. Is waiting for you to catch up.',
   },
 } as const;

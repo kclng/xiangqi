@@ -102,24 +102,29 @@ main.reviewing {
   display: block;
 }
 
-.action i {
+/* A small round piece, or a player's picture in the same colors. */
+.disc {
   flex: none;
+  box-sizing: border-box;
   width: 28px;
   height: 28px;
   border: 2px solid;
   border-radius: 50%;
   font:
     700 16px/24px 'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    'Noto Sans CJK SC',
     sans-serif;
   text-align: center;
 }
 
-.action .red {
+.disc.red {
   background: var(--ivory);
   color: var(--red);
 }
 
-.action .black {
+.disc.black {
   border-color: var(--ivory);
   background: var(--black);
   color: var(--ivory);
@@ -138,25 +143,6 @@ main.reviewing {
 .player.active {
   background: var(--focus);
   color: var(--page);
-}
-
-.picture {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border: 2px solid;
-  border-radius: 50%;
-}
-
-.picture.red {
-  background: var(--ivory);
-  color: var(--red);
-}
-
-.picture.black {
-  border-color: var(--muted);
-  background: var(--black);
-  color: var(--ivory);
 }
 
 .picture svg {
@@ -216,30 +202,13 @@ main.reviewing {
   flex-shrink: 0;
 }
 
-.captured i {
+.captured .disc {
   display: block;
   width: 19px;
   height: 19px;
-  border: 1.5px solid;
-  border-radius: 50%;
-  font:
-    700 11px/16px 'PingFang SC',
-    'Hiragino Sans GB',
-    'Microsoft YaHei',
-    'Noto Sans CJK SC',
-    sans-serif;
-  text-align: center;
-}
-
-.captured .red {
-  background: var(--ivory);
-  color: var(--red);
-}
-
-.captured .black {
-  border-color: var(--ivory);
-  background: var(--black);
-  color: var(--ivory);
+  border-width: 1.5px;
+  font-size: 11px;
+  line-height: 16px;
 }
 
 /* For screen readers only. */
@@ -466,6 +435,7 @@ main.reviewing {
 
 .controls button {
   flex: 1 1 auto;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 4px; /* all six fit in one row on a 320px screen */
   border: 1px solid var(--edge);
@@ -479,17 +449,23 @@ main.reviewing {
   touch-action: manipulation;
 }
 
-@media (max-width: 340px) {
-  .action i {
-    display: none;
-  }
-
+@media (max-width: 389px) {
   .controls {
     gap: 4px;
   }
 
   .controls button {
     padding: 0 2px;
+  }
+}
+
+@media (max-width: 340px) {
+  .action .disc {
+    display: none;
+  }
+
+  .controls button {
+    min-width: 0;
     font-size: 0.875rem;
   }
 }

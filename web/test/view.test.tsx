@@ -29,6 +29,7 @@ import {
   actionText,
   capturedText,
   glyph,
+  lastMoveText,
   leadText,
   lossText,
   mistakeText,
@@ -128,13 +129,14 @@ describe('the badge of a move', () => {
     lossText({ lead: 0, rating: 'standard', loss, doubt: false, mistake: mistake as Mistake });
 
   it('says what the move gave away, in soldiers', () => {
-    expect([0, 4, 60, 994, 995, 2340].map((loss) => ply(loss))).toEqual([
+    expect([0, 9, 60, 99, 999, 1000, 2000].map((loss) => ply(loss))).toEqual([
       '0',
       '0',
       '−0.6',
+      '−0.9', // not 1.0, where a poor move starts
       '−9.9',
       '−10',
-      '−23',
+      '−20',
     ]);
     expect(ply(99_000, { missedWin: true })).toBe('??');
     expect(ply(99_000, { allowedWin: true })).toBe('??');
@@ -182,6 +184,10 @@ describe('the last move', () => {
     expect(text(start.agreeDraw(), start)).toEqual(['Draw: both sides agreed', '和棋：双方同意']);
     const mate = at('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90', 'b7b9');
     expect(text(mate, start)).toEqual(['Red wins by checkmate', '黑方被将死，红方胜']);
+    // Screen readers hear the move first, unless it was not the last thing to happen.
+    const before = at('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90');
+    expect(lastMoveText(mate, before)?.english).toBe('Red chariot b7 → b9, check');
+    expect(lastMoveText(start.resign('red'), start)).toBe(null);
   });
 
   it('has an arrow from where the piece stood, whichever way the board is turned', () => {
@@ -235,7 +241,7 @@ describe('App', () => {
     expect(html).toContain('Your move');
     expect(html).toContain('You play Red.');
     expect(html).toMatch(/code-hard<\/b><small>Black<.*user<\/b><small>Red · your move</);
-    expect(html).toContain('<div class="player active"><span class="picture red"');
+    expect(html).toContain('<div class="player active"><span class="disc picture red"');
     expect(html.match(/player active/g)).toHaveLength(1);
     expect(app({ ...newSession(), opponent: { ...hard, color: 'red' } })).toMatch(
       /code-hard is thinking….*code-hard moves first\./,
@@ -425,22 +431,23 @@ describe('the words of the analysis', () => {
     expect(leadText(lead)).toBe(text);
   });
 
-  it('says what a mistake cost', () => {
-    const mistake = {
-      cost: 450,
-      weight: 450,
-      better: parseIccsMove('h0g2'),
-      missedWin: false,
-      allowedWin: false,
-      lost: false,
-      marked: true,
-    };
-    expect(mistakeText(mistake)).toBe('This cost about 4.5 soldiers. Better: h0g2');
-    expect(mistakeText({ ...mistake, missedWin: true })).toContain('missed a forced win');
-    expect(mistakeText({ ...mistake, allowedWin: true })).toContain('This move allowed it.');
-    const both = { ...mistake, missedWin: true, allowedWin: true };
-    expect(mistakeText(both)).toContain('This move allowed it, and missed a forced win.');
-    expect(mistakeText({ ...mistake, allowedWin: true, lost: true })).toContain('lost the game');
+  it('says what a poor move cost', () => {
+    const text = (loss: number, mistake: Partial<Mistake> = {}): string =>
+      mistakeText({
+        lead: 0,
+        rating: 'poor',
+        loss,
+        doubt: false,
+        mistake: { better: parseIccsMove('h0g2'), ...mistake } as Mistake,
+      });
+    expect(text(450)).toBe('This cost about 4.5 soldiers. Better: h0g2');
+    // Not 2.0, where a blunder starts.
+    expect(text(199)).toContain('about 1.9 soldiers');
+    expect(text(450, { missedWin: true })).toContain('missed a forced win');
+    expect(text(450, { allowedWin: true })).toContain('This move allowed it.');
+    const both = text(450, { missedWin: true, allowedWin: true });
+    expect(both).toContain('This move allowed it, and missed a forced win.');
+    expect(text(450, { allowedWin: true, lost: true })).toContain('lost the game');
   });
 });
 

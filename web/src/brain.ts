@@ -15,9 +15,10 @@ import type { AnalystId, MoveDetails, Thinker } from './bots.js';
  * Fixed depths, not times, so that a level is equally strong on every device. The
  * temperature makes the games differ; at code-easy it also makes the moves worse.
  */
+const EASY = { depth: 2, temperature: 25 } as const;
 const LEVELS = {
-  beginner: { depth: 2, temperature: 25 },
-  easy: { depth: 2, temperature: 25 },
+  beginner: EASY, // but see `HURRY`
+  easy: EASY,
   medium: { depth: 3, temperature: 5 },
   hard: { depth: 5, temperature: 5 },
   veryhard: { depth: 7, temperature: 5 },
@@ -30,14 +31,14 @@ const LEVELS = {
 const HURRY = 0.4;
 
 /**
- * First as far as code-medium looks, which takes about a second for a whole game, and then as
- * far as code-hard. The closer looks see one move further.
+ * How deep to look. First as far as code-medium, which takes about a second for a whole game,
+ * and then as far as code-hard. The closer looks see one move further.
  */
-const ANALYSTS: Readonly<Record<AnalystId, { depth: number; closer: boolean }>> = {
-  analyst: { depth: 3, closer: false },
-  'analyst-closer': { depth: 4, closer: true },
-  'analyst-deep': { depth: 5, closer: false },
-  'analyst-deep-closer': { depth: 6, closer: true },
+const ANALYSTS: Readonly<Record<AnalystId, number>> = {
+  analyst: LEVELS.medium.depth,
+  'analyst-closer': LEVELS.medium.depth + 1,
+  'analyst-deep': LEVELS.hard.depth,
+  'analyst-deep-closer': LEVELS.hard.depth + 1,
 };
 
 const isAnalyst = (bot: Thinker): bot is AnalystId => bot in ANALYSTS;
@@ -52,14 +53,11 @@ export function think(
   if (isAnalyst(bot)) {
     let late = false;
     const shouldStop = (): boolean => (late ||= outOfTime());
-    const { depth, closer } = ANALYSTS[bot];
-    const { move, score, line, depth: reached } = search(game, { depth, shouldStop });
+    const result = search(game, { depth: ANALYSTS[bot], shouldStop });
+    const { move, score, shallow, line, depth } = result;
     // The search does not look far when there is only one move.
     const cut = late || (game.legalMoves().length === 1 && !isForced(score));
-    const answer = { move, score, line, depth: reached };
-    if (closer) return { ...answer, cut };
-    const { score: shallow } = search(game, { depth: depth - 1, shouldStop });
-    return { ...answer, shallow, cut: cut || late };
+    return { move, score, shallow, line, depth, cut };
   }
   const random = randomFor(game, seed);
   if (bot === 'random') return { move: randomMove(game, random) };

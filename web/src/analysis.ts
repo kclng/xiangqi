@@ -25,7 +25,10 @@ export interface Ply {
   readonly lead: number | null;
   /** How good the move was. Null while unknown, or if it cannot be told. */
   readonly rating: Rating | null;
-  /** What it gave away, in hundredths of a soldier: 0 or more, and null without a rating. */
+  /**
+   * How much worse it was than the best move, in hundredths of a soldier, with leads beyond
+   * `DECIDED` counted as that. Decides the rating. 0 or more, and null without a rating.
+   */
   readonly loss: number | null;
   /** For a poor move or a blunder. */
   readonly mistake: Mistake | null;
@@ -37,10 +40,6 @@ export interface Ply {
 export type Rating = 'strong' | 'standard' | 'poor' | 'blunder';
 
 export interface Mistake {
-  /** How much worse the move is than the best one, in hundredths of a soldier. */
-  readonly cost: number;
-  /** The same, with leads beyond `DECIDED` counted as that. Decides what is a mistake. */
-  readonly weight: number;
   readonly better: Move;
   /** It gave up a forced win, allowed one to the other side, or lost on the spot. */
   readonly missedWin: boolean;
@@ -110,9 +109,11 @@ export function judge(positions: readonly GameState[], quick: Pass, deep?: Pass)
   const plies = judgePass(positions, quick);
   if (!deep) return markWorst(positions, plies);
   const deeper = judgePass(positions, deep);
+  // The lead and the rating change together, so that the words on a move fit each other.
+  // No move led to the start, so there is only its lead.
   const merged = plies.map((ply, i): Ply => {
     const other = deeper[i]!;
-    return other.rating ? other : { ...ply, lead: other.lead ?? ply.lead };
+    return other.rating || (i === 0 && other.lead !== null && !deep.found[0]?.cut) ? other : ply;
   });
   return markWorst(positions, merged);
 }
@@ -172,19 +173,17 @@ function rate(
   best: number,
   after: number,
 ): { readonly rating: Rating; readonly loss: number; readonly mistake: Mistake | null } {
-  const weight = clamp(best) - clamp(after);
+  const loss = clamp(best) - clamp(after);
   if (isSame(played, move) || best <= after) return { rating: 'strong', loss: 0, mistake: null };
-  if (weight < POOR) return { rating: 'standard', loss: weight, mistake: null };
+  if (loss < POOR) return { rating: 'standard', loss, mistake: null };
   const mistake = {
-    cost: best - after,
-    weight,
     better: move,
     missedWin: isForced(best) && best > 0,
     allowedWin: isForced(after) && after < 0,
     lost: after === before(WIN_SCORE),
     marked: false,
   };
-  return { rating: weight < BLUNDER ? 'poor' : 'blunder', loss: mistake.cost, mistake };
+  return { rating: loss < BLUNDER ? 'poor' : 'blunder', loss, mistake };
 }
 
 function resultFor({ result }: GameState, side: Color): number {
@@ -199,7 +198,7 @@ function markWorst(positions: readonly GameState[], plies: readonly Ply[]): read
       .filter(
         (ply, i) => ply.rating === 'blunder' && positions[i - 1]!.position.sideToMove === side,
       )
-      .sort((a, b) => b.mistake!.weight - a.mistake!.weight)
+      .sort((a, b) => b.loss! - a.loss!)
       .slice(0, MARKED)
       .forEach((ply) => marked.add(ply));
   }
@@ -311,21 +310,22 @@ export class Analyst {
     };
     const { found, closer } = pass;
     const last = positions.length - 1;
-    this.#show(state, positions, 0);
     // From the end, where the player is looking. Each move is judged by what came after.
     for (let i = last; i >= 0; i--) {
       const game = positions[i]!;
       // With only one move, the score is that of the next position.
       const needless = game.isOver || (i < last && hasOneMove(game));
       if (!found[i] && !needless) {
+        this.#show(state, positions, last - i);
         found[i] = await ask(bot, i);
-        this.#show(state, positions, last - i + 1);
       }
     }
+    // A closer look settles one move, and does not change what is known of the others.
+    const plies = judgePass(positions, pass);
     for (let i = last; i > 0; i--) {
-      if (closer[i - 1] || !judgePass(positions, pass)[i]!.doubt) continue;
-      closer[i - 1] = await ask(closerBot, i - 1);
+      if (!plies[i]!.doubt) continue;
       this.#show(state, positions, last + 1);
+      closer[i - 1] = await ask(closerBot, i - 1);
     }
   }
 

@@ -55,6 +55,11 @@ export interface SearchResult {
    */
   readonly score: number;
   /**
+   * The score that a search to one ply less would give, or after a stop that of the depth
+   * before. The same as `score` at depth 0 or 1.
+   */
+  readonly shallow: number;
+  /**
    * The depth finished. Less than asked for after a stop, when the game is decided by
    * force, or with only one legal move: that one is played at depth 1, so its score is
    * shallow. 0 if stopped before depth 1 was finished: then the score is the evaluation
@@ -101,18 +106,29 @@ export function search(game: GameState, options: SearchOptions): SearchResult {
   if (!best) {
     const move = greedyMove(game, () => 0);
     const score = evaluate(boardOf(game.position));
-    return { move, score, depth: 0, nodes: engine.nodes, line: [move] };
+    return { move, score, shallow: score, depth: 0, nodes: engine.nodes, line: [move] };
   }
   let depth = 1;
+  let shallow = best.score;
   while (depth < limit && !onlyMove && !isSettled(best, depth) && !shouldStop()) {
     const line = engine.iterate(depth + 1);
     if (!line) break;
+    shallow = best.score;
     best = line;
     depth++;
   }
+  // Decided before the limit, so a ply less changes nothing.
+  if (depth < limit && isSettled(best, depth)) shallow = best.score;
   const line = best.moves.map((m): Move => ({ from: moveFrom(m), to: moveTo(m) }));
   // Adding 0 turns -0 into 0.
-  return { move: line[0]!, score: best.score + 0, depth, nodes: engine.nodes, line };
+  return {
+    move: line[0]!,
+    score: best.score + 0,
+    shallow: shallow + 0,
+    depth,
+    nodes: engine.nodes,
+    line,
+  };
 }
 
 /** Whether the game is decided by force within `depth`: looking further changes nothing. */

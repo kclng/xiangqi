@@ -39,8 +39,8 @@ npm run test:browser   # plays the built app in Chrome, or in the browser CHROME
   Cancelling kills the worker, so the work really stops. The next move starts a new one.
 - `src/bot-player.ts`: asks the bot whenever it is to move in the game on screen, and
   cancels as soon as that game changes.
-- `src/analysis.ts`: the look back at a finished game: what each position is worth and which
-  moves were mistakes. It asks the same worker, one position at a time. `src/Review.tsx`
+- `src/analysis.ts`: the look back at a finished game: what each position is worth and how
+  good each move was. It asks the same worker, one position at a time. `src/Review.tsx`
   shows it, with a graph to drag through.
 - `src/NewGame.tsx`: the dialog that chooses the opponent.
 - `src/link.ts`: links to a position, `#fen=` and the FEN with `_` for spaces.
@@ -85,6 +85,8 @@ alternating colors and one seed per game:
 | code-hard v. code-medium   | 1 to 18  | 17   | 1      | 0     |
 | code-veryhard v. code-hard | 1 to 6   | 6    | 0      | 0     |
 
+The matches have no time limit. In the app, the 60 s cap can cut code-veryhard short.
+
 - **Every game has a random seed**, saved with it. After a reload, or an undo and the same
   move, the bot plays the same reply.
 - **60 seconds is the most a bot may take**, not counting time the page is asleep. The
@@ -123,7 +125,8 @@ are light discs and Black pieces dark ones, so the sides differ without color.
 - **Two passes.** First every position is searched 3 plies deep, as far as code-medium looks, so
   there are ratings within a second or two. Then again at 5 plies, as far as code-hard, and those
   ratings replace the first ones one by one. Neither has the bots' randomness. The lead is shown
-  for Red, in soldiers.
+  for Red, in soldiers. Games of 34 to 118 plies took 8 to 13 s on the server, with three
+  analyses at once. The whole has no time limit, but Done stops it.
 - **Every move is rated** by what it gave away against the best one, in soldiers: strong
   (nothing), standard (less than 1), poor (1 to 2) or blunder (2 or more). Leads beyond 10
   soldiers count as 10, so that nobody is blamed for winning more slowly. The graph marks the

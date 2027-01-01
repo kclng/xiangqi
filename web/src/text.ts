@@ -14,7 +14,7 @@ import {
   opposite,
   squareName,
 } from '@xiangqi/engine';
-import type { Mistake, Ply } from './analysis.js';
+import type { Ply } from './analysis.js';
 import type { BotView } from './bot-player.js';
 import { BOTS } from './bots.js';
 import type { Opponent } from './session.js';
@@ -98,6 +98,12 @@ const CHINESE_ENDS: Record<GameReason, string> = {
   agreement: '双方同意',
 };
 
+interface Action {
+  readonly piece: Piece | null;
+  readonly english: string;
+  readonly chinese: string;
+}
+
 /**
  * What just happened, in English and in Chinese: the last move, or how the game ended.
  * `before` is the state before the last move. Null if nothing has happened yet.
@@ -106,17 +112,21 @@ export function actionText(
   game: GameState,
   before: GameState | undefined,
   opponent: Opponent | null,
-): { readonly piece: Piece | null; readonly english: string; readonly chinese: string } | null {
+): Action | null {
   const { result, reason } = game.status;
-  if (reason) {
-    const [winner, loser] = result === 'red_win' ? ['红', '黑'] : ['黑', '红'];
-    const end = CHINESE_ENDS[reason];
-    const chinese = result === 'draw' ? `和棋：${end}` : `${loser}方${end}，${winner}方胜`;
-    return { piece: null, english: statusText(game, opponent), chinese };
-  }
+  if (!reason) return lastMoveText(game, before);
+  const [winner, loser] = result === 'red_win' ? ['红', '黑'] : ['黑', '红'];
+  const end = CHINESE_ENDS[reason];
+  const chinese = result === 'draw' ? `和棋：${end}` : `${loser}方${end}，${winner}方胜`;
+  return { piece: null, english: statusText(game, opponent), chinese };
+}
+
+/** The last move, also if it ended the game. Null if the game ended without one. */
+export function lastMoveText(game: GameState, before: GameState | undefined): Action | null {
   const move = game.moves.at(-1);
   const piece = move && game.position.pieceAt(move.to);
-  if (!piece || !before) return null;
+  const { reason } = game.status;
+  if (!piece || !before || reason === 'resignation' || reason === 'agreement') return null;
   const taken = before.position.pieceAt(move.to);
   const way = `${squareName(move.from)} → ${squareName(move.to)}`;
   const english = `${pieceName(piece)} ${way}${taken ? ` takes ${taken.type}` : ''}`;
@@ -198,10 +208,14 @@ export function leadText(lead: number): string {
   return Math.abs(lead) < 50 ? 'About even' : `${side} is ahead by ${soldiers(lead)}`;
 }
 
-/** Follows `leadText`, which has said who can force a win. */
-export function mistakeText(mistake: Mistake): string {
-  const { cost, better, missedWin, allowedWin, lost } = mistake;
-  let what = `This cost about ${soldiers(cost)}`;
+/** In tenths, and never rounded up to where the next rating starts. */
+const roundLoss = (loss: number): number => Math.floor(loss / 10) * 10;
+
+/** What a poor move cost. Follows `leadText`, which has said who can force a win. */
+export function mistakeText({ loss, mistake }: Ply): string {
+  if (!mistake) return '';
+  const { better, missedWin, allowedWin, lost } = mistake;
+  let what = `This cost about ${soldiers(roundLoss(loss ?? 0))}`;
   if (allowedWin) what = lost ? 'This move lost the game' : 'This move allowed it';
   if (missedWin)
     what = allowedWin ? `${what}, and missed a forced win` : 'This missed a forced win';
@@ -211,9 +225,9 @@ export function mistakeText(mistake: Mistake): string {
 /** What a move gave away, short enough for a badge on the board. */
 export function lossText({ loss, mistake }: Ply): string {
   if (mistake?.missedWin || mistake?.allowedWin) return '??';
-  const soldiersLost = (loss ?? 0) / 100;
-  if (soldiersLost < 0.05) return '0';
-  return `−${soldiersLost < 9.95 ? soldiersLost.toFixed(1) : Math.round(soldiersLost)}`;
+  const given = roundLoss(loss ?? 0) / 100;
+  if (given === 0) return '0';
+  return `−${given < 10 ? given.toFixed(1) : Math.floor(given)}`;
 }
 
 /** What a tap selected, for screen readers. Empty when nothing is selected. */

@@ -37,7 +37,8 @@ export function Review(props: Props) {
   const [at, setAt] = useState(last);
   /** Whether the board shows the better move in place of the one played. */
   const [better, setBetter] = useState(false);
-  const { mistake, lead, rating } = plies[at]!;
+  const ply = plies[at]!;
+  const { mistake, lead, rating } = ply;
   const instead = better && mistake ? mistake.better : null;
   const go = (to: number): void => {
     setAt(Math.max(0, Math.min(last, to)));
@@ -48,7 +49,7 @@ export function Review(props: Props) {
     at === last && positions[last]!.isOver
       ? statusText(game, opponent)
       : lead !== null && leadText(lead),
-    mistake && mistakeText(mistake),
+    mistakeText(ply),
   ]
     .filter(Boolean)
     .join('. ');
@@ -132,7 +133,7 @@ export function Review(props: Props) {
             at={at}
             onGo={go}
             text={(ply) => moveText(positions, ply)}
-            // Until every move has been judged once, others could turn out worse.
+            // Once every move has been judged. The deeper look may still move them.
             marked={state !== 'working'}
           >
             {(state === 'working' || state === 'deepening') && (
@@ -188,21 +189,21 @@ interface GraphProps {
   readonly at: number;
   readonly onGo: (ply: number) => void;
   readonly text: (ply: number) => string;
-  /** Whether to mark the worst mistakes. */
+  /** Whether to mark the worst blunders. */
   readonly marked: boolean;
   readonly children: ReactNode;
 }
 
 /** Drawing units: 100 for each move, and 100 from even to decided. */
 const HEIGHT = 100;
-/** How close, in pixels, a tap has to be to a marked mistake to mean it. */
+/** How close, in pixels, a tap has to be to a marked blunder to mean it. */
 const NEAR = 14;
 /** How far, in pixels, a finger has to go to drag. One that only taps moves a little too. */
 const DRAG = 4;
 
 /**
  * Who was ahead over the whole game: Red above the middle, Black below. A slider, with a
- * button for each marked mistake. Taps and drags work anywhere on it.
+ * button for each marked blunder. Taps and drags work anywhere on it.
  */
 function Graph({ plies, at, onGo, text, marked, children }: GraphProps) {
   const slider = useRef<HTMLDivElement>(null);
@@ -299,7 +300,7 @@ function Graph({ plies, at, onGo, text, marked, children }: GraphProps) {
           key={ply}
           type="button"
           className="mark"
-          aria-label={`Mistake: ${text(ply)}`}
+          aria-label={`Blunder: ${text(ply)}`}
           onClick={() => onGo(ply)}
           style={{
             left: `${(ply / last) * 100}%`,

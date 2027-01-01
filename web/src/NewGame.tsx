@@ -1,5 +1,5 @@
-import { type Color, opposite } from '@xiangqi/engine';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type Color, opposite } from '@xiangqi/engine';
 import { BOTS, BOT_IDS, type BotId } from './bots.js';
 import { type Opponent, type Session, currentGame } from './session.js';
 import { colorName } from './text.js';

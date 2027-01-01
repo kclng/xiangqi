@@ -1,4 +1,3 @@
-import type { Rating } from './analysis.js';
 import { type KeyboardEvent, memo, useRef, useState } from 'react';
 import {
   type Move,
@@ -12,6 +11,7 @@ import {
   rankOf,
   squareName,
 } from '@xiangqi/engine';
+import type { Rating } from './analysis.js';
 import { glyph, pieceName } from './text.js';
 
 /** Drawing units per board step. Intersections sit at the middle of each cell. */

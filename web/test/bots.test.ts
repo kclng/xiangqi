@@ -46,6 +46,16 @@ describe('think', () => {
     expect(moves.size).toBeGreaterThan(3);
   });
 
+  it('code-beginner is code-easy, but for 2 moves in 5 that are like those of Greedy', () => {
+    let hurried = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      // Only a search has a score.
+      if (think('beginner', few, seed, never).score === undefined) hurried++;
+    }
+    expect(hurried / 200).toBeGreaterThan(0.3);
+    expect(hurried / 200).toBeLessThan(0.5);
+  });
+
   it('has a move even when it is out of time', () => {
     expect(think('hard', start, 1, () => true).depth).toBe(1);
   });

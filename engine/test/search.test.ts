@@ -198,6 +198,22 @@ describe('search', () => {
     expect(score(colorSwapPosition(position))).toBe(score(position));
   });
 
+  it('also has the score of one ply less', () => {
+    for (const game of [
+      GameState.start(),
+      GameState.start().applyMove(parseIccsMove('h2h9')),
+      start('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90'), // a mate in 1
+      start('3k5/9/9/9/9/9/9/9/4r4/4K4 w - - 0 1'), // in check
+      start('5k2R/9/9/9/9/9/9/9/9/3K5 b - - 1 1'), // one legal move
+    ]) {
+      for (const depth of [2, 3, 4]) {
+        expect(search(game, { depth }).shallow).toBe(search(game, { depth: depth - 1 }).score);
+      }
+      const one = search(game, { depth: 1 });
+      expect(one.shallow).toBe(one.score);
+    }
+  });
+
   it('stops when told to, with the last depth it finished', () => {
     const game = GameState.start();
     expect(search(game, { depth: 64, shouldStop: () => true })).toEqual(
