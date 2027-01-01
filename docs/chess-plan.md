@@ -39,9 +39,13 @@ Sizes are estimates of added and changed lines, with tests. All example position
 **In every PR up to 9:** no change in `engine/`, `training/`, `evaluation/`, Xiangqi's fixtures and `docs/contract.md`. In PRs 1 to 4,
 every file of the built app keeps its hash. From PR 7 on, every file outside the chess page does, except for the PR with the links.
 
-**How we show that:** `scripts/same-page.mjs` builds `main` and the branch with the same Node and packages, and compares the SHA-256
-of every file outside `dist/chess`. Its output goes into the PR. Builds are repeatable: one from here was the same as the live
-site, file by file. No PR for chess updates a package.
+**How we show that:** `scripts/same-page.mjs` builds `main` and the branch with the same Node, and compares the SHA-256 of every file
+outside `dist/chess`. Its output goes into the PR. Builds are repeatable: one from here was the same as the live site, file by file.
+
+- In PRs 1 to 4, and from PR 7 on, it is a test that passes or fails. In the PR with the links, only the files with the links may differ.
+- In PRs 5 and 6 the script of the page has to change. There it only lists what differs, for the review, and the stored results of PR 4
+  are the test.
+- Both builds use the same versions of all packages. `package-lock.json` may only change by our own new package `chess`.
 
 **Carrying fixes over.** `chess/README.md` lists which file matches which in `engine/`, and the differences that are meant. Whoever fixes a
 bug in one looks at the matching place in the other, and says in the PR "also there" or "not there, because …". A fix in `engine/`
@@ -57,6 +61,9 @@ move. The types alone are not enough: in a first try, they found nothing wrong w
 
 - **Both games build and run.** `tsc`, Vitest and Vite work for both, and `evaluation/` passes unchanged. In a browser, the stub shows
   its board, its worker answers, a promotion can be chosen, and a reload brings the game back.
+- **The stub has what is different in chess:** castling and en passant as moves that change more than two squares, captured pieces
+  after a promotion, and names of moves that need the position before. Analysis and hints are only type-checked in the trial, and
+  the plan for PR 5 says so if that leaves a question open.
 - **Nothing is mixed up.** Xiangqi's files keep their hashes when chess is built too. The chess build stops if a file of Xiangqi or
   `engine/` gets in, and has no speed test page.
 - **The shared code never asks which game it is,** and old tests only change in their imports.
@@ -77,10 +84,10 @@ workers and analysis.
   - not exactly one king for each side, or the side that is not to move is in check;
   - pawns on ranks 1 or 8; more than 8 pawns; more extra queens, rooks, bishops and knights than pawns are missing;
   - castling rights without king and rook at home;
-  - an en passant square where the capture is not fully legal, where the pawn cannot have come from, or with a counter other than 0;
+  - an en passant square where no fully legal capture exists, where the pawn cannot have come from, or with a counter other than 0;
   - a counter above 100.
 
-  The en passant square is written only if the capture is fully legal, else `-`.
+  The en passant square is written only if a fully legal capture exists, else `-`. With two pawns that could take, one is enough.
 
 - **Exports** the same names as `engine/` where they mean the same. `legalMoves(position, color)` also works for the side that is not
   to move, as the app shows that: without en passant, and without taking the king.
@@ -151,10 +158,11 @@ workers and analysis.
   piece just beyond the depth.
 - **Draws in the search** are those of the real game, by the same code, with all moves played so far. So it is the third occurrence, and
   not already the second.
-  - In this order: if pieces, repetition, counter or move limit say draw and there is a legal move, it is 0. Without a legal move: in
-    check, mate; else stalemate, which is 0 while there is depth left, and the evaluation after that.
-  - Whether there was a legal move is only known after the loop. Until then it counts as lost: with 0, every bad line would look
-    like a draw.
+  - At every position, also once only captures are searched, and before anybody may stand still: if pieces, repetition, counter or
+    move limit say draw and there is a legal move, it is 0. Without a legal move: in check, mate; else stalemate, which is 0 while
+    there is depth left, and the evaluation after that.
+  - Whether there was a legal move is only known after the loop. Until then "lost" is only a placeholder: it never raises the lower
+    bound, never cuts anything off, and is only returned for mate. With 0 in its place, every bad line would look like a draw.
 - **The evaluation** has values for the middle game and the endgame, and blends them: the king hides early and comes out late. Without
   pawns, a small lead counts little. Against a bare king, a bonus for driving it to the edge and for bringing the own king closer.
   - The search passes on two sums and not the blend, as that cannot be added up. En passant takes a pawn beside the target square, a
@@ -194,6 +202,8 @@ workers and analysis.
   variables, and with the values put back the file is the same. Screenshots before and after for what HTML does not show.
 - **They already make room for chess:** a move is chosen from the legal ones, so that several with the same squares can wait for a choice;
   and names of moves get the position before the move. PR 5 also type-checks the shared code against chess.
+- **PR 5 settles what belongs to whom.** To each game: its levels, `think` and the depths of the analysis. Shared: the worker, the time limit,
+  and the seeds. For chess, the table of levels is in `chess/src`, and `#brain` reads it there. For Xiangqi, it stays in `brain.ts`.
 - `web/src/brain.ts` stays where it is: a test in `evaluation/` compares the app's bots with those of the benchmark.
 - **Stop rule, decided before PR 6 starts:** copy the screens instead if PR 5 had to change an old expected value, if it took more than
   1,200 lines, or if PRs 5 and 6 would take more than 2,500 together. A copy costs about 2,600. PR 5 stays useful either way. In PR 6,
@@ -207,9 +217,11 @@ workers and analysis.
   reload shows the position before the move. The keyboard starts on the queen, and a screen reader hears the question.
 - **The box and the dots** on the board learn about en passant and promotion: today they only look at the target square. Castling: tap
   the king, then the square it goes to.
-- **Captured pieces,** for each color and kind: what was there at the start, minus the pawns that were promoted, plus what they became,
-  minus what is on the board now. Today a promoted pawn would count as taken. Proof: `1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1`, a7a8q takes
-  nothing; then b8a8 takes a queen and no pawn.
+- **Captured pieces,** counted for each color and kind. Pawns: at the start, minus those promoted, minus those on the board now. Any
+  other kind: at the start, plus the pawns that became it, minus those on the board now. The start is the position that the game
+  was loaded with, so a loaded position shows nothing as taken at first. Today a promoted pawn would count as taken.
+  Proof from `1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1`: a7a8q takes nothing, and then b8a8 a queen and no pawn. With a7a8n, a knight and no
+  pawn.
 - It is built by itself into `dist/chess`, after Xiangqi, with its own icons and manifest. First hidden and not in search engines, like
   the speed test page, until Kevin has tried it on the iPhone.
 - Saves: `xiangqi.chess.game`, `xiangqi.chess.game.unreadable` and `xiangqi.chess.learning`, as all pages of `kclng.github.io` share one storage.
@@ -224,6 +236,8 @@ workers and analysis.
   - **One app to install:** the manifest says `/chess/` for start and scope, so that it does not overlap with Xiangqi, whose scope has
     `/xiangqi/chess/` in it. It comes with this PR, and nobody should add chess to a home screen before. An installed app has its own
     saves, as with Xiangqi.
+  - **Links always say `/chess/`,** also when the page was opened at `/xiangqi/chess/`. So the address in a shared link is a setting of
+    the build, and not the address of the page as today (`App.tsx:134`). If the page only forwards in the end, that one setting changes.
   - After each deployment, CI compares the live `/chess/` with the file here, and warns if they differ.
   - Kevin creates it once: a public repository `chess`, one file to paste, and Pages switched on. We say when, with the exact steps.
   - **Kevin's iPhone decides:** play a bot, reload, open a shared link, add to the home screen, close and open it again, and follow the
