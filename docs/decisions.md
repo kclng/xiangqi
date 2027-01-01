@@ -361,9 +361,38 @@ The network, untrained, and the speed test. Proposed:
    **Training never goes below bf16** (Kevin): 8 bits are only for running a finished network, and
    only if it plays about as well in matches against itself in 32 bits.
 7. **ONNX Runtime with one thread.** GitHub Pages cannot send the headers that more threads need.
-   The runtime itself is 15 MB, or 4 MB compressed. It comes on top of the network, once. Whether
-   GitHub Pages compresses it is not known yet: the speed test shows it. It is only loaded by what
-   uses it. Python uses the same version, and a test checks that.
+   The runtime itself is 15 MB, and GitHub Pages compresses it: 3.9 MB to download. It comes on top
+   of the network, once, and only what uses it loads it. Python uses the same version, and a test
+   checks that.
 
 On the development server, in Chrome, one position takes 2.0, 4.5, 13 and 28 ms, and in 8 bits
 2.3 ms for 6×64 and 12 ms for 10×128. Sixteen at a time are up to 15% faster for each.
+
+## Milestone 3, PR 4
+
+Training data, the training loop and its reports. Proposed:
+
+1. **Training data** (`positions-v1`, `training/xiangqi/dataset.py`) holds positions as 90 bytes for
+   the board, and not as planes, and the legal moves with them. Every move can have a chance, so that
+   a search or a teacher can say how good each one is, and not only which was played. The value is
+   the chance to win, draw or lose, and all zeros if nobody knows (`docs/contract.md` §7).
+2. **One game in 20 is held back** from training, to see how the network does on new games. What
+   decides is the moves of the game itself. So the same game is always on the same side, also if it
+   is mirrored or in another file.
+3. **Stopping and resuming gives exactly the same weights** on the same machine as not stopping. The
+   random choices of a step only depend on the seed and the number of the step, so there is nothing
+   to bring back for them. A run does not continue with other settings or data: that would be
+   another run. On another machine or version it does, and says that it will not be exact.
+4. **How it learns:** AdamW, a learning rate that first rises and then falls to zero along a cosine,
+   and policy and value weighing the same. These are common choices to start with, and nothing
+   has been tuned. Each position is mirrored half of the time.
+5. **Every run has the same report** (Kevin's request): one page, written again at every checkpoint,
+   which opens on a phone and needs no internet. It shows how the network does on games it
+   trained with and on new ones, next to what it has to beat: playing any legal move, and always
+   giving the same chances. The same rules say for every run what to look at. Several runs go on one
+   page to compare them. It does not say how strong a network plays. Matches will do that, and get
+   a place in it.
+6. **Games between our own bots are only for trying this out.** They are in no release and not in git.
+   What the first real network learns from is the data decision of Milestone 4.
+7. **Left out until something needs them:** weights for single positions, the scores of a teacher
+   next to its chances, clipping gradients, and `torch.compile`.
