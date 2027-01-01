@@ -826,6 +826,54 @@
       }
     },
     {
+      "id": "soldier-right-behind-start-red/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/2P1P1P1P/PC5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "red soldier on rank 2",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "soldier-right-behind-start-red/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/2P1P1P1P/PC5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/2P1P1P1P/PC5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [],
+      "note": "red soldier on rank 2",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "soldier-right-behind-start-black/strict",
+      "mode": "strict",
+      "input": "rnbakabnr/9/pc5c1/2p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "reject",
+      "note": "black soldier on rank 7",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
+      "id": "soldier-right-behind-start-black/permissive",
+      "mode": "permissive",
+      "input": "rnbakabnr/9/pc5c1/2p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "expect": "accept",
+      "canonical": "rnbakabnr/9/pc5c1/2p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+      "normalizations": [],
+      "note": "black soldier on rank 7",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "derived by hand from the rules in spec §4.2 and contract v0"
+      }
+    },
+    {
       "id": "empty/strict",
       "mode": "strict",
       "input": "",

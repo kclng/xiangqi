@@ -71,7 +71,9 @@ From Milestone 2, PR 1:
 - **Known limits of learning mode:** at 320×454 the page scrolls by 26 px. The reason for a
   move is worked out on the board after the search, from fixed kinds. It is true, but need not be
   the main point of a deep plan. An exchange is only followed on its own square. On the phone,
-  look at the battery: the bar also takes a short search while the bot thinks.
+  look at the battery: the bar also takes a short search while the bot thinks. A hint does not
+  mention that a position has come up before. If time ran out for the bar, it stays pale until
+  the next move.
 - **Known limits of the analysis:** resigning a won game is not pointed out. At 320×454
   (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis. A failure, the
   "not saved" warning and a long verdict together may scroll a small screen, and at 320 px

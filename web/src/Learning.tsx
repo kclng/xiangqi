@@ -11,7 +11,7 @@ export function LeadBar({ lead, old, flipped }: LeadBarProps) {
   const label = lead === null ? 'Who is ahead is not known yet' : leadText(lead);
   return (
     <div
-      className={`lead-bar${flipped ? ' flipped' : ''}${old ? ' old' : ''}`}
+      className={`lead-bar${flipped ? ' flipped' : ''}${old || lead === null ? ' old' : ''}`}
       role="img"
       aria-label={old ? `${label}, in an earlier position` : label}
     >

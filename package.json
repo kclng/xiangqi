@@ -21,7 +21,8 @@
     "smoke": "node scripts/smoke-dist.mjs",
     "test:browser": "node scripts/browser-test.mjs",
     "dev": "npm run dev -w @xiangqi/web",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run smoke"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run smoke",
+    "check:python": "cd training && ruff format --check . && ruff check . && pytest -q"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

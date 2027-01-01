@@ -6,6 +6,7 @@ coverage/
 # Python (training/, from M3)
 __pycache__/
 *.pyc
+*.egg-info/
 .venv/
 
 # Secrets: never commit (public repo)

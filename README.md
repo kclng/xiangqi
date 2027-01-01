@@ -19,8 +19,8 @@ The rules contract shared by all implementations is
 | Folder             | What it holds                                       | Status         |
 | ------------------ | --------------------------------------------------- | -------------- |
 | `engine/`          | TypeScript rules core (npm workspace package)       | rules complete |
-| `web/`             | Vite + React static app for GitHub Pages            | in progress    |
-| `training/`        | Python + PyTorch training, self-play and evaluation | Milestone 3    |
+| `web/`             | Vite + React static app for GitHub Pages            | playable       |
+| `training/`        | Python + PyTorch training, self-play and evaluation | rules complete |
 | `shared/fixtures/` | Versioned JSON test cases shared across languages   | rules complete |
 | `models/`          | `manifest.json` and exported checkpoints            | Milestone 4    |
 | `docs/`            | Spec, rules contract, decisions and milestone notes |                |
@@ -43,7 +43,8 @@ npm run lint          # ESLint
 npm run format:check  # Prettier check (npm run format to fix)
 ```
 
-CI runs `npm run check` on every pull request and on `main`. On `main` it then
+CI runs `npm run check` on every pull request and on `main`, and the checks of the Python side
+(see [`training/README.md`](training/README.md)). On `main` it then
 publishes the app to <https://kclng.github.io/xiangqi/>.
 
 ## Milestones
@@ -65,6 +66,7 @@ publishes the app to <https://kclng.github.io/xiangqi/>.
   - [x] PR 8: learning mode, with hints and a bar that shows who is ahead
 - [ ] **3. Training skeleton**: Python rules implementation, NN encoding
       contract, end-to-end CPU smoke test, iPhone inference benchmark
+  - [x] PR 1: the rules in Python, compared with the TypeScript engine
 - [ ] **4. Supervised / distillation pretraining**: first real checkpoint,
       playable in the web app
 - [ ] **5. Self-play RL** (only if the throughput benchmark shows it is worth

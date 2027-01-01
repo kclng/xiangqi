@@ -212,7 +212,7 @@ main.learning {
   border-bottom: 2px solid var(--ivory);
 }
 
-/* Paler while it is about an earlier position, but not for the blink that most take. */
+/* Paler while nothing is known, or only about an earlier position, but not for the blink that most take. */
 .lead-bar.old {
   opacity: 0.45;
   transition: opacity 0.3s 0.6s;

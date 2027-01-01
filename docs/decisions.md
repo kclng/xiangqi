@@ -270,3 +270,14 @@ Learning mode, asked for by Kevin. Proposed:
    The same goes for the words about a selected cannon or horse: the board still shows the last
    move. Where there is no room, the list of moves is hidden during the game, but not for screen
    readers.
+
+## Milestone 3, PR 1
+
+The rules in Python. Proposed:
+
+1. **Python 3.13 in CI, 3.12 or later elsewhere.** The rules need no packages. Tests and lint
+   use pytest and ruff, with fixed versions.
+2. **Plain Python first**, as agreed (see the follow-ups). It is about a third as fast as the
+   TypeScript engine, so a faster version waits for the measurements at the end of the milestone.
+3. **Both languages play the same random games in CI**, and must agree after every move. That
+   job does not hold up the web app's deployment, which does not use any Python.
