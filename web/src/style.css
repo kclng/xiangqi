@@ -74,7 +74,7 @@ main {
 
 /* The analysis has more to say below the board. */
 main.reviewing {
-  --rest: 236px;
+  --rest: 262px;
 }
 
 /* What just happened: the last move, or the result. Always two lines high. */
@@ -406,6 +406,39 @@ main.reviewing {
 .arrow {
   fill: #0a3d78;
   opacity: 0.3;
+}
+
+/* How good a move was. The text below the board says it in a word. */
+.badge rect {
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.badge text {
+  fill: #fff;
+  font-size: 32px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.badge.blunder rect {
+  fill: #b3261e;
+}
+
+.badge.poor rect {
+  fill: #f2c230;
+}
+
+.badge.poor text {
+  fill: #2b2100;
+}
+
+.badge.standard rect {
+  fill: #2e7d32;
+}
+
+.badge.strong rect {
+  fill: #1f5fbf;
 }
 
 .arrow.faint {
@@ -740,9 +773,9 @@ main.reviewing {
 /* The analysis of a finished game. */
 .graph {
   position: relative;
-  flex: 1 1 72px;
+  flex: 1 1 96px;
   min-height: 36px;
-  max-height: 120px;
+  max-height: 170px;
   margin: 8px 8px 0; /* room for a mark at either end */
   border-radius: 4px;
   background: var(--control);

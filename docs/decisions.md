@@ -216,7 +216,7 @@ Proposed:
 2. **It plays Greedy's move 2 times in 5**, and otherwise searches like code-easy. So it takes
    protected pieces and leaves its own hanging, as beginners do.
 3. **The player's last move keeps a fainter arrow after the bot has answered** (Kevin). The
-   bots are fast, so it was gone at once. Not between two people, nor in the analysis.
+   bots are fast, so it was gone at once. Not between two people.
 4. **Tapping a piece that cannot be moved now shows its moves** (Kevin), in brown with hollow
    dots, not green with solid ones. That goes for the other side's pieces, and for one's own while
    the bot thinks. Tapping such a dot plays nothing. It shows only the rules, so it is no hint.
@@ -226,3 +226,8 @@ Proposed:
 6. **A box below the buttons says what just happened, in English and Chinese** (Kevin): the last
    move with what it took and whether it gives check, or the result. The Chinese line uses the
    coordinates on the board, not the traditional notation such as 炮二平五.
+7. **The analysis rates every move, and labels the last move of each side on the board**
+   (Kevin). The number is what the move gave away against the best one, in soldiers, and "??" a
+   forced win missed or allowed. Proposed limits: blue (strong) is the computer's own move or one
+   as good, green (standard) gave away less than 1 soldier, yellow (poor) 1 to 2, and red
+   (blunder) 2 or more. A move that was the only one is green. The graph marks only blunders.

@@ -119,11 +119,33 @@ describe('judge', () => {
         { ...found('a9b9', 900), cut: cutAfter },
       ])[3]!;
     expect(last(false, false).mistake).not.toBe(null);
-    expect(last(true, false)).toEqual({ lead: -900, mistake: null, doubt: false });
-    expect(last(false, true)).toEqual({ lead: -900, mistake: null, doubt: false });
+    const unjudged = { lead: -900, rating: null, loss: null, mistake: null, doubt: false };
+    expect(last(true, false)).toEqual(unjudged);
+    expect(last(false, true)).toEqual(unjudged);
     const doubtful = [null, null, found('h0g2', 100), found('a9b9', 350, -100)];
     const closer = [null, null, { ...found('h0g2', 90), cut: true }];
     expect(judge(all, doubtful, closer)[3]!).toMatchObject({ mistake: null, doubt: false });
+  });
+
+  it('rates every move by what it gave away', () => {
+    const last = (best: string, before: number, after: Found) =>
+      judge(all, [null, null, found(best, before), after])[3]!;
+    // The computer's own move, and one that is as good.
+    expect(last('b2b9', 100, found('a9b9', -20))).toMatchObject({ rating: 'strong', loss: 0 });
+    expect(last('h0g2', 100, found('a9b9', -100))).toMatchObject({ rating: 'strong', loss: 0 });
+    expect(last('h0g2', 100, found('a9b9', -40))).toMatchObject({ rating: 'standard', loss: 60 });
+    // Looks as good only on a further look, which the best move did not get.
+    expect(last('h0g2', 100, found('a9b9', -150, 0)).rating).toBe('standard');
+    expect(last('h0g2', 100, found('a9b9', 50))).toMatchObject({ rating: 'poor', loss: 150 });
+    expect(last('h0g2', 100, found('a9b9', 100))).toMatchObject({ rating: 'blunder', loss: 200 });
+    // Still unclear, and a poor move is never marked on the graph.
+    expect(last('h0g2', 100, found('a9b9', 350, -100))).toMatchObject({ rating: null, loss: null });
+    expect(last('h0g2', 100, found('a9b9', 50)).mistake).toMatchObject({ marked: false });
+  });
+
+  it('does not praise the only move there was', () => {
+    const plies = analyze(gameOf('i0i9 f9f8', '5k3/9/9/9/9/9/9/9/9/3K4R w - - 0 1'));
+    expect(plies.map((ply) => ply.rating)).toEqual([null, expect.any(String), 'standard']);
   });
 
   it('marks the three worst mistakes of each side', () => {

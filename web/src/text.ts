@@ -14,7 +14,7 @@ import {
   opposite,
   squareName,
 } from '@xiangqi/engine';
-import type { Mistake } from './analysis.js';
+import type { Mistake, Ply } from './analysis.js';
 import type { BotView } from './bot-player.js';
 import { BOTS } from './bots.js';
 import type { Opponent } from './session.js';
@@ -206,6 +206,14 @@ export function mistakeText(mistake: Mistake): string {
   if (missedWin)
     what = allowedWin ? `${what}, and missed a forced win` : 'This missed a forced win';
   return `${what}. Better: ${formatIccsMove(better)}`;
+}
+
+/** What a move gave away, short enough for a badge on the board. */
+export function lossText({ loss, mistake }: Ply): string {
+  if (mistake?.missedWin || mistake?.allowedWin) return '??';
+  const soldiersLost = (loss ?? 0) / 100;
+  if (soldiersLost < 0.05) return '0';
+  return `−${soldiersLost < 9.95 ? soldiersLost.toFixed(1) : Math.round(soldiersLost)}`;
 }
 
 /** What a tap selected, for screen readers. Empty when nothing is selected. */

@@ -192,6 +192,8 @@ const tests = {
     await app.verdict('2. Red a0a1');
     await app.tab.getByText('Better: h9h8').waitFor();
     await app.tab.locator('.progress').waitFor({ state: 'detached' });
+    // Both sides' last moves were blunders, and are labelled as such.
+    assert.equal(await app.tab.locator('.badge.blunder').count(), 2);
     await app.button('Previous move').tap();
     await app.verdict('1. Black b9c7');
     await app.button('Better move').tap();

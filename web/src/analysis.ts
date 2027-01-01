@@ -10,8 +10,9 @@ import { currentGame, type Session } from './session.js';
 
 /** Leads beyond this, in hundredths of a soldier, all count the same: the game is decided. */
 export const DECIDED = 1000;
-/** A move that costs at least this much is a mistake. */
-const MISTAKE = 200;
+/** A move that costs at least this much is poor, and from `BLUNDER` on a blunder. */
+const POOR = 100;
+const BLUNDER = 200;
 /** How many mistakes to mark for each side. */
 const MARKED = 3;
 
@@ -22,10 +23,18 @@ export interface Ply {
    * `SearchResult`. Null while unknown. A game that is over by the rules has its result.
    */
   readonly lead: number | null;
+  /** How good the move was. Null while unknown, or if it cannot be told. */
+  readonly rating: Rating | null;
+  /** What it gave away, in hundredths of a soldier: 0 or more, and null without a rating. */
+  readonly loss: number | null;
+  /** For a poor move or a blunder. */
   readonly mistake: Mistake | null;
   /** Whether the move deserves a closer look before it is judged. */
   readonly doubt: boolean;
 }
+
+/** Strong is the move the computer would play, or one as good. */
+export type Rating = 'strong' | 'standard' | 'poor' | 'blunder';
 
 export interface Mistake {
   /** How much worse the move is than the best one, in hundredths of a soldier. */
@@ -37,7 +46,7 @@ export interface Mistake {
   readonly missedWin: boolean;
   readonly allowedWin: boolean;
   readonly lost: boolean;
-  /** One of the worst of its side. */
+  /** One of the worst blunders of its side. */
   readonly marked: boolean;
 }
 
@@ -98,31 +107,49 @@ export function judge(
   return markWorst(positions, plies);
 
   /** The move that led to `positions[i]`. */
-  function judgeMove(i: number): Pick<Ply, 'mistake' | 'doubt'> {
+  function judgeMove(i: number): Omit<Ply, 'lead'> {
     const [best, after, answer] = [scores[i - 1], scores[i], found[i - 1]];
     const played = positions[i]!.moves[i - 1];
-    if (!best || !after || !answer || !played) return { mistake: null, doubt: false };
+    const unknown = { rating: null, loss: null, mistake: null, doubt: false };
+    if (!best || !after || !answer || !played) return unknown;
     // Not seen equally far, so any difference proves nothing.
-    if (best.cut || after.cut) return { mistake: null, doubt: false };
+    if (best.cut || after.cut) return unknown;
     const seen = before(after.deep);
     // The search of the best move saw the played one just as far as `shallow` does, so these
     // two compare fairly. If a further look likes the move better, believe that.
-    const mistake = compare(played, answer, best.deep, Math.max(seen, before(after.shallow)));
-    if (mistake) return { mistake, doubt: false };
+    const fair = before(after.shallow);
+    const first = rate(played, answer, best.deep, Math.max(seen, fair));
+    if (first.rating === 'blunder') return { ...first, doubt: false };
     // The score fell, but only on a further look: was there a better move, or was the harm
     // done before? That takes a search of all moves that sees as far.
-    if (clamp(best.deep) - clamp(seen) < MISTAKE) return { mistake: null, doubt: false };
-    const second = closer[i - 1];
-    if (second?.score === undefined) return { mistake: null, doubt: true };
-    const again = second.cut ? null : compare(played, second, second.score, seen);
-    return { mistake: again, doubt: false };
+    if (clamp(best.deep) - clamp(seen) >= BLUNDER) {
+      const second = closer[i - 1];
+      if (second?.score === undefined) return { ...unknown, doubt: true };
+      if (second.cut) return unknown;
+      return { ...rate(played, second, second.score, seen), doubt: false };
+    }
+    // The only move there was deserves no praise, nor does one that looks good only later.
+    const strong =
+      positions[i - 1]!.legalMoves().length > 1 &&
+      (isSame(played, answer.move) || fair >= best.deep);
+    const rating = first.rating === 'strong' && !strong ? 'standard' : first.rating;
+    return { ...first, rating, doubt: false };
   }
 }
 
-function compare(played: Move, { move }: Found, best: number, after: number): Mistake | null {
+const isSame = (a: Move, b: Move): boolean => a.from === b.from && a.to === b.to;
+
+/** Compares the score of the best move with the one after the move played. */
+function rate(
+  played: Move,
+  { move }: Found,
+  best: number,
+  after: number,
+): { readonly rating: Rating; readonly loss: number; readonly mistake: Mistake | null } {
   const weight = clamp(best) - clamp(after);
-  if (weight < MISTAKE || (played.from === move.from && played.to === move.to)) return null;
-  return {
+  if (isSame(played, move) || best <= after) return { rating: 'strong', loss: 0, mistake: null };
+  if (weight < POOR) return { rating: 'standard', loss: weight, mistake: null };
+  const mistake = {
     cost: best - after,
     weight,
     better: move,
@@ -131,6 +158,7 @@ function compare(played: Move, { move }: Found, best: number, after: number): Mi
     lost: after === before(WIN_SCORE),
     marked: false,
   };
+  return { rating: weight < BLUNDER ? 'poor' : 'blunder', loss: mistake.cost, mistake };
 }
 
 function resultFor({ result }: GameState, side: Color): number {
@@ -142,7 +170,9 @@ function markWorst(positions: readonly GameState[], plies: readonly Ply[]): read
   const marked = new Set<Ply>();
   for (const side of ['red', 'black'] as const) {
     plies
-      .filter((ply, i) => ply.mistake && positions[i - 1]!.position.sideToMove === side)
+      .filter(
+        (ply, i) => ply.rating === 'blunder' && positions[i - 1]!.position.sideToMove === side,
+      )
       .sort((a, b) => b.mistake!.weight - a.mistake!.weight)
       .slice(0, MARKED)
       .forEach((ply) => marked.add(ply));

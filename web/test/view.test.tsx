@@ -9,7 +9,7 @@ import {
   parseIccsMove,
   parseSquare,
 } from '@xiangqi/engine';
-import { Analyst } from '../src/analysis.js';
+import { Analyst, type Mistake } from '../src/analysis.js';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
 import { BotPlayer, type BotView } from '../src/bot-player.js';
@@ -30,6 +30,7 @@ import {
   capturedText,
   glyph,
   leadText,
+  lossText,
   mistakeText,
   moveRows,
   moveText,
@@ -119,6 +120,38 @@ describe('Coordinates', () => {
   it('reads left to right and top to bottom, and turns with the board', () => {
     expect(drawn(false)).toBe('abcdefghi 9876543210');
     expect(drawn(true)).toBe('ihgfedcba 0123456789');
+  });
+});
+
+describe('the badge of a move', () => {
+  const ply = (loss: number, mistake: Partial<Mistake> | null = null): string =>
+    lossText({ lead: 0, rating: 'standard', loss, doubt: false, mistake: mistake as Mistake });
+
+  it('says what the move gave away, in soldiers', () => {
+    expect([0, 4, 60, 994, 995, 2340].map((loss) => ply(loss))).toEqual([
+      '0',
+      '0',
+      '−0.6',
+      '−9.9',
+      '−10',
+      '−23',
+    ]);
+    expect(ply(99_000, { missedWin: true })).toBe('??');
+    expect(ply(99_000, { allowedWin: true })).toBe('??');
+  });
+
+  it('stays inside the board, in the corner too', () => {
+    const html = renderToStaticMarkup(
+      <Board
+        game={GameState.start()}
+        badges={[{ square: parseSquare('i9'), rating: 'blunder', text: '−9.7' }]}
+        selected={null}
+        targets={[]}
+        flipped={false}
+        onTap={() => undefined}
+      />,
+    );
+    expect(html).toContain('<g class="badge blunder" transform="translate(855 24)">');
   });
 });
 
@@ -228,7 +261,10 @@ describe('App', () => {
     expect(app(reduce(newSession(), { type: 'resign' }))).not.toContain('Analyze<');
     const html = app(over, true);
     expect(html).toContain('1. Black h9g7</b>');
-    expect(html).toContain('Black wins: Red resigned</p>');
+    // The bars say who won. A mate has no score to show instead, so that is said.
+    expect(html).not.toContain('resigned');
+    const mate = sessionOf(at('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90', 'b7b9'), false);
+    expect(app(mate, true)).toContain('Red wins by checkmate</p>');
     expect(html).toMatch(/Black<\/b><small>won<.*Red<\/b><small>lost</);
     expect(html).toContain('Analyzing: 0 of 3 positions');
     expect(html).toContain('aria-valuemax="2" aria-valuenow="2" aria-valuetext="1. Black h9g7"');

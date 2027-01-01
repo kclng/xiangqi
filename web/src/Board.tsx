@@ -1,3 +1,4 @@
+import type { Rating } from './analysis.js';
 import { type KeyboardEvent, memo, useRef, useState } from 'react';
 import {
   type Move,
@@ -36,10 +37,18 @@ const center = (square: Square, flipped: boolean): Point => {
   return { x: (col + 0.5) * CELL, y: (row + 0.5) * CELL };
 };
 
+export interface Badge {
+  readonly square: Square;
+  readonly rating: Rating;
+  readonly text: string;
+}
+
 export interface BoardProps {
   readonly game: GameState;
   /** A move before the last one, to show as well, more faintly. */
   readonly earlier?: Move | undefined;
+  /** How good the moves to these squares were. */
+  readonly badges?: readonly Badge[];
   readonly selected: Square | null;
   readonly targets: readonly Square[];
   /** The selected piece cannot be moved now: its moves look different. */
@@ -55,6 +64,7 @@ export interface BoardProps {
 export function Board({
   game,
   earlier,
+  badges = [],
   selected,
   targets,
   peek = false,
@@ -94,6 +104,9 @@ export function Board({
             <circle key={square} className="target" cx={at.x} cy={at.y} r={15} />
           );
         })}
+        {badges.map((badge) => (
+          <BadgeMark key={badge.square} {...badge} at={center(badge.square, flipped)} />
+        ))}
       </svg>
       <Hits
         flipped={flipped}
@@ -265,6 +278,19 @@ const Ring = ({ at, kind, r = 45 }: RingProps) => (
     <circle className={`ring ${kind}`} r={r} />
   </g>
 );
+
+/** At the upper right of the piece, and always inside the board. */
+const BadgeMark = ({ at, rating, text }: Badge & { at: Point }) => {
+  const width = Math.max(44, 18 * text.length + 14);
+  const x = Math.min(at.x + 34, FILES * CELL - width / 2 - 2);
+  const y = Math.max(at.y - 34, 24);
+  return (
+    <g className={`badge ${rating}`} transform={`translate(${x} ${y})`}>
+      <rect x={-width / 2} y={-22} width={width} height={44} rx={22} />
+      <text y={11}>{text}</text>
+    </g>
+  );
+};
 
 interface ArrowProps {
   readonly move: Move;

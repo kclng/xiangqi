@@ -6,11 +6,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Color, GameState } from '@xiangqi/engine';
+import type { Color, GameState, Move } from '@xiangqi/engine';
 import { type AnalysisView, DECIDED, type Ply } from './analysis.js';
-import { Board } from './Board.js';
+import { type Badge, Board } from './Board.js';
 import { Player } from './Players.js';
-import { leadText, mistakeText, moveText, playerText, statusText } from './text.js';
+import { leadText, lossText, mistakeText, moveText, playerText, statusText } from './text.js';
 import type { BotView } from './bot-player.js';
 import type { Opponent } from './session.js';
 
@@ -37,7 +37,7 @@ export function Review(props: Props) {
   const [at, setAt] = useState(last);
   /** Whether the board shows the better move in place of the one played. */
   const [better, setBetter] = useState(false);
-  const { mistake, lead } = plies[at]!;
+  const { mistake, lead, rating } = plies[at]!;
   const instead = better && mistake ? mistake.better : null;
   const go = (to: number): void => {
     setAt(Math.max(0, Math.min(last, to)));
@@ -45,14 +45,27 @@ export function Review(props: Props) {
   };
   const scored = plies.filter((ply) => ply.lead !== null).length;
   const verdict = [
-    at === last && statusText(game, opponent),
-    lead !== null && !(at === last && positions[last]!.isOver) && leadText(lead),
+    // After a resignation the players' bars say who won, and the position still has a score.
+    at === last && positions[last]!.isOver
+      ? statusText(game, opponent)
+      : lead !== null && leadText(lead),
     mistake && mistakeText(mistake),
   ]
     .filter(Boolean)
     .join('. ');
 
   const shown = instead ? positions[at - 1]!.applyMove(instead) : positions[at]!;
+  // For the last move of each side, like the arrows.
+  const badges: Badge[] = [];
+  const [earlier, latest] = [shown.moves.at(-2), shown.moves.at(-1)];
+  const rated = (move: Move | undefined, ply: Ply | undefined): void => {
+    if (!move || !ply?.rating) return;
+    badges.push({ square: move.to, rating: ply.rating, text: lossText(ply) });
+  };
+  if (earlier?.to !== latest?.to) rated(earlier, plies[at - 1]);
+  if (instead) badges.push({ square: instead.to, rating: 'strong', text: '0' });
+  else rated(latest, plies[at]);
+
   // Whose turn it was matters less here than what was just played, so nobody is lit up.
   const player = (side: Color) => (
     <Player
@@ -67,7 +80,15 @@ export function Review(props: Props) {
   return (
     <>
       {player(flipped ? 'red' : 'black')}
-      <Board game={shown} selected={null} targets={[]} flipped={flipped} onTap={() => undefined} />
+      <Board
+        game={shown}
+        earlier={shown.moves.at(-2)}
+        badges={badges}
+        selected={null}
+        targets={[]}
+        flipped={flipped}
+        onTap={() => undefined}
+      />
       {player(flipped ? 'black' : 'red')}
       <div className="side">
         <div className="controls">
@@ -131,7 +152,10 @@ export function Review(props: Props) {
           {unsaved}
         </p>
         <p className="verdict" role="status">
-          <b className="which">{moveText(positions, at, instead)}</b>
+          <b className="which">
+            {moveText(positions, at, instead)}
+            {!instead && rating && `, ${rating}`}
+          </b>
           {verdict && ` · ${verdict}`}
         </p>
       </div>
