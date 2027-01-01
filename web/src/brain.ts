@@ -39,6 +39,7 @@ const ANALYSTS: Readonly<Record<AnalystId, number>> = {
   'analyst-closer': LEVELS.medium.depth + 1,
   'analyst-deep': LEVELS.hard.depth,
   'analyst-deep-closer': LEVELS.hard.depth + 1,
+  'analyst-deepest': LEVELS.veryhard.depth,
 };
 
 const isAnalyst = (bot: Thinker): bot is AnalystId => bot in ANALYSTS;

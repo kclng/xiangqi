@@ -4,7 +4,7 @@
  */
 
 import { type Color, type GameState, type Move, WIN_SCORE, isForced } from '@xiangqi/engine';
-import { type AnalystId, type ChooseMove, LIMIT_MS, type MoveResult, nextId } from './bots.js';
+import { type AnalystId, type ChooseMove, type MoveResult, askScore } from './bots.js';
 import type { Controller } from './controller.js';
 import { currentGame, type Session } from './session.js';
 
@@ -75,8 +75,18 @@ function hasOneMove(game: GameState): boolean {
 
 const clamp = (score: number): number => Math.max(-DECIDED, Math.min(DECIDED, score));
 
+/** The same score `plies` earlier, for the same side: a forced result is further away. */
+export const earlier = (score: number, plies: number): number =>
+  isForced(score) ? score - Math.sign(score) * plies : score;
 /** The same score, one move earlier and for the other side. */
-const before = (score: number): number => (isForced(score) ? Math.sign(score) - score : 0 - score);
+const before = (score: number): number => 0 - earlier(score, 1);
+
+/** How far Red is ahead, given `score` for the side to move. Null while that is unknown. */
+export function leadOf(game: GameState, score: number | null | undefined): number | null {
+  if (game.isOver) return resultFor(game, 'red');
+  if (score === null || score === undefined) return null;
+  return game.position.sideToMove === 'red' ? score : 0 - score;
+}
 
 /** What is known of `game`, for the side to move, given the same for the position after it. */
 function scoresOf(game: GameState, answer: Found | null, after: Scores | null): Scores | null {
@@ -124,11 +134,10 @@ function judgePass(positions: readonly GameState[], { found, closer }: Pass): re
   for (let i = positions.length - 1; i >= 0; i--) {
     scores[i] = scoresOf(positions[i]!, found[i] ?? null, scores[i + 1] ?? null);
   }
-  return positions.map(({ position }, i): Ply => {
-    const deep = scores[i]?.deep ?? null;
-    const lead = deep !== null && position.sideToMove === 'black' ? 0 - deep : deep;
-    return { lead, ...judgeMove(i) };
-  });
+  return positions.map((game, i): Ply => ({
+    lead: leadOf(game, scores[i]?.deep),
+    ...judgeMove(i),
+  }));
 
   /** The move that led to `positions[i]`. */
   function judgeMove(i: number): Omit<Ply, 'lead'> {
@@ -300,14 +309,8 @@ export class Analyst {
     [bot, closerBot]: readonly [AnalystId, AnalystId],
     signal: AbortSignal,
   ): Promise<void> {
-    const ask = async (who: AnalystId, i: number): Promise<Found> => {
-      const request = { id: nextId(), bot: who, game: positions[i]!, seed: 0, limitMs: LIMIT_MS };
-      const answer = await this.#chooseMove(request, signal);
-      signal.throwIfAborted();
-      // The move played when time runs out comes without a score.
-      if (answer.score === undefined) throw new Error('no score');
-      return answer;
-    };
+    const ask = (who: AnalystId, i: number): Promise<Found> =>
+      askScore(this.#chooseMove, who, positions[i]!, signal);
     const { found, closer } = pass;
     const last = positions.length - 1;
     // From the end, where the player is looking. Each move is judged by what came after.

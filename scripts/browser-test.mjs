@@ -156,6 +156,54 @@ const tests = {
     return app;
   },
 
+  async 'a game fits the smallest screen without scrolling'() {
+    const app = await open();
+    await app.tab.setViewportSize({ width: 320, height: 454 });
+    await app.newGame('Greedy', 'Red');
+    await app.tap('h2', 'e2');
+    await app.count(2);
+    const below = await app.tab.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+    assert.equal(below, 0);
+    return app;
+  },
+
+  async 'learning mode shows who is ahead, hints, a move, and what blocks a horse'() {
+    const app = await open();
+    const says = (text) => app.tab.locator('.action', { hasText: text }).waitFor();
+    const bar = () => app.tab.locator('.lead-bar span').evaluate((span) => span.style.height);
+    await app.button('Learn').tap();
+    // Red takes a horse, and could lose the cannon for it.
+    await app.tap('h2', 'h9');
+    await app.tab.getByRole('img', { name: 'is ahead' }).waitFor();
+    const before = await bar();
+    await app.button('Hint').tap();
+    await says('Tap Hint again for more.');
+    await app.button('Hint').tap();
+    await says('The cannon on h9 is not protected.');
+    await app.button('Hint').tap();
+    await says('Look at your chariot on i9.');
+    assert.equal(await app.tab.locator('.ring.pointed').count(), 1);
+    await app.button('Suggest a move').tap();
+    await says('Try your chariot: i9 → h9');
+    assert.equal(await app.tab.locator('.arrow.suggested').count(), 1);
+    // The bar follows, and the hint goes away with the move.
+    await app.tap('i9', 'h9');
+    await says('Chariot i9 → h9 takes cannon');
+    await app.tab.waitForFunction(
+      (before) => document.querySelector('.lead-bar span').style.height !== before,
+      before,
+    );
+    assert.equal(await app.tab.locator('.arrow.suggested').count(), 0);
+    await app.tap('b0');
+    assert.equal(await app.tab.locator('.sight.blocked').count(), 1);
+    // Remembered after a reload.
+    await app.tab.reload();
+    await app.tab.locator('.lead-bar').waitFor();
+    return app;
+  },
+
   async 'the page stays usable while the bot thinks'() {
     const app = await open();
     await app.newGame('code-hard', 'Red');
@@ -198,6 +246,8 @@ const tests = {
     await app.verdict('1. Black b9c7');
     await app.button('Better move').tap();
     await app.verdict('1. Black i9h9 instead');
+    // It goes where Red's last move went, whose own label must not be under it.
+    assert.equal(await app.tab.locator('.badge').count(), 1);
     assert.equal(await app.tab.locator('.hits [aria-label="h9, Black chariot"]').count(), 1);
     // The graph: a tap at its left end goes to the start, and arrow keys move on from there.
     const graph = app.tab.getByRole('slider');

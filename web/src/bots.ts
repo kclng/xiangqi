@@ -57,9 +57,11 @@ export type BotId = keyof typeof BOTS;
 export const BOT_IDS = Object.keys(BOTS) as readonly BotId[];
 /**
  * The analyst does not play. It scores the positions of finished games: first all of them
- * quickly, then deeper. Each time, `closer` has a further look at some of them.
+ * quickly, then deeper. Each time, `closer` has a further look at some of them. Learning mode
+ * asks it too, and sometimes `deepest`.
  */
-export type AnalystId = 'analyst' | 'analyst-closer' | 'analyst-deep' | 'analyst-deep-closer';
+export type AnalystId =
+  'analyst' | 'analyst-closer' | 'analyst-deep' | 'analyst-deep-closer' | 'analyst-deepest';
 export type Thinker = BotId | AnalystId;
 
 /** No bot thinks longer than this for a move (docs/decisions.md). */
@@ -105,3 +107,19 @@ export interface MoveResult extends MoveDetails {
  * Also rejects if the bot breaks down.
  */
 export type ChooseMove = (request: MoveRequest, signal: AbortSignal) => Promise<MoveResult>;
+
+/** Ask the analyst about a position. Rejects as `ChooseMove` does, and without a score. */
+export async function askScore(
+  chooseMove: ChooseMove,
+  bot: AnalystId,
+  game: GameState,
+  signal: AbortSignal,
+): Promise<MoveResult & { readonly score: number }> {
+  const request = { id: nextId(), bot, game, seed: 0, limitMs: LIMIT_MS };
+  const answer = await chooseMove(request, signal);
+  signal.throwIfAborted();
+  const { score } = answer;
+  // The move played when time runs out comes without one.
+  if (score === undefined) throw new Error('no score');
+  return { ...answer, score };
+}

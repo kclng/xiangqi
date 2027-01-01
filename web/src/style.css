@@ -11,6 +11,7 @@
   --ivory: #fff6e2;
   --mark: #14493c;
   --peek: #7a5c3a;
+  --sight: #7b2fa0;
   --focus: #1f6f5c;
   --warning: #9a3412;
 
@@ -57,15 +58,21 @@ main {
   --wide: calc(100vw - max(6px, env(safe-area-inset-left)) - max(6px, env(safe-area-inset-right)));
   --smallest: min(var(--wide), 220px);
   --rest: 212px;
-  --board: max(var(--smallest), min(var(--wide), (var(--free) - var(--rest)) * 0.9, 640px));
+  /* Learning mode has a bar next to the board. */
+  --bar: 0px;
+  --side: 116px;
+  --board: max(
+    var(--smallest),
+    min(var(--wide) - var(--bar), (var(--free) - var(--rest)) * 0.9, 640px)
+  );
 
   display: grid;
-  grid-template-columns: max(var(--board), min(var(--wide), 360px));
+  grid-template-columns: max(var(--board) + var(--bar), min(var(--wide), 360px));
   justify-content: center;
   gap: 6px;
   height: 100dvh;
   /* The players' rows only grow with very large text. */
-  grid-template-rows: minmax(32px, auto) auto minmax(32px, auto) minmax(116px, 1fr);
+  grid-template-rows: minmax(32px, auto) auto minmax(32px, auto) minmax(var(--side), 1fr);
   padding: max(10px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   /* Scrolling only. A page zoomed by accident cannot be zoomed back from the board. */
@@ -77,14 +84,36 @@ main.reviewing {
   --rest: 262px;
 }
 
-/* What just happened: the last move, or the result. Always two lines high. */
-.action {
+/* One more row of buttons. */
+main.learning {
+  --bar: 14px;
+  --side: 144px;
+  --rest: 240px;
+}
+
+@media (min-height: 720px) {
+  main.learning {
+    --side: 166px;
+    --rest: 262px;
+  }
+}
+
+.now {
   display: flex;
   flex: none;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+
+/* What just happened: the last move, or the result. Always at least two lines high. */
+.action {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
   gap: 8px;
   align-items: center;
   justify-content: center;
-  margin: 6px 0 0;
   padding: 3px 8px;
   border: 1px solid var(--edge);
   border-radius: 10px;
@@ -94,7 +123,116 @@ main.reviewing {
 }
 
 .action p {
+  min-width: 0;
   margin: 0;
+}
+
+/* A hint of learning mode. */
+.action.lesson {
+  border-color: var(--sight);
+}
+
+.learning-button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--control);
+  color: inherit;
+  font: inherit;
+  font-size: 0.6875rem;
+  line-height: 1.1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.learning-button[aria-pressed='true'] {
+  border-color: var(--focus);
+  background: var(--focus);
+  color: var(--page);
+}
+
+.learning-button svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lessons {
+  margin-top: 6px;
+}
+
+.lessons select {
+  flex: 1 1 100px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--control);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem; /* with less, an iPhone zooms in on it */
+}
+
+/* Who is ahead. */
+.lead-bar {
+  position: absolute;
+  inset: 0 auto 0 calc(100% + 4px);
+  width: 10px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: var(--black);
+}
+
+.lead-bar span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-top: 2px solid var(--ivory); /* to see where it ends without telling red from black */
+  background: var(--red);
+  transition: height 0.7s ease-in-out;
+}
+
+.lead-bar.flipped span {
+  top: 0;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 2px solid var(--ivory);
+}
+
+/* Paler while it is about an earlier position, but not for the blink that most take. */
+.lead-bar.old {
+  opacity: 0.45;
+  transition: opacity 0.3s 0.6s;
+}
+
+/* Even. */
+.lead-bar::after {
+  position: absolute;
+  top: calc(50% - 2px);
+  right: 0;
+  width: 4px;
+  height: 4px;
+  background: var(--ivory);
+  content: '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lead-bar span {
+    transition: none;
+  }
 }
 
 .action b,
@@ -225,6 +363,7 @@ main.reviewing {
   position: relative;
   justify-self: center;
   width: var(--board);
+  margin-right: var(--bar);
   aspect-ratio: 936 / 1036; /* 9 by 10 cells of 100, and 36 for the coordinates */
   border-radius: 6px;
   background: var(--wood);
@@ -414,6 +553,51 @@ main.reviewing {
   opacity: 0.2;
 }
 
+/* Learning mode, in purple. */
+.arrow.suggested {
+  fill: var(--sight);
+  stroke: var(--ivory);
+  stroke-width: 4;
+  opacity: 0.85;
+}
+
+.ring.pointed {
+  stroke: var(--sight);
+}
+
+.sight {
+  fill: none;
+  stroke: var(--sight);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.sight .band {
+  stroke: var(--ivory);
+  stroke-width: 14;
+}
+
+.sight.line {
+  stroke-width: 6;
+}
+
+.sight.line .band {
+  stroke-width: 10;
+  opacity: 0.7;
+}
+
+.sight.line path:not(.band) {
+  stroke-dasharray: 14 12;
+}
+
+.sight.blocked {
+  opacity: 0.85;
+}
+
+.sight.leg {
+  opacity: 0.55;
+}
+
 .corners {
   fill: none;
   stroke: #0a3d78;
@@ -460,8 +644,20 @@ main.reviewing {
 }
 
 @media (max-width: 340px) {
+  .action {
+    padding: 3px 4px;
+    font-size: 0.75rem;
+  }
+
+  /* No room for the character. */
   .action .disc {
-    display: none;
+    width: 14px;
+    height: 14px;
+    font-size: 0;
+  }
+
+  .action {
+    gap: 4px;
   }
 
   .controls button {
@@ -495,6 +691,8 @@ main.reviewing {
 }
 
 .controls button:focus-visible,
+.lessons select:focus-visible,
+.learning-button:focus-visible,
 .notice button:focus-visible,
 .retry:focus-visible,
 .answers button:focus-visible,
@@ -504,12 +702,6 @@ main.reviewing {
 .moves:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
-}
-
-.hint {
-  margin: 12px 0 0;
-  color: var(--muted);
-  text-align: center;
 }
 
 .warning {
@@ -740,6 +932,33 @@ main.reviewing {
   .moves {
     margin-top: 0;
   }
+
+  .foot a {
+    padding: 6px 8px;
+  }
+}
+
+/*
+ * No room for the moves below the buttons of learning mode. They are still there for screen
+ * readers, and come up when a keyboard gets to them.
+ */
+@media (max-height: 359px),
+  (max-height: 719px) and (orientation: portrait),
+  (max-height: 719px) and (max-width: 559px) {
+  .lessons ~ .moves:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .lessons ~ .foot.playing {
+    display: none;
+  }
 }
 
 /* The analysis of a finished game. */
@@ -891,18 +1110,18 @@ main.reviewing {
 /* Wider than tall: board on the left, everything else beside it. */
 @media (orientation: landscape) and (min-width: 560px) {
   main {
-    --board: max(var(--smallest), min(var(--free) * 0.9, 100vw - 300px, 720px));
+    --board: max(var(--smallest), min(var(--free) * 0.9, 100vw - 300px - var(--bar), 720px));
 
-    grid-template: minmax(32px, auto) minmax(0, 1fr) minmax(32px, auto) / var(--board) minmax(
-        0,
-        300px
-      );
+    grid-template:
+      minmax(32px, auto) minmax(0, 1fr) minmax(32px, auto) / calc(var(--board) + var(--bar))
+      minmax(0, 300px);
     column-gap: 20px;
   }
 
   .board {
     grid-area: 1 / 1 / 4;
     align-self: start;
+    justify-self: start;
   }
 
   .player,
@@ -914,7 +1133,7 @@ main.reviewing {
     grid-row: 2;
   }
 
-  .controls button {
+  .controls:not(.lessons) button {
     flex-basis: 30%;
   }
 
@@ -922,6 +1141,6 @@ main.reviewing {
   .notices {
     right: max(6px, env(safe-area-inset-right));
     left: auto;
-    max-width: min(300px, var(--wide) - var(--board) - 20px);
+    max-width: min(300px, var(--wide) - var(--board) - var(--bar) - 20px);
   }
 }

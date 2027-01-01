@@ -3,9 +3,10 @@
 Static Vite + React + TypeScript app for playing Xiangqi, to be hosted on GitHub
 Pages. See §3.2 of the [spec](../docs/claude-spec-handoff-v4.md).
 
-**Status:** Milestone 2 complete, except for the test on Kevin's iPhone. Play against one
-of five bots as either side, or against a person on the same device; close the page and
-carry on later; share a position as a link; analyze a finished game.
+**Status:** Milestone 2 complete, except for the test on Kevin's iPhone. Play against
+a bot as either side, or against a person on the same device; close the page and
+carry on later; share a position as a link; get hints in learning mode; analyze a finished
+game.
 
 ```sh
 npm run dev     # from the repository root; no engine build needed
@@ -42,6 +43,10 @@ npm run test:browser   # plays the built app in Chrome, or in the browser CHROME
 - `src/analysis.ts`: the look back at a finished game: what each position is worth and how
   good each move was. It asks the same worker, one position at a time. `src/Review.tsx`
   shows it, with a graph to drag through.
+- `src/coach.ts`: learning mode: who is ahead in the game on screen, and the hints, from a
+  second worker, so that it can look while the bot thinks. `src/tips.ts` finds why a move is
+  good, and what stands in the way of a cannon or a horse. `src/Learning.tsx` shows the bar and
+  the buttons.
 - `src/NewGame.tsx`: the dialog that chooses the opponent.
 - `src/link.ts`: links to a position, `#fen=` and the FEN with `_` for spaces.
   `src/browser.ts`: the share sheet and the address bar.

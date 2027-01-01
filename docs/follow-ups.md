@@ -38,6 +38,8 @@ From Milestone 2, PR 1:
     scroll the page. Note how long the analysis of a long game takes.
   - Tapping the other side's pieces shows where they can go, clearly different from one's own
     moves. The box with the last move is easy to read in both languages.
+  - Learning mode: the bar moves smoothly, hints come quickly, choosing another bot does not
+    zoom the page, and the purple marks are easy to tell from the others.
   - The new game dialog fits in both orientations, and undo takes back a full round.
 - **Licenses of code in the worker** are missing from `licenses.txt`: Vite lists only what
   the page's own script bundles. Today the worker holds nothing but our engine. Solve it
@@ -63,21 +65,13 @@ From Milestone 2, PR 1:
 
 ## Ideas and later plans
 
-- **Learning mode** (Kevin, 2027-01-01), for a following PR. A button during a game that turns
-  on:
-  - an evaluation bar at the side of the board, which moves smoothly from move to move;
-  - hints from a bot the player can choose, in stages. First a subtle one, such as "look for a
-    hanging piece", "protect your own pieces", "develop your pieces" or "stop the opponent's
-    tempo", or about a certain threat, such as one by a cannon. A second button then suggests a
-    move;
-  - with a cannon selected, its screens; with a horse selected, its legs and which are blocked.
-
-  To settle then: this is the exception to showing no scores or hints during a game (Milestone 2,
-  PR 4 decision 5 and PR 6 decision 1), so the mode should be off by default, and perhaps be noted
-  with the game. The hints need a way to tell why a move is good: attacked and unprotected
-  pieces, undeveloped chariots and horses, checks and threats. Screens and legs come from the
-  rules alone.
-
+- **More for learning mode:** the eye of an elephant, as for the legs of a horse. Saying how good
+  the move just played was, as the analysis does. Hints about a fork, a pin or a discovered
+  attack: now such moves only count as a check, an attack or a better place.
+- **Known limits of learning mode:** at 320×454 the page scrolls by 26 px. The reason for a
+  move is worked out on the board after the search, from fixed kinds. It is true, but need not be
+  the main point of a deep plan. An exchange is only followed on its own square. On the phone,
+  look at the battery: the bar also takes a short search while the bot thinks.
 - **Known limits of the analysis:** resigning a won game is not pointed out. At 320×454
   (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis. A failure, the
   "not saved" warning and a long verdict together may scroll a small screen, and at 320 px

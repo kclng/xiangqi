@@ -1,4 +1,4 @@
-import { type KeyboardEvent, memo, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, memo, useRef, useState } from 'react';
 import {
   type Move,
   FILES,
@@ -13,6 +13,7 @@ import {
 } from '@xiangqi/engine';
 import type { Rating } from './analysis.js';
 import { glyph, pieceName } from './text.js';
+import type { Sight } from './tips.js';
 
 /** Drawing units per board step. Intersections sit at the middle of each cell. */
 const CELL = 100;
@@ -53,8 +54,16 @@ export interface BoardProps {
   readonly targets: readonly Square[];
   /** The selected piece cannot be moved now: its moves look different. */
   readonly peek?: boolean;
+  /** What decides where the selected piece can go, to learn from. */
+  readonly sight?: Sight | null;
+  /** A move to suggest. */
+  readonly suggested?: Move | null;
+  /** A piece to point out. */
+  readonly pointed?: Square | null;
   readonly flipped: boolean;
   readonly onTap: (square: Square) => void;
+  /** Shown next to the board, in `style.css`. */
+  readonly children?: ReactNode;
 }
 
 /**
@@ -68,8 +77,12 @@ export function Board({
   selected,
   targets,
   peek = false,
+  sight = null,
+  suggested = null,
+  pointed = null,
   flipped,
   onTap,
+  children,
 }: BoardProps) {
   const { position } = game;
   const last = game.moves.at(-1);
@@ -84,9 +97,10 @@ export function Board({
       >
         <Lines />
         <Coordinates flipped={flipped} />
-        {earlier && <Arrow move={earlier} flipped={flipped} faint />}
+        {earlier && <Arrow move={earlier} flipped={flipped} kind="faint" />}
         {last && <Arrow move={last} flipped={flipped} />}
         {last && <Corners at={center(last.from, flipped)} />}
+        {suggested && <Arrow move={suggested} flipped={flipped} kind="suggested" />}
         {position.pieces().map(({ square, piece }) => (
           <Disc key={square} piece={piece} at={center(square, flipped)} />
         ))}
@@ -104,6 +118,8 @@ export function Board({
             <circle key={square} className="target" cx={at.x} cy={at.y} r={15} />
           );
         })}
+        {pointed !== null && <Ring at={center(pointed, flipped)} kind="pointed" />}
+        {sight && <SightMarks sight={sight} from={selected!} flipped={flipped} />}
         {badges.map((badge) => (
           <BadgeMark key={badge.square} {...badge} at={center(badge.square, flipped)} />
         ))}
@@ -117,6 +133,15 @@ export function Board({
           parts.push(piece ? pieceName(piece) : 'empty');
           if (square === selected) parts.push(peek ? 'showing its moves' : 'selected');
           if (square === checked) parts.push('in check');
+          if (sight?.kind === 'cannon' && sight.lines.some(({ screen }) => screen === square)) {
+            parts.push('screen for the cannon');
+          }
+          if (
+            sight?.kind === 'horse' &&
+            sight.legs.some((leg) => leg.square === square && leg.blocked)
+          ) {
+            parts.push('blocks the horse');
+          }
           if (targets.includes(square)) {
             if (peek) parts.push(piece ? 'could be captured' : 'could go here');
             else parts.push(piece ? 'can be captured' : 'legal move');
@@ -124,6 +149,7 @@ export function Board({
           return parts.join(', ');
         }}
       />
+      {children}
     </div>
   );
 }
@@ -268,7 +294,7 @@ const Disc = ({ piece, at }: { piece: Piece; at: Point }) => (
 /** The light band under the ring keeps it visible around a dark piece. */
 interface RingProps {
   readonly at: Point;
-  readonly kind: 'selected' | 'capture' | 'check';
+  readonly kind: 'selected' | 'capture' | 'check' | 'pointed';
   readonly r?: number;
 }
 
@@ -278,6 +304,46 @@ const Ring = ({ at, kind, r = 45 }: RingProps) => (
     <circle className={`ring ${kind}`} r={r} />
   </g>
 );
+
+interface SightProps {
+  readonly sight: Sight;
+  readonly from: Square;
+  readonly flipped: boolean;
+}
+
+/** Over the pieces, since it is about what stands in the way. */
+const SightMarks = ({ sight, from, flipped }: SightProps) => {
+  const start = center(from, flipped);
+  if (sight.kind === 'horse') {
+    return sight.legs.map(({ square, blocked }) => {
+      const { x, y } = center(square, flipped);
+      // A free leg is marked halfway, so that it does not look like a place to go to.
+      const half = `M${start.x + (x - start.x) * 0.5} ${start.y + (y - start.y) * 0.5}L${x} ${y}`;
+      const cross = `M${x - 24} ${y - 24}l48 48m0 -48l-48 48`;
+      return (
+        <g key={square} className={blocked ? 'sight blocked' : 'sight leg'}>
+          <path className="band" d={blocked ? cross : half} />
+          <path d={blocked ? cross : half} />
+        </g>
+      );
+    });
+  }
+  return sight.lines.map(({ screen, target }) => {
+    const [over, end] = [center(screen, flipped), center(target, flipped)];
+    const [dx, dy] = [Math.sign(end.x - start.x), Math.sign(end.y - start.y)];
+    /** From the edge of one piece to the edge of the next. Nothing if they touch. */
+    const between = (a: Point, b: Point): string =>
+      `M${a.x + dx * 50} ${a.y + dy * 50}L${b.x - dx * 50} ${b.y - dy * 50}`;
+    const line = between(start, over) + between(over, end);
+    return (
+      <g key={screen} className="sight line">
+        <path className="band" d={line} />
+        <path d={line} />
+        <Ring at={over} kind="pointed" />
+      </g>
+    );
+  });
+};
 
 /** At the upper right of the piece, and always inside the board. */
 const BadgeMark = ({ at, rating, text }: Badge & { at: Point }) => {
@@ -295,11 +361,11 @@ const BadgeMark = ({ at, rating, text }: Badge & { at: Point }) => {
 interface ArrowProps {
   readonly move: Move;
   readonly flipped: boolean;
-  readonly faint?: boolean;
+  readonly kind?: 'faint' | 'suggested';
 }
 
 /** The way a move went. See-through, and under the pieces. */
-const Arrow = ({ move, flipped, faint = false }: ArrowProps) => {
+const Arrow = ({ move, flipped, kind }: ArrowProps) => {
   const [from, to] = [center(move.from, flipped), center(move.to, flipped)];
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
@@ -307,7 +373,7 @@ const Arrow = ({ move, flipped, faint = false }: ArrowProps) => {
   const neck = tip - 34;
   return (
     <path
-      className={faint ? 'arrow faint' : 'arrow'}
+      className={kind ? `arrow ${kind}` : 'arrow'}
       d={`M0 -9H${neck}V-26L${tip} 0L${neck} 26V9H0A9 9 0 0 1 0 -9Z`}
       transform={`translate(${from.x} ${from.y}) rotate(${angle})`}
     />

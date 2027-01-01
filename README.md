@@ -62,6 +62,7 @@ publishes the app to <https://kclng.github.io/xiangqi/>.
   - [x] PR 6: analyze a finished game
   - [x] PR 7: a gentler bot, redo, a look at the other side's moves, a clearer last move, and a rating for every move
         in the analysis
+  - [x] PR 8: learning mode, with hints and a bar that shows who is ahead
 - [ ] **3. Training skeleton**: Python rules implementation, NN encoding
       contract, end-to-end CPU smoke test, iPhone inference benchmark
 - [ ] **4. Supervised / distillation pretraining**: first real checkpoint,
