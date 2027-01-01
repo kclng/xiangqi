@@ -6,11 +6,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Color, GameState } from '@xiangqi/engine';
+import type { Color, GameState, Move } from '@xiangqi/engine';
 import { type AnalysisView, DECIDED, type Ply } from './analysis.js';
-import { Board } from './Board.js';
+import { type Badge, Board } from './Board.js';
 import { Player } from './Players.js';
-import { leadText, mistakeText, moveText, playerText, statusText } from './text.js';
+import { leadText, lossText, mistakeText, moveText, playerText, statusText } from './text.js';
 import type { BotView } from './bot-player.js';
 import type { Opponent } from './session.js';
 
@@ -32,27 +32,40 @@ const IDLE: BotView = { state: 'waiting', tookMs: null };
 /** A finished game, move by move, with what the computer thinks of each position. */
 export function Review(props: Props) {
   const { analysis, game, opponent, flipped, unsaved, onFlip, onRetry, onClose } = props;
-  const { positions, plies, state } = analysis;
+  const { positions, plies, state, seen } = analysis;
   const last = positions.length - 1;
   const [at, setAt] = useState(last);
   /** Whether the board shows the better move in place of the one played. */
   const [better, setBetter] = useState(false);
-  const { mistake, lead } = plies[at]!;
+  const ply = plies[at]!;
+  const { mistake, lead, rating } = ply;
   const instead = better && mistake ? mistake.better : null;
   const go = (to: number): void => {
     setAt(Math.max(0, Math.min(last, to)));
     setBetter(false);
   };
-  const scored = plies.filter((ply) => ply.lead !== null).length;
   const verdict = [
-    at === last && statusText(game, opponent),
-    lead !== null && !(at === last && positions[last]!.isOver) && leadText(lead),
-    mistake && mistakeText(mistake),
+    // After a resignation the players' bars say who won, and the position still has a score.
+    at === last && positions[last]!.isOver
+      ? statusText(game, opponent)
+      : lead !== null && leadText(lead),
+    mistakeText(ply),
   ]
     .filter(Boolean)
     .join('. ');
 
   const shown = instead ? positions[at - 1]!.applyMove(instead) : positions[at]!;
+  // For the last move of each side, like the arrows.
+  const badges: Badge[] = [];
+  const [earlier, latest] = [shown.moves.at(-2), shown.moves.at(-1)];
+  const rated = (move: Move | undefined, ply: Ply | undefined): void => {
+    if (!move || !ply?.rating) return;
+    badges.push({ square: move.to, rating: ply.rating, text: lossText(ply) });
+  };
+  if (earlier?.to !== latest?.to) rated(earlier, plies[at - 1]);
+  if (instead) badges.push({ square: instead.to, rating: 'strong', text: '0' });
+  else rated(latest, plies[at]);
+
   // Whose turn it was matters less here than what was just played, so nobody is lit up.
   const player = (side: Color) => (
     <Player
@@ -67,7 +80,15 @@ export function Review(props: Props) {
   return (
     <>
       {player(flipped ? 'red' : 'black')}
-      <Board game={shown} selected={null} targets={[]} flipped={flipped} onTap={() => undefined} />
+      <Board
+        game={shown}
+        earlier={shown.moves.at(-2)}
+        badges={badges}
+        selected={null}
+        targets={[]}
+        flipped={flipped}
+        onTap={() => undefined}
+      />
       {player(flipped ? 'black' : 'red')}
       <div className="side">
         <div className="controls">
@@ -105,36 +126,61 @@ export function Review(props: Props) {
         </div>
         {/* In place of the graph: a small screen has no room for both. */}
         {state === 'failed' ? (
-          <button type="button" className="retry" onClick={onRetry}>
-            The analysis stopped. Try again
-          </button>
+          <Retry onRetry={onRetry} />
         ) : (
           <Graph
             plies={plies}
             at={at}
             onGo={go}
             text={(ply) => moveText(positions, ply)}
-            // They may still change until then.
-            marked={state === 'done'}
+            // Once every move has been judged. The deeper look may still move them.
+            marked={state !== 'working'}
           >
-            {state === 'working' && (
+            {(state === 'working' || state === 'deepening') && (
               <span className="progress">
-                {scored < plies.length
-                  ? `Analyzing: ${scored} of ${plies.length} positions`
-                  : 'Analyzing: a closer look at some moves'}
+                {state === 'working' ? 'Analyzing' : 'Looking deeper'}:{' '}
+                {seen < plies.length
+                  ? `${seen} of ${plies.length} positions`
+                  : 'a closer look at some moves'}
               </span>
             )}
           </Graph>
         )}
+        <p className="unseen" role="status">
+          {
+            {
+              working: 'Analyzing.',
+              deepening: 'First results are in. Looking deeper.',
+              done: 'The analysis is done.',
+              failed: '',
+            }[state]
+          }
+        </p>
         <p className="warning" role="status">
           {unsaved}
         </p>
         <p className="verdict" role="status">
-          <b className="which">{moveText(positions, at, instead)}</b>
+          <b className="which">
+            {moveText(positions, at, instead)}
+            {!instead && rating && `, ${rating}`}
+          </b>
           {verdict && ` · ${verdict}`}
         </p>
       </div>
     </>
+  );
+}
+
+function Retry({ onRetry }: { onRetry: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // The graph may just have gone, and the focus with it.
+    if (document.activeElement === document.body) button.current?.focus();
+  }, []);
+  return (
+    <button ref={button} type="button" className="retry" onClick={onRetry}>
+      The analysis stopped. Try again
+    </button>
   );
 }
 
@@ -143,21 +189,21 @@ interface GraphProps {
   readonly at: number;
   readonly onGo: (ply: number) => void;
   readonly text: (ply: number) => string;
-  /** Whether to mark the worst mistakes. */
+  /** Whether to mark the worst blunders. */
   readonly marked: boolean;
   readonly children: ReactNode;
 }
 
 /** Drawing units: 100 for each move, and 100 from even to decided. */
 const HEIGHT = 100;
-/** How close, in pixels, a tap has to be to a marked mistake to mean it. */
+/** How close, in pixels, a tap has to be to a marked blunder to mean it. */
 const NEAR = 14;
 /** How far, in pixels, a finger has to go to drag. One that only taps moves a little too. */
 const DRAG = 4;
 
 /**
  * Who was ahead over the whole game: Red above the middle, Black below. A slider, with a
- * button for each marked mistake. Taps and drags work anywhere on it.
+ * button for each marked blunder. Taps and drags work anywhere on it.
  */
 function Graph({ plies, at, onGo, text, marked, children }: GraphProps) {
   const slider = useRef<HTMLDivElement>(null);
@@ -254,7 +300,7 @@ function Graph({ plies, at, onGo, text, marked, children }: GraphProps) {
           key={ply}
           type="button"
           className="mark"
-          aria-label={`Mistake: ${text(ply)}`}
+          aria-label={`Blunder: ${text(ply)}`}
           onClick={() => onGo(ply)}
           style={{
             left: `${(ply / last) * 100}%`,

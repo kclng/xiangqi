@@ -9,19 +9,29 @@ import {
   parseIccsMove,
   parseSquare,
 } from '@xiangqi/engine';
-import { Analyst } from '../src/analysis.js';
+import { Analyst, type Mistake } from '../src/analysis.js';
 import { App } from '../src/App.js';
 import { Board } from '../src/Board.js';
 import { BotPlayer, type BotView } from '../src/bot-player.js';
 import { BOTS, BOT_IDS } from '../src/bots.js';
 import { Controller } from '../src/controller.js';
 import { NewGame } from '../src/NewGame.js';
-import { type Opponent, type Session, captured, newSession, reduce } from '../src/session.js';
+import {
+  type Opponent,
+  type Session,
+  captured,
+  newSession,
+  reduce,
+  sessionOf,
+} from '../src/session.js';
 import { formatSession } from '../src/storage.js';
 import {
+  actionText,
   capturedText,
   glyph,
+  lastMoveText,
   leadText,
+  lossText,
   mistakeText,
   moveRows,
   moveText,
@@ -59,6 +69,27 @@ describe('Board', () => {
     expect(all).toContain('h9, Black horse, can be captured');
   });
 
+  it('shows the moves of a piece that cannot be moved now as something else', () => {
+    const html = renderToStaticMarkup(
+      <Board
+        game={at(INITIAL_FEN, 'h2e2', 'b7b0')}
+        selected={parseSquare('b0')}
+        targets={[parseSquare('b1'), parseSquare('d0')]}
+        peek
+        flipped={false}
+        onTap={() => undefined}
+      />,
+    );
+    expect(html).toContain('<svg class="peek"');
+    for (const label of [
+      'b0, Black cannon, showing its moves',
+      'b1, empty, could go here',
+      'd0, Red advisor, could be captured',
+    ]) {
+      expect(html).toContain(`"${label}"`);
+    }
+  });
+
   it('flipped, Black is at the bottom and the coordinates still name the same squares', () => {
     const all = labels(true);
     expect(all[0]).toBe('i0, Red chariot');
@@ -93,7 +124,72 @@ describe('Coordinates', () => {
   });
 });
 
+describe('the badge of a move', () => {
+  const ply = (loss: number, mistake: Partial<Mistake> | null = null): string =>
+    lossText({ lead: 0, rating: 'standard', loss, doubt: false, mistake: mistake as Mistake });
+
+  it('says what the move gave away, in soldiers', () => {
+    expect([0, 9, 60, 99, 999, 1000, 2000].map((loss) => ply(loss))).toEqual([
+      '0',
+      '0',
+      '−0.6',
+      '−0.9', // not 1.0, where a poor move starts
+      '−9.9',
+      '−10',
+      '−20',
+    ]);
+    expect(ply(99_000, { missedWin: true })).toBe('??');
+    expect(ply(99_000, { allowedWin: true })).toBe('??');
+  });
+
+  it('stays inside the board, in the corner too', () => {
+    const html = renderToStaticMarkup(
+      <Board
+        game={GameState.start()}
+        badges={[{ square: parseSquare('i9'), rating: 'blunder', text: '−9.7' }]}
+        selected={null}
+        targets={[]}
+        flipped={false}
+        onTap={() => undefined}
+      />,
+    );
+    expect(html).toContain('<g class="badge blunder" transform="translate(855 24)">');
+  });
+});
+
 describe('the last move', () => {
+  const text = (game: GameState, before?: GameState, opponent: Opponent | null = null) => {
+    const action = actionText(game, before, opponent);
+    return action && [action.english, action.chinese];
+  };
+
+  it('is told in English and Chinese, with what it took and whether it gives check', () => {
+    const one = at(INITIAL_FEN, 'h2e2');
+    expect(text(GameState.start())).toBe(null);
+    expect(text(one, GameState.start())).toEqual(['Red cannon h2 → e2', '红炮 h2 → e2']);
+    const before = at('5k2r/9/9/9/9/9/9/9/9/3K4R w - - 0 1');
+    expect(text(before.applyMove(parseIccsMove('i0i9')), before)).toEqual([
+      'Red chariot i0 → i9 takes chariot, check',
+      '红车 i0 → i9 吃车，将军',
+    ]);
+  });
+
+  it('gives way to the result once the game is over', () => {
+    const start = GameState.start();
+    const bot: Opponent = { bot: 'easy', color: 'black', seed: 1 };
+    expect(text(start.resign('red'), start, bot)).toEqual([
+      'code-easy wins: you resigned',
+      '红方认输，黑方胜',
+    ]);
+    expect(text(start.agreeDraw(), start)).toEqual(['Draw: both sides agreed', '和棋：双方同意']);
+    const mate = at('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90', 'b7b9');
+    expect(text(mate, start)).toEqual(['Red wins by checkmate', '黑方被将死，红方胜']);
+    // Screen readers hear the move first, unless it was not the last thing to happen.
+    const before = at('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90');
+    expect(lastMoveText(mate, before)?.english).toBe('Red chariot b7 → b9, check');
+    expect(lastMoveText(start.resign('red'), start)).toBe(null);
+  });
+
   it('has an arrow from where the piece stood, whichever way the board is turned', () => {
     const arrow = (flipped: boolean, ...moves: string[]): string | undefined => {
       const props = { selected: null, targets: [], flipped, onTap: () => undefined };
@@ -127,12 +223,25 @@ describe('App', () => {
   };
   const hard: Opponent = { bot: 'hard', color: 'black', seed: 1 };
 
+  it("keeps the player's move in sight, more faintly, once a bot has answered", () => {
+    const arrows = (opponent: Opponent | null, ...moves: string[]): readonly string[] => {
+      const html = app({ ...sessionOf(at(INITIAL_FEN, ...moves), false), opponent });
+      return [...html.matchAll(/class="(arrow.*?)"/g)].map(([, name]) => name!);
+    };
+    const bot = { bot: 'easy', color: 'black', seed: 1 } as const;
+    expect(arrows(bot, 'h2e2')).toEqual(['arrow']);
+    expect(arrows(bot, 'h2e2', 'h9g7')).toEqual(['arrow faint', 'arrow']);
+    expect(arrows(bot, 'h2e2', 'h9g7', 'h0g2')).toEqual(['arrow']);
+    expect(arrows({ ...bot, color: 'red' }, 'h2e2')).toEqual(['arrow']);
+    expect(arrows(null, 'h2e2', 'h9g7')).toEqual(['arrow']);
+  });
+
   it('says who plays, whose turn it is, and when the bot is thinking', () => {
     const html = app({ ...newSession(), opponent: hard });
     expect(html).toContain('Your move');
     expect(html).toContain('You play Red.');
     expect(html).toMatch(/code-hard<\/b><small>Black<.*user<\/b><small>Red · your move</);
-    expect(html).toContain('<div class="player active"><span class="picture red"');
+    expect(html).toContain('<div class="player active"><span class="disc picture red"');
     expect(html.match(/player active/g)).toHaveLength(1);
     expect(app({ ...newSession(), opponent: { ...hard, color: 'red' } })).toMatch(
       /code-hard is thinking….*code-hard moves first\./,
@@ -142,9 +251,9 @@ describe('App', () => {
   it('offers no undo before the player has moved', () => {
     const opened = newSession(at(INITIAL_FEN, 'h2e2'));
     const session = { ...opened, states: [GameState.start(), ...opened.states] };
-    expect(app(session)).toMatch(/aria-disabled="false"[^>]*>Undo/);
+    expect(app(session)).toMatch(/aria-label="Undo" aria-disabled="false"/);
     expect(app({ ...session, opponent: { ...hard, color: 'red' } })).toMatch(
-      /aria-disabled="true"[^>]*>Undo/,
+      /aria-label="Undo" aria-disabled="true"/,
     );
   });
 
@@ -158,7 +267,10 @@ describe('App', () => {
     expect(app(reduce(newSession(), { type: 'resign' }))).not.toContain('Analyze<');
     const html = app(over, true);
     expect(html).toContain('1. Black h9g7</b>');
-    expect(html).toContain('Black wins: Red resigned</p>');
+    // The bars say who won. A mate has no score to show instead, so that is said.
+    expect(html).not.toContain('resigned');
+    const mate = sessionOf(at('4k4/R8/1R7/9/9/9/9/9/9/3K5 w - - 0 90', 'b7b9'), false);
+    expect(app(mate, true)).toContain('Red wins by checkmate</p>');
     expect(html).toMatch(/Black<\/b><small>won<.*Red<\/b><small>lost</);
     expect(html).toContain('Analyzing: 0 of 3 positions');
     expect(html).toContain('aria-valuemax="2" aria-valuenow="2" aria-valuetext="1. Black h9g7"');
@@ -171,7 +283,7 @@ describe('App', () => {
     expect(html).toContain('Tap a piece, or New game');
     expect(html).toMatch(/Black<\/b>.*Red<\/b><small>to move</);
     expect(html).toContain('href="./licenses.txt"');
-    expect(html).toMatch(/aria-disabled="true"[^>]*>Undo/);
+    expect(html).toMatch(/aria-label="Undo" aria-disabled="true"/);
     expect(html).toMatch(/aria-disabled="false"[^>]*>Resign/);
   });
 
@@ -319,22 +431,23 @@ describe('the words of the analysis', () => {
     expect(leadText(lead)).toBe(text);
   });
 
-  it('says what a mistake cost', () => {
-    const mistake = {
-      cost: 450,
-      weight: 450,
-      better: parseIccsMove('h0g2'),
-      missedWin: false,
-      allowedWin: false,
-      lost: false,
-      marked: true,
-    };
-    expect(mistakeText(mistake)).toBe('This cost about 4.5 soldiers. Better: h0g2');
-    expect(mistakeText({ ...mistake, missedWin: true })).toContain('missed a forced win');
-    expect(mistakeText({ ...mistake, allowedWin: true })).toContain('This move allowed it.');
-    const both = { ...mistake, missedWin: true, allowedWin: true };
-    expect(mistakeText(both)).toContain('This move allowed it, and missed a forced win.');
-    expect(mistakeText({ ...mistake, allowedWin: true, lost: true })).toContain('lost the game');
+  it('says what a poor move cost', () => {
+    const text = (loss: number, mistake: Partial<Mistake> = {}): string =>
+      mistakeText({
+        lead: 0,
+        rating: 'poor',
+        loss,
+        doubt: false,
+        mistake: { better: parseIccsMove('h0g2'), ...mistake } as Mistake,
+      });
+    expect(text(450)).toBe('This cost about 4.5 soldiers. Better: h0g2');
+    // Not 2.0, where a blunder starts.
+    expect(text(199)).toContain('about 1.9 soldiers');
+    expect(text(450, { missedWin: true })).toContain('missed a forced win');
+    expect(text(450, { allowedWin: true })).toContain('This move allowed it.');
+    const both = text(450, { missedWin: true, allowedWin: true });
+    expect(both).toContain('This move allowed it, and missed a forced win.');
+    expect(text(450, { allowedWin: true, lost: true })).toContain('lost the game');
   });
 });
 

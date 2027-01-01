@@ -25,6 +25,11 @@ export const BOTS = {
     about: 'Wins if it can, or else takes the most valuable piece it can. Ignores your reply.',
     quip: 'Never turns down a free lunch. Never asks why it is free.',
   },
+  beginner: {
+    name: 'code-beginner',
+    about: 'Plays like code-easy, but makes 2 of 5 moves in a hurry, as Greedy would.',
+    quip: 'Still has the rules open in another tab.',
+  },
   easy: {
     name: 'code-easy',
     about: 'A hand-written search. Looks 2 moves ahead, and sometimes plays a weaker one.',
@@ -40,12 +45,22 @@ export const BOTS = {
     about: 'Like code-medium, but looks 5 moves ahead, so it takes longer to think.',
     quip: 'Knows what you are about to do, and is a little disappointed.',
   },
+  veryhard: {
+    name: 'code-veryhard',
+    about:
+      'Looks 7 moves ahead. A move can take 10 seconds or more, up to a minute on a slow phone.',
+    quip: 'Has already finished this game. Is waiting for you to catch up.',
+  },
 } as const;
 
 export type BotId = keyof typeof BOTS;
 export const BOT_IDS = Object.keys(BOTS) as readonly BotId[];
-/** The analyst does not play. It scores the positions of finished games, some of them twice. */
-export type Thinker = BotId | 'analyst' | 'analyst-closer';
+/**
+ * The analyst does not play. It scores the positions of finished games: first all of them
+ * quickly, then deeper. Each time, `closer` has a further look at some of them.
+ */
+export type AnalystId = 'analyst' | 'analyst-closer' | 'analyst-deep' | 'analyst-deep-closer';
+export type Thinker = BotId | AnalystId;
 
 /** No bot thinks longer than this for a move (docs/decisions.md). */
 export const LIMIT_MS = 60_000;
@@ -74,7 +89,7 @@ export interface MoveDetails {
   readonly score?: number;
   /** The analyst only: the score when looking one move less far. */
   readonly shallow?: number;
-  /** The analyst only: whether time ran out before it had looked as far as it should. */
+  /** The analyst only: whether it did not look as far as it should, and saw no end either. */
   readonly cut?: boolean;
   /** The play it expects, starting with its move. */
   readonly line?: readonly Move[];

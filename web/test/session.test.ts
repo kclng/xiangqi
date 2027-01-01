@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { GameState, formatIccsMove, parseFen, parseIccsMove, parseSquare } from '@xiangqi/engine';
+import {
+  GameState,
+  formatIccsMove,
+  parseFen,
+  parseIccsMove,
+  parseSquare,
+  squareName,
+} from '@xiangqi/engine';
 import {
   type Opponent,
   type Session,
   botToMove,
   currentGame,
+  isPeek,
   newSession,
   reduce,
   targets,
@@ -38,10 +46,29 @@ describe('tapping', () => {
     expect(moves(session)).toEqual([]);
   });
 
-  it("ignores empty squares and the other side's pieces", () => {
+  it('ignores empty squares', () => {
     selected(tap(newSession(), 'e5'), null);
-    selected(tap(newSession(), 'h7'), null);
-    selected(tap(newSession(), 'h2', 'e2', 'b2'), null); // Black to move
+  });
+
+  it("shows where the other side's pieces could go, and never plays that", () => {
+    const peek = tap(newSession(), 'h9');
+    selected(peek, 'h9');
+    expect(isPeek(peek)).toBe(true);
+    expect(targets(peek).map(squareName).sort()).toEqual(['g7', 'i7']);
+    expect(moves(tap(peek, 'g7'))).toEqual([]);
+    selected(tap(peek, 'g7'), null);
+    // From there on as usual: the player's own piece can be moved, or take this one.
+    expect(isPeek(tap(peek, 'h2'))).toBe(false);
+    expect(moves(tap(peek, 'h2', 'h9'))).toEqual(['h2h9']);
+    // One's own piece, but the other side is to move.
+    expect(isPeek(tap(newSession(), 'h2', 'e2', 'b2'))).toBe(true);
+  });
+
+  it('shows the moves of a piece that gives check', () => {
+    const start = parseFen('3k5/9/9/9/9/9/9/9/4r4/4K4 w - - 0 1').position;
+    const peek = tap(newSession(GameState.start(start)), 'e1');
+    expect(targets(peek)).toContain(parseSquare('d1'));
+    expect(targets(peek)).not.toContain(parseSquare('e0'));
   });
 
   it('captures', () => {
@@ -67,6 +94,26 @@ describe('controls', () => {
     const none = reduce(one, { type: 'undo' });
     expect(moves(none)).toEqual([]);
     expect(reduce(none, { type: 'undo' })).toBe(none);
+  });
+
+  it('redo brings back what undo took, one step at a time', () => {
+    const redo = (session: Session): Session => reduce(session, { type: 'redo' });
+    const two = tap(newSession(), 'h2', 'e2', 'h9', 'g7');
+    expect(redo(two)).toBe(two);
+    const none = reduce(reduce(two, { type: 'undo' }), { type: 'undo' });
+    expect(moves(redo(none))).toEqual(['h2e2']);
+    // Looking around and turning the board change nothing about that.
+    const looked = tap(reduce(redo(none), { type: 'flip' }), 'h9', 'h9', 'e2');
+    expect(redo(looked).states).toEqual(two.states);
+    expect(redo(redo(looked))).toEqual(redo(looked));
+  });
+
+  it('redo is gone once another move is played, and brings back a resignation', () => {
+    const undone = reduce(tap(newSession(), 'h2', 'e2'), { type: 'undo' });
+    expect(tap(undone, 'b2', 'e2').undone).toEqual([]);
+    const resigned = reduce(newSession(), { type: 'resign' });
+    const back = reduce(reduce(resigned, { type: 'undo' }), { type: 'redo' });
+    expect(currentGame(back).reason).toBe('resignation');
   });
 
   it('undo clears the selection', () => {
@@ -127,11 +174,29 @@ describe('against a bot', () => {
     expect(against('red').flipped).toBe(true);
   });
 
-  it('ignores taps while the bot is to move', () => {
+  it('plays nothing while the bot is to move, only shows moves', () => {
     const waiting = tap(against('black'), 'h2', 'e2');
     expect(botToMove(waiting)).toBe(true);
-    expect(tap(waiting, 'h9', 'g7')).toBe(waiting);
+    for (const [from, to] of [
+      ['h9', 'g7'],
+      ['b2', 'd2'],
+    ] as const) {
+      const peek = tap(waiting, from);
+      expect(isPeek(peek)).toBe(true);
+      expect(targets(peek)).toContain(parseSquare(to));
+      expect(currentGame(tap(peek, to))).toBe(currentGame(waiting));
+    }
     expect(botToMove(round)).toBe(false);
+  });
+
+  it('redo brings back a full round, or a move the bot is still to answer', () => {
+    const redone = reduce(undo(round), { type: 'redo' });
+    expect(moves(redone)).toEqual(moves(round));
+    expect(botToMove(redone)).toBe(false);
+    const waiting = tap(round, 'h0', 'g2');
+    const again = reduce(undo(waiting), { type: 'redo' });
+    expect(currentGame(again)).toBe(currentGame(waiting));
+    expect(botToMove(again)).toBe(true);
   });
 
   it('drops an answer to an earlier state', () => {

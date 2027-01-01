@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { type Color, type GameState, formatIccsMove } from '@xiangqi/engine';
+import { type Color, type GameState } from '@xiangqi/engine';
 import { Review } from './Review.js';
 import type { Analyst } from './analysis.js';
 import { Board } from './Board.js';
@@ -9,8 +9,18 @@ import type { Controller } from './controller.js';
 import { positionLink } from './link.js';
 import { Player } from './Players.js';
 import { NewGame } from './NewGame.js';
-import { type Action, currentGame, resigning, targets, undoTo } from './session.js';
-import { colorName, hintText, moveRows, playerText, selectionText, statusText } from './text.js';
+import { type Action, currentGame, isPeek, resigning, targets, undoTo } from './session.js';
+import {
+  actionText,
+  colorName,
+  lastMoveText,
+  glyph,
+  hintText,
+  moveRows,
+  playerText,
+  selectionText,
+  statusText,
+} from './text.js';
 
 interface Props {
   readonly controller: Controller;
@@ -52,11 +62,15 @@ export function App({ controller, bots, analyst }: Props) {
   const game = currentGame(session);
   const toMove = game.position.sideToMove;
   const { opponent } = session;
-  const last = game.moves.at(-1);
+  // A bot may answer at once, so the player's own move stays in sight next to the reply.
+  const answered = opponent !== null && game.position.sideToMove !== opponent.color;
   // The first state of the game that the new game dialog was opened on. If another tab
   // changes the game, that is a new object, and the dialog goes away.
   const [choosing, setChoosing] = useState<GameState | null>(null);
+  const action = actionText(game, session.states.at(-2), opponent);
+  const lastMove = lastMoveText(game, session.states.at(-2));
   const destinations = targets(session);
+  const peek = isPeek(session);
 
   /** The session after a look at storage, so that no question is about an old board. */
   const latest = () => {
@@ -107,13 +121,15 @@ export function App({ controller, bots, analyst }: Props) {
       ) : (
         <>
           <p className="unseen" role="status">
-            {selectionText(game, session.selected, destinations)}
+            {selectionText(game, session.selected, destinations, peek)}
           </p>
           {player(session.flipped ? 'red' : 'black')}
           <Board
             game={game}
+            earlier={answered ? game.moves.at(-2) : undefined}
             selected={session.selected}
             targets={destinations}
+            peek={peek}
             flipped={session.flipped}
             onTap={(square) => dispatch({ type: 'tap', square })}
           />
@@ -123,10 +139,19 @@ export function App({ controller, bots, analyst }: Props) {
             <div className="controls">
               <button
                 type="button"
+                aria-label="Undo"
                 aria-disabled={undoTo(session) === null}
                 onClick={() => dispatch({ type: 'undo' })}
               >
-                Undo
+                <TurnBack />
+              </button>
+              <button
+                type="button"
+                aria-label="Redo"
+                aria-disabled={session.undone.length === 0}
+                onClick={() => dispatch({ type: 'redo' })}
+              >
+                <TurnBack mirrored />
               </button>
               <button
                 type="button"
@@ -157,10 +182,22 @@ export function App({ controller, bots, analyst }: Props) {
                 Share
               </button>
             </div>
-            {/* While the game is on, the players' own lines say this. Always there for screen
-                readers. */}
-            <p className={game.isOver ? 'status' : 'status unseen'} role="status">
-              {last && <span className="unseen">Last move {formatIccsMove(last)}. </span>}
+            {action && (
+              <div className="action" aria-hidden="true">
+                {action.piece && (
+                  <i className={`disc ${action.piece.color}`} lang="zh-Hans">
+                    {glyph(action.piece)}
+                  </i>
+                )}
+                <p>
+                  <b>{action.english}</b>
+                  <span lang="zh-Hans">{action.chinese}</span>
+                </p>
+              </div>
+            )}
+            {/* The same for screen readers, with whose turn it is. Always there. */}
+            <p className="status unseen" role="status">
+              {lastMove && `${lastMove.english}. `}
               {statusText(game, opponent, bot.state)}
             </p>
             <p className="warning" role="status">
@@ -252,3 +289,13 @@ function MoveList({ game }: { game: GameState }) {
     </ol>
   );
 }
+
+/** An arrow that turns back: undo, or redo when mirrored. */
+const TurnBack = ({ mirrored = false }: { mirrored?: boolean }) => (
+  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M9 5L4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"
+      transform={mirrored ? 'matrix(-1 0 0 1 24 0)' : undefined}
+    />
+  </svg>
+);

@@ -113,21 +113,21 @@ Give or take 5 points for 110 games, 6 for 60.
 
 ## Positions
 
-| Function                                 | What it does                                                    |
-| ---------------------------------------- | --------------------------------------------------------------- |
-| `parseFen(text, { mode })`               | `{ position, normalizations }`; throws `FenError` (contract §3) |
-| `formatFen(position)`                    | canonical FEN                                                   |
-| `initialPosition()`                      | the starting position                                           |
-| `legalMoves(position)`                   | board-legal moves for the side to move, sorted by ICCS text     |
-| `isLegalMove(position, move)`            | true if `move` is in `legalMoves`                               |
-| `playMove(position, move)`               | the next position; throws `RangeError` if illegal               |
-| `sortMoves(moves)`                       | sort in place into canonical (ICCS text) order; validates       |
-| `positionKey(position)`                  | repetition identity: equal keys mean the same board and side    |
-| `isCapture(position, move)`              | true if the mover's piece lands on an opponent piece            |
-| `isInCheck(position, color?)`            | check, including facing generals                                |
-| `isSquareAttacked(position, square, by)` | whether `by` could capture on `square`                          |
-| `mirrorPosition`, `colorSwapPosition`    | contract §2.4 transforms (also `mirrorMove`, `colorSwapMove`)   |
-| `perft(position, depth)`, `perftDivide`  | leaf counts for move-generation checks                          |
+| Function                                 | What it does                                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `parseFen(text, { mode })`               | `{ position, normalizations }`; throws `FenError` (contract §3)                                    |
+| `formatFen(position)`                    | canonical FEN                                                                                      |
+| `initialPosition()`                      | the starting position                                                                              |
+| `legalMoves(position, color?)`           | board-legal moves for the side to move, or for `color` as if it were its turn, sorted by ICCS text |
+| `isLegalMove(position, move)`            | true if `move` is in `legalMoves`                                                                  |
+| `playMove(position, move)`               | the next position; throws `RangeError` if illegal                                                  |
+| `sortMoves(moves)`                       | sort in place into canonical (ICCS text) order; validates                                          |
+| `positionKey(position)`                  | repetition identity: equal keys mean the same board and side                                       |
+| `isCapture(position, move)`              | true if the mover's piece lands on an opponent piece                                               |
+| `isInCheck(position, color?)`            | check, including facing generals                                                                   |
+| `isSquareAttacked(position, square, by)` | whether `by` could capture on `square`                                                             |
+| `mirrorPosition`, `colorSwapPosition`    | contract §2.4 transforms (also `mirrorMove`, `colorSwapMove`)                                      |
+| `perft(position, depth)`, `perftDivide`  | leaf counts for move-generation checks                                                             |
 
 `Position` is immutable: `sideToMove`, `halfmove`, `fullmove`, `pieceAt(square)`,
 `pieces()`, `generalSquare(color)`, `equals(other)` (full equality, counters

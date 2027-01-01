@@ -4,26 +4,44 @@ import {
   type GameState,
   type Move,
   greedyMove,
+  isForced,
   randomFor,
   randomMove,
   search,
 } from '@xiangqi/engine';
-import type { MoveDetails, Thinker } from './bots.js';
+import type { AnalystId, MoveDetails, Thinker } from './bots.js';
 
 /**
  * Fixed depths, not times, so that a level is equally strong on every device. The
  * temperature makes the games differ; at code-easy it also makes the moves worse.
  */
+const EASY = { depth: 2, temperature: 25 } as const;
 const LEVELS = {
-  easy: { depth: 2, temperature: 25 },
+  beginner: EASY, // but see `HURRY`
+  easy: EASY,
   medium: { depth: 3, temperature: 5 },
   hard: { depth: 5, temperature: 5 },
+  veryhard: { depth: 7, temperature: 5 },
 } as const;
 
-/** As far as code-medium looks, so that a long game takes seconds rather than minutes. */
-const ANALYST_DEPTH = 3;
-/** For the few moves where that leaves a doubt. */
-const CLOSER_DEPTH = 4;
+/**
+ * How often code-beginner plays Greedy's move. A shallower search or a higher temperature
+ * does not do: it still beats Greedy every time.
+ */
+const HURRY = 0.4;
+
+/**
+ * How deep to look. First as far as code-medium, which takes about a second for a whole game,
+ * and then as far as code-hard. The closer looks see one move further.
+ */
+const ANALYSTS: Readonly<Record<AnalystId, number>> = {
+  analyst: LEVELS.medium.depth,
+  'analyst-closer': LEVELS.medium.depth + 1,
+  'analyst-deep': LEVELS.hard.depth,
+  'analyst-deep-closer': LEVELS.hard.depth + 1,
+};
+
+const isAnalyst = (bot: Thinker): bot is AnalystId => bot in ANALYSTS;
 
 /** `outOfTime` is asked regularly during a search. */
 export function think(
@@ -32,17 +50,19 @@ export function think(
   seed: number,
   outOfTime: () => boolean,
 ): MoveDetails & { readonly move: Move } {
-  if (bot === 'analyst' || bot === 'analyst-closer') {
-    let cut = false;
-    const shouldStop = (): boolean => (cut ||= outOfTime());
-    const depth = bot === 'analyst' ? ANALYST_DEPTH : CLOSER_DEPTH;
-    const { move, score, line, depth: reached } = search(game, { depth, shouldStop });
-    const { score: shallow } = search(game, { depth: ANALYST_DEPTH - 1, shouldStop });
-    return { move, score, line, depth: reached, shallow, cut };
+  if (isAnalyst(bot)) {
+    let late = false;
+    const shouldStop = (): boolean => (late ||= outOfTime());
+    const result = search(game, { depth: ANALYSTS[bot], shouldStop });
+    const { move, score, shallow, line, depth } = result;
+    // The search does not look far when there is only one move.
+    const cut = late || (game.legalMoves().length === 1 && !isForced(score));
+    return { move, score, shallow, line, depth, cut };
   }
   const random = randomFor(game, seed);
   if (bot === 'random') return { move: randomMove(game, random) };
   if (bot === 'greedy') return { move: greedyMove(game, random) };
+  if (bot === 'beginner' && random() < HURRY) return { move: greedyMove(game, random) };
   const { move, depth, score, line } = search(game, {
     ...LEVELS[bot],
     random,

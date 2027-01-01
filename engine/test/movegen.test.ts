@@ -27,6 +27,29 @@ describe('legal moves and in_check (shared/fixtures/movegen.json)', () => {
     });
   }
 
+  it('gives the moves of the other side as if it were its turn', () => {
+    for (const c of fixture.cases) {
+      const { position } = parseFen(c.fen, { mode: c.fen_mode ?? 'strict' });
+      const other = position.sideToMove === 'red' ? 'black' : 'red';
+      if (isInCheck(position)) continue; // no position could have the other side to move
+      const turned = parseFen(c.fen.replace(/ [wb] /, other === 'red' ? ' w ' : ' b '), {
+        mode: c.fen_mode ?? 'strict',
+      }).position;
+      expect(legalMoves(position, other)).toEqual(legalMoves(turned));
+      expect(legalMoves(position, position.sideToMove)).toEqual(legalMoves(position));
+    }
+    // A chariot giving check: its other moves, not the general.
+    const check = parseFen('3k5/9/9/9/9/9/9/9/4r4/4K4 w - - 0 1').position;
+    const moves = legalMoves(check, 'black').map(formatIccsMove);
+    expect(moves).toContain('e1d1');
+    expect(moves).not.toContain('e1e0');
+    // Nor a move that leaves the generals facing each other.
+    const between = parseFen('4k4/9/9/4r4/9/9/9/9/9/4K4 w - - 0 1').position;
+    const along = legalMoves(between, 'black').map(formatIccsMove);
+    expect(along).toContain('e6e5');
+    expect(along).not.toContain('e6d6');
+  });
+
   it('fixture move lists are in canonical order', () => {
     for (const c of fixture.cases) expect(c.legal_moves).toEqual([...c.legal_moves].sort());
   });

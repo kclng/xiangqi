@@ -1,5 +1,6 @@
 import { type KeyboardEvent, memo, useRef, useState } from 'react';
 import {
+  type Move,
   FILES,
   type GameState,
   type Piece,
@@ -10,6 +11,7 @@ import {
   rankOf,
   squareName,
 } from '@xiangqi/engine';
+import type { Rating } from './analysis.js';
 import { glyph, pieceName } from './text.js';
 
 /** Drawing units per board step. Intersections sit at the middle of each cell. */
@@ -35,10 +37,22 @@ const center = (square: Square, flipped: boolean): Point => {
   return { x: (col + 0.5) * CELL, y: (row + 0.5) * CELL };
 };
 
+export interface Badge {
+  readonly square: Square;
+  readonly rating: Rating;
+  readonly text: string;
+}
+
 export interface BoardProps {
   readonly game: GameState;
+  /** A move before the last one, to show as well, more faintly. */
+  readonly earlier?: Move | undefined;
+  /** How good the moves to these squares were. */
+  readonly badges?: readonly Badge[];
   readonly selected: Square | null;
   readonly targets: readonly Square[];
+  /** The selected piece cannot be moved now: its moves look different. */
+  readonly peek?: boolean;
   readonly flipped: boolean;
   readonly onTap: (square: Square) => void;
 }
@@ -47,17 +61,31 @@ export interface BoardProps {
  * The board: one drawing, and on top of it a grid of 90 invisible buttons, each
  * a full cell in size, which take all input.
  */
-export function Board({ game, selected, targets, flipped, onTap }: BoardProps) {
+export function Board({
+  game,
+  earlier,
+  badges = [],
+  selected,
+  targets,
+  peek = false,
+  flipped,
+  onTap,
+}: BoardProps) {
   const { position } = game;
   const last = game.moves.at(-1);
   const checked = game.inCheck ? position.generalSquare(position.sideToMove) : null;
 
   return (
     <div className="board">
-      <svg viewBox={`${-EDGE} 0 ${FILES * CELL + EDGE} ${RANKS * CELL + EDGE}`} aria-hidden="true">
+      <svg
+        className={peek ? 'peek' : undefined}
+        viewBox={`${-EDGE} 0 ${FILES * CELL + EDGE} ${RANKS * CELL + EDGE}`}
+        aria-hidden="true"
+      >
         <Lines />
         <Coordinates flipped={flipped} />
-        {last && <Arrow from={center(last.from, flipped)} to={center(last.to, flipped)} />}
+        {earlier && <Arrow move={earlier} flipped={flipped} faint />}
+        {last && <Arrow move={last} flipped={flipped} />}
         {last && <Corners at={center(last.from, flipped)} />}
         {position.pieces().map(({ square, piece }) => (
           <Disc key={square} piece={piece} at={center(square, flipped)} />
@@ -76,6 +104,9 @@ export function Board({ game, selected, targets, flipped, onTap }: BoardProps) {
             <circle key={square} className="target" cx={at.x} cy={at.y} r={15} />
           );
         })}
+        {badges.map((badge) => (
+          <BadgeMark key={badge.square} {...badge} at={center(badge.square, flipped)} />
+        ))}
       </svg>
       <Hits
         flipped={flipped}
@@ -84,9 +115,12 @@ export function Board({ game, selected, targets, flipped, onTap }: BoardProps) {
           const piece = position.pieceAt(square);
           const parts = [squareName(square)];
           parts.push(piece ? pieceName(piece) : 'empty');
-          if (square === selected) parts.push('selected');
+          if (square === selected) parts.push(peek ? 'showing its moves' : 'selected');
           if (square === checked) parts.push('in check');
-          if (targets.includes(square)) parts.push(piece ? 'can be captured' : 'legal move');
+          if (targets.includes(square)) {
+            if (peek) parts.push(piece ? 'could be captured' : 'could go here');
+            else parts.push(piece ? 'can be captured' : 'legal move');
+          }
           return parts.join(', ');
         }}
       />
@@ -245,15 +279,35 @@ const Ring = ({ at, kind, r = 45 }: RingProps) => (
   </g>
 );
 
-/** The way the last move went. Faint, and under the pieces. */
-const Arrow = ({ from, to }: { from: Point; to: Point }) => {
+/** At the upper right of the piece, and always inside the board. */
+const BadgeMark = ({ at, rating, text }: Badge & { at: Point }) => {
+  const width = Math.max(44, 18 * text.length + 14);
+  const x = Math.min(at.x + 34, FILES * CELL - width / 2 - 2);
+  const y = Math.max(at.y - 34, 24);
+  return (
+    <g className={`badge ${rating}`} transform={`translate(${x} ${y})`}>
+      <rect x={-width / 2} y={-22} width={width} height={44} rx={22} />
+      <text y={11}>{text}</text>
+    </g>
+  );
+};
+
+interface ArrowProps {
+  readonly move: Move;
+  readonly flipped: boolean;
+  readonly faint?: boolean;
+}
+
+/** The way a move went. See-through, and under the pieces. */
+const Arrow = ({ move, flipped, faint = false }: ArrowProps) => {
+  const [from, to] = [center(move.from, flipped), center(move.to, flipped)];
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
   const tip = length - 47; // at the edge of the piece
   const neck = tip - 34;
   return (
     <path
-      className="arrow"
+      className={faint ? 'arrow faint' : 'arrow'}
       d={`M0 -9H${neck}V-26L${tip} 0L${neck} 26V9H0A9 9 0 0 1 0 -9Z`}
       transform={`translate(${from.x} ${from.y}) rotate(${angle})`}
     />

@@ -158,10 +158,15 @@ export function boardOf(position: Position): Board {
  * Board-legal moves for the side to move, in canonical order (sorted by ICCS
  * text). A position whose game is already over (repetition, the no-capture
  * rule) still lists its moves here; the game state decides that.
+ *
+ * With `color`, the moves that side would have if it were its turn. They never take the
+ * other general, even one that is in check.
  */
-export function legalMoves(position: Position): Move[] {
+export function legalMoves(position: Position, color: Color = position.sideToMove): Move[] {
   const packed: number[] = [];
-  unwrap(position).clone().legal(packed);
+  const board = unwrap(position).clone();
+  board.side = sideFromColor(color);
+  board.legal(packed);
   return sortMoves(packed.map((m) => ({ from: moveFrom(m), to: moveTo(m) })));
 }
 

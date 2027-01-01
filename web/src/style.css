@@ -10,6 +10,7 @@
   --black: #23211f;
   --ivory: #fff6e2;
   --mark: #14493c;
+  --peek: #7a5c3a;
   --focus: #1f6f5c;
   --warning: #9a3412;
 
@@ -55,7 +56,7 @@ main {
    */
   --wide: calc(100vw - max(6px, env(safe-area-inset-left)) - max(6px, env(safe-area-inset-right)));
   --smallest: min(var(--wide), 220px);
-  --rest: 200px;
+  --rest: 212px;
   --board: max(var(--smallest), min(var(--wide), (var(--free) - var(--rest)) * 0.9, 640px));
 
   display: grid;
@@ -73,16 +74,60 @@ main {
 
 /* The analysis has more to say below the board. */
 main.reviewing {
-  --rest: 236px;
+  --rest: 262px;
 }
 
-/* The result. While the game is on, the players' lines say whose turn it is. */
-.status {
+/* What just happened: the last move, or the result. Always two lines high. */
+.action {
+  display: flex;
   flex: none;
-  margin: 8px 0 0;
-  font-weight: 600;
-  line-height: 20px;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0 0;
+  padding: 3px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--control);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.action p {
+  margin: 0;
+}
+
+.action b,
+.action span {
+  display: block;
+}
+
+/* A small round piece, or a player's picture in the same colors. */
+.disc {
+  flex: none;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 2px solid;
+  border-radius: 50%;
+  font:
+    700 16px/24px 'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    'Noto Sans CJK SC',
+    sans-serif;
   text-align: center;
+}
+
+.disc.red {
+  background: var(--ivory);
+  color: var(--red);
+}
+
+.disc.black {
+  border-color: var(--ivory);
+  background: var(--black);
+  color: var(--ivory);
 }
 
 /* A player, above or below the board. */
@@ -98,25 +143,6 @@ main.reviewing {
 .player.active {
   background: var(--focus);
   color: var(--page);
-}
-
-.picture {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border: 2px solid;
-  border-radius: 50%;
-}
-
-.picture.red {
-  background: var(--ivory);
-  color: var(--red);
-}
-
-.picture.black {
-  border-color: var(--muted);
-  background: var(--black);
-  color: var(--ivory);
 }
 
 .picture svg {
@@ -176,30 +202,13 @@ main.reviewing {
   flex-shrink: 0;
 }
 
-.captured i {
+.captured .disc {
   display: block;
   width: 19px;
   height: 19px;
-  border: 1.5px solid;
-  border-radius: 50%;
-  font:
-    700 11px/16px 'PingFang SC',
-    'Hiragino Sans GB',
-    'Microsoft YaHei',
-    'Noto Sans CJK SC',
-    sans-serif;
-  text-align: center;
-}
-
-.captured .red {
-  background: var(--ivory);
-  color: var(--red);
-}
-
-.captured .black {
-  border-color: var(--ivory);
-  background: var(--black);
-  color: var(--ivory);
+  border-width: 1.5px;
+  font-size: 11px;
+  line-height: 16px;
 }
 
 /* For screen readers only. */
@@ -350,9 +359,59 @@ main.reviewing {
   stroke-width: 3;
 }
 
+/* A piece that cannot be moved now: brown and hollow in place of green and solid. */
+.peek .ring.selected,
+.peek .ring.capture {
+  stroke: var(--peek);
+}
+
+.peek .target {
+  fill: var(--ivory);
+  fill-opacity: 0.45;
+  stroke: var(--peek);
+  stroke-width: 4;
+}
+
 .arrow {
   fill: #0a3d78;
   opacity: 0.3;
+}
+
+/* How good a move was. The text below the board says it in a word. */
+.badge rect {
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.badge text {
+  fill: #fff;
+  font-size: 32px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.badge.blunder rect {
+  fill: #b3261e;
+}
+
+.badge.poor rect {
+  fill: #f2c230;
+}
+
+.badge.poor text {
+  fill: #2b2100;
+}
+
+.badge.standard rect {
+  fill: #2e7d32;
+}
+
+.badge.strong rect {
+  fill: #1f5fbf;
+}
+
+.arrow.faint {
+  opacity: 0.2;
 }
 
 .corners {
@@ -376,8 +435,9 @@ main.reviewing {
 
 .controls button {
   flex: 1 1 auto;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 4px; /* all five fit in one row on a 320px screen */
+  padding: 0 4px; /* all six fit in one row on a 320px screen */
   border: 1px solid var(--edge);
   border-radius: 8px;
   background: var(--control);
@@ -389,15 +449,37 @@ main.reviewing {
   touch-action: manipulation;
 }
 
-@media (max-width: 340px) {
+@media (max-width: 389px) {
   .controls {
     gap: 4px;
   }
 
   .controls button {
     padding: 0 2px;
+  }
+}
+
+@media (max-width: 340px) {
+  .action .disc {
+    display: none;
+  }
+
+  .controls button {
+    min-width: 0;
     font-size: 0.875rem;
   }
+}
+
+.controls .icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .controls button[aria-disabled='true'] {
@@ -477,7 +559,7 @@ main.reviewing {
 }
 
 /* On short screens the moves need the room. It is back with the next game. */
-@media (orientation: portrait) and (max-height: 640px) {
+@media (orientation: portrait) and (max-height: 700px) {
   .foot.playing {
     display: none;
   }
@@ -583,10 +665,10 @@ main.reviewing {
   font-size: 0.875rem;
 }
 
-/* The ones without a plan on the left, the ones that search on the right. */
+/* From the gentlest to the strongest, down the left and then down the right. */
 .bots {
   display: grid;
-  grid-template: repeat(3, auto) / 1fr 1fr;
+  grid-template: repeat(4, auto) / 1fr 1fr;
   grid-auto-flow: column;
 }
 
@@ -654,12 +736,18 @@ main.reviewing {
   font-weight: 700;
 }
 
+@media (orientation: portrait) and (max-height: 480px) {
+  .moves {
+    margin-top: 0;
+  }
+}
+
 /* The analysis of a finished game. */
 .graph {
   position: relative;
-  flex: 1 1 72px;
+  flex: 1 1 96px;
   min-height: 36px;
-  max-height: 120px;
+  max-height: 170px;
   margin: 8px 8px 0; /* room for a mark at either end */
   border-radius: 4px;
   background: var(--control);
@@ -757,6 +845,10 @@ main.reviewing {
   bottom: 1px;
   margin: 0;
   color: var(--muted);
+  /* The line is already there during the deeper pass. */
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--control);
   font-size: 0.75rem;
   pointer-events: none;
 }
@@ -787,7 +879,7 @@ main.reviewing {
   }
 
   .bots {
-    grid-template: auto auto / repeat(3, 1fr);
+    grid-template: auto auto / repeat(4, auto);
     grid-auto-flow: row;
   }
 

@@ -205,3 +205,37 @@ mistakes with the better move, and games between two people too. Soft-ratified b
    captured pieces. The player is called "user" next to a bot. The side to move is lit up.
    This replaces the line at the top; the result appears below the board.
 6. **A faint arrow shows the last move** (Kevin), next to the corner marks.
+
+## Milestone 2, PR 7
+
+Kevin played code-easy on the iPhone, found it hard, and asked for something easier.
+Proposed:
+
+1. **A new bot, `code-beginner`, below code-easy.** Making code-easy itself weaker would
+   leave too big a step up to code-medium, which already wins 96 of 100 games against it.
+2. **It plays Greedy's move 2 times in 5**, and otherwise searches like code-easy. So it
+   takes protected pieces and leaves its own hanging, as beginners do.
+3. **The player's last move keeps a fainter arrow after the bot has answered** (Kevin). The
+   bots are fast, so it was gone at once. Not between two people.
+4. **Tapping a piece that cannot be moved now shows its moves** (Kevin), in brown with
+   hollow dots, not green with solid ones. That goes for the other side's pieces, and for
+   one's own while the bot thinks. Tapping such a dot plays nothing. It shows only the
+   rules, so it is no hint. Once the game is over, pieces no longer react.
+5. **Redo next to undo** (Kevin). It brings back what the last undo took, against a bot a
+   full round, until another move is played. It is not saved, so a reload forgets it. Both
+   buttons are icons, since six words do not fit on a small phone.
+6. **A box below the buttons says what just happened, in English and Chinese** (Kevin): the
+   last move with what it took and whether it gives check, or the result. The Chinese line
+   uses the coordinates on the board, not the traditional notation such as 炮二平五.
+7. **The analysis rates every move, and labels the last move of each side on the board**
+   (Kevin). The number is what the move gave away against the best one, in soldiers, with
+   leads beyond 10 counted as 10, and "??" a forced win missed or allowed. Limits, agreed
+   with Kevin: blue (strong) is the computer's own move or one as good, green (standard)
+   gave away less than 1 soldier, yellow (poor) 1 to 2, and red (blunder) 2 or more. A move
+   that was the only one is green. The graph marks only blunders.
+8. **A new top level, `code-veryhard`, looks 7 plies deep, and code-hard stays at 5**
+   (Kevin), since code-hard is fast on the iPhone.
+9. **The analysis looks as deep as code-hard** (Kevin), after a quick first pass as before.
+   In two bot games the deeper pass changed 13 of 60 and 21 of 56 ratings. Most went between
+   strong and standard, but four moves rated strong were blunders. Games of 34 to 118 plies
+   took 8 to 13 s on the server. There is no limit on the whole analysis, but Done stops it.

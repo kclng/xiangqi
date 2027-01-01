@@ -21,7 +21,7 @@ export function Player({ side, opponent, game, active, text }: Props) {
   const pieces = captured(game, side);
   return (
     <div className={active ? 'player active' : 'player'}>
-      <span className={`picture ${side}`} aria-hidden="true">
+      <span className={`disc picture ${side}`} aria-hidden="true">
         <svg viewBox="0 0 24 24">{PICTURES[bot ?? 'user']}</svg>
       </span>
       <span className="name">
@@ -41,7 +41,7 @@ export function Player({ side, opponent, game, active, text }: Props) {
 /** Pieces of a kind overlap. `last` is the one on top. */
 const Taken = ({ piece, last }: { piece: Piece; last: boolean }) => (
   <span className={last ? 'last' : undefined}>
-    <i className={piece.color} lang="zh-Hans">
+    <i className={`disc ${piece.color}`} lang="zh-Hans">
       {glyph(piece)}
     </i>
   </span>
@@ -88,7 +88,14 @@ const PICTURES: Readonly<Record<BotId | 'user', ReactNode>> = {
       ))}
     </>
   ),
-  // The same robot, less and less friendly.
+  // The same robot, less and less friendly. The beginner is surprised by everything.
+  beginner: (
+    <Robot>
+      <circle cx="9" cy="12.3" r="1.6" />
+      <circle cx="15" cy="12.3" r="1.6" />
+      <circle className="solid" cx="12" cy="16.8" r="1.3" />
+    </Robot>
+  ),
   easy: (
     <Robot>
       <circle className="solid" cx="9" cy="12.5" r="1.4" />
@@ -109,6 +116,15 @@ const PICTURES: Readonly<Record<BotId | 'user', ReactNode>> = {
       <circle className="solid" cx="9" cy="13.7" r="1.2" />
       <circle className="solid" cx="15" cy="13.7" r="1.2" />
       <path d="M8.5 17.4q3.5-1.8 7 0" />
+    </Robot>
+  ),
+  veryhard: (
+    <Robot>
+      <path d="M4.5 9L3 4.5l4 3.5M19.5 9L21 4.5l-4 3.5" />
+      <path d="M7 11l3.6 1.8M17 11l-3.6 1.8" />
+      <circle className="solid" cx="9" cy="13.6" r="1.2" />
+      <circle className="solid" cx="15" cy="13.6" r="1.2" />
+      <path d="M7.8 17.6l1.4-1.4 1.4 1.4 1.4-1.4 1.4 1.4 1.4-1.4 1.4 1.4" />
     </Robot>
   ),
 };

@@ -8,20 +8,15 @@ reason. Remove an item once it is done.
 
 From PR 2b:
 
-- **Transposition table and Zobrist hash**, only if the search turns out too slow on the
-  iPhone. Plain alpha-beta reaches depth 6 in about 2 s on a server. Repetition does not
-  need a hash: it uses the exact `positionKey`.
+- **Transposition table and Zobrist hash**, only for looking deeper than 6 plies. The iPhone is
+  fast enough without. Repetition does not need a hash: it uses the exact `positionKey`.
 
 From Milestone 2, PR 3:
 
-- **Measure code-hard on the iPhone.** Kevin's first test (2026-12-31): code-easy answers
-  without a noticeable wait. No times for code-medium and code-hard yet. The app shows how long each move took, next to
-  the bot's name. Depth 5 is a guess from the server. Choose by
-  the slowest moves, not the typical ones. A level is only equally strong on every device if
-  the 60 s cap never cuts it short. If the iPhone is 2 to 4 times slower than the server,
-  depth 6 could take up to about 50 s, so depth 5 is the likelier top level.
-- **Allocations in the search** (`placementKey` builds a string for every move), only if the
-  iPhone turns out too slow.
+- **Measure code-veryhard on the iPhone.** Depth 7 takes 1 to 25 s a move on the server, and
+  once more than 35 s. code-hard (depth 5) was usually under 0.2 s on the iPhone (Kevin,
+  2027-01-01), 2 to 3 times faster than the server. On a slow phone the 60 s cap may cut a
+  search short, and then code-veryhard plays the best move of depth 6.
 
 From Milestone 2, PR 1:
 
@@ -41,6 +36,8 @@ From Milestone 2, PR 1:
     while it thinks: it carries on afterwards.
   - Dragging through the graph of the analysis, and tapping its marks, works and does not
     scroll the page. Note how long the analysis of a long game takes.
+  - Tapping the other side's pieces shows where they can go, clearly different from one's own
+    moves. The box with the last move is easy to read in both languages.
   - The new game dialog fits in both orientations, and undo takes back a full round.
 - **Licenses of code in the worker** are missing from `licenses.txt`: Vite lists only what
   the page's own script bundles. Today the worker holds nothing but our engine. Solve it
@@ -53,9 +50,8 @@ From Milestone 2, PR 1:
 - **A link cut inside its last number** opens with a wrong move number. That changes little:
   only the numbering of the moves.
 - **After the iPhone test, decide:**
-  - whether code-easy is easy enough for a casual player. Even at depth 1 with temperature 100, the
-    search beat Greedy 200 to 0, so a gentler level needs another idea, such as playing
-    Greedy's or a random move now and then;
+  - whether code-beginner is easy enough for a casual player. If not, raise `HURRY` in
+    `web/src/brain.ts`;
   - whether a linked position can be played against a bot (it always opens as a game
     between two people now);
   - whether to show how far a bot has got while it thinks (`search` would need a callback
@@ -67,8 +63,27 @@ From Milestone 2, PR 1:
 
 ## Ideas and later plans
 
+- **Learning mode** (Kevin, 2027-01-01), for a following PR. A button during a game that turns
+  on:
+  - an evaluation bar at the side of the board, which moves smoothly from move to move;
+  - hints from a bot the player can choose, in stages. First a subtle one, such as "look for a
+    hanging piece", "protect your own pieces", "develop your pieces" or "stop the opponent's
+    tempo", or about a certain threat, such as one by a cannon. A second button then suggests a
+    move;
+  - with a cannon selected, its screens; with a horse selected, its legs and which are blocked.
+
+  To settle then: this is the exception to showing no scores or hints during a game (Milestone 2,
+  PR 4 decision 5 and PR 6 decision 1), so the mode should be off by default, and perhaps be noted
+  with the game. The hints need a way to tell why a move is good: attacked and unprotected
+  pieces, undeveloped chariots and horses, checks and threats. Screens and legs come from the
+  rules alone.
+
 - **Known limits of the analysis:** resigning a won game is not pointed out. At 320×454
-  (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis.
+  (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis. A failure, the
+  "not saved" warning and a long verdict together may scroll a small screen, and at 320 px
+  a very long row of captured pieces is squeezed.
+- **Traditional Chinese notation** (炮二平五) for the last move and the move list, in place of or
+  next to the coordinates.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
 - **International chess as a second game** (Kevin, 2026-12-31). To be planned, then built,

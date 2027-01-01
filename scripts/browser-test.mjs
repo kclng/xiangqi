@@ -103,7 +103,9 @@ const tests = {
     await app.tab.evaluate(() => window.hold());
     await app.tap('h2', 'e2');
     await app.status('code-medium is thinking');
-    await app.tap('h9', 'g7'); // not the player's pieces
+    await app.tap('h9'); // not the player's piece: only shows its moves
+    await app.tab.locator('.hits [aria-label="g7, empty, could go here"]').waitFor();
+    await app.tap('g7');
     await app.tab.evaluate(() => window.release());
     await app.count(2);
     await app.status('Your move');
@@ -112,6 +114,11 @@ const tests = {
     await app.status('Your move');
     await app.tab.locator('.player.active', { hasText: 'your move' }).waitFor();
     assert.deepEqual(await app.moves(), before);
+    await app.button('Undo').tap();
+    await app.count(0);
+    await app.button('Redo').tap();
+    await app.count(2);
+    assert.deepEqual(await app.moves(), before, 'redo');
     await app.button('Undo').tap();
     await app.count(0);
     await app.tap('h2', 'e2');
@@ -185,6 +192,8 @@ const tests = {
     await app.verdict('2. Red a0a1');
     await app.tab.getByText('Better: h9h8').waitFor();
     await app.tab.locator('.progress').waitFor({ state: 'detached' });
+    // Both sides' last moves were blunders, and are labelled as such.
+    assert.equal(await app.tab.locator('.badge.blunder').count(), 2);
     await app.button('Previous move').tap();
     await app.verdict('1. Black b9c7');
     await app.button('Better move').tap();
@@ -231,6 +240,7 @@ const tests = {
     await app.button('Analyze').tap();
     const retry = app.button('The analysis stopped. Try again');
     await retry.waitFor();
+    assert.ok(await retry.evaluate((button) => button === document.activeElement));
     const below = await app.tab.evaluate(
       () => document.documentElement.scrollHeight - window.innerHeight,
     );
@@ -238,6 +248,8 @@ const tests = {
     await app.tab.evaluate(() => (window.broken = false));
     await retry.tap();
     await app.tab.getByText('Better: h9h8').waitFor();
+    await app.tab.locator('.progress').waitFor({ state: 'detached' });
+    assert.equal(await retry.count(), 0);
     return app;
   },
 
