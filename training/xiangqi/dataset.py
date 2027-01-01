@@ -116,11 +116,12 @@ class Positions:
         return _checked(Positions(**typed, sources=[self.sources[i] for i in used]))
 
     def games_by_source(self) -> list[tuple[dict[str, Any], int]]:
-        """How many games are from where, most first. Games that differ only in their `seed` are
-        from the same place."""
+        """How many games are from where, most first. Games that differ only in their `seed` or
+        `opening` are from the same place."""
         found: Counter[str] = Counter()
         for i, count in enumerate(np.bincount(self.source, minlength=len(self.sources))):
-            place = {name: x for name, x in self.sources[i].items() if name != "seed"}
+            source = self.sources[i]
+            place = {name: x for name, x in source.items() if name not in ("seed", "opening")}
             found[json.dumps(place, sort_keys=True)] += int(count)
         return [(json.loads(place), count) for place, count in found.most_common()]
 

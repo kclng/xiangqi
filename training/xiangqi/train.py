@@ -18,7 +18,7 @@ import platform
 import shutil
 import signal
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, fields
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,6 +38,9 @@ from .model import Network, Shape
 from .report import write_report
 
 CHECKPOINT = "checkpoint-v1"
+# What is measured of every position: whether it has a move to learn, the policy loss, whether the
+# first choice is that move, whether it has a value to learn, and the value loss.
+_MEASURED = ("moves", "policy", "best", "values", "value")
 
 
 @dataclass(frozen=True)
@@ -163,6 +166,7 @@ class Run:
         self._sources = positions.games_by_source()
         self._games = len(positions.keys)
         self._game = positions.game
+        self._keys = positions.keys
         self.data = Data(positions, device)
         held_back = positions.held_back()
         self.training = torch.from_numpy(np.flatnonzero(~held_back)).to(device)
@@ -242,37 +246,41 @@ class Run:
         return found.detach()
 
     @torch.no_grad()
+    def _measured(self, rows: Tensor) -> Iterator[tuple[Tensor, Tensor]]:
+        """For a part of the positions at a time: their value to learn, and for each position what
+        `_MEASURED` says. As it would play: with the averages for normalization."""
+        self.network.eval()
+        for part in torch.split(rows, self.settings.batch):
+            batch = self.data.batch(part, torch.zeros(len(part), dtype=torch.bool).to(self.device))
+            policy, value = self._answers(batch)
+            found = losses(policy, value, batch)
+            learned = batch.chances.sum(1) > 0
+            right = legal_logits(policy, batch).argmax(1) == batch.chances.argmax(1)
+            columns = (
+                learned,
+                found.policy,
+                right & learned,
+                batch.value.sum(1) > 0,
+                found.value,
+                batch.legal.sum(1).log() * learned,
+            )
+            yield batch.value, torch.stack([column.double() for column in columns])
+
     def measure(self, rows: Tensor) -> dict[str, float | None]:
-        """How good the network is, as it would play: with the averages for normalization.
+        """How good the network is at this step.
 
         `policy` and `value` are losses. `uniform` is the policy loss of playing any legal move,
         and `guess` the value loss of always giving the same chances, those of all positions
         together. A network has to be better than these two to know anything. `best` is how often
         the network's first choice is the one to learn. None without any position to measure it
-        with.
+        with. What they mean exactly is in `terms.md`.
         """
-        self.network.eval()
-        sums = torch.zeros(5, dtype=torch.float64, device=self.device)
+        sums = torch.zeros(len(_MEASURED) + 1, dtype=torch.float64, device=self.device)
         results = torch.zeros(3, dtype=torch.float64, device=self.device)
-        for part in torch.split(rows, self.settings.batch):
-            batch = self.data.batch(part, torch.zeros(len(part), dtype=torch.bool).to(self.device))
-            policy, value = self._answers(batch)
-            found = losses(policy, value, batch)
-            logits = legal_logits(policy, batch)
-            learned = batch.chances.sum(1) > 0
-            right = logits.argmax(1) == batch.chances.argmax(1)
-            sums += torch.stack(
-                [
-                    learned.sum(),
-                    found.policy.sum(),
-                    (batch.legal.sum(1).log() * learned).sum(),
-                    (right & learned).sum(),
-                    found.value.sum(),
-                ]
-            )
-            results += batch.value.sum(0)
-        moves, policy_sum, uniform, best, value_sum = sums.tolist()
-        values = round(results.sum().item())
+        for value, columns in self._measured(rows):
+            sums += columns.sum(1)
+            results += value.sum(0)
+        moves, policy_sum, best, values, value_sum, uniform = sums.tolist()
         guess = -torch.xlogy(results, results / values).sum().item() if values else 0.0
         return {
             "policy": policy_sum / moves if moves else None,
@@ -280,6 +288,21 @@ class Run:
             "best": best / moves if moves else None,
             "value": value_sum / values if values else None,
             "guess": guess / values if values else None,
+        }
+
+    def by_game(self, rows: Tensor) -> dict[str, list[float]]:
+        """The sums of `_MEASURED` for each game, under its key.
+
+        To compare two networks, whole games have to be the unit: the positions of one are too
+        much alike to count as many.
+        """
+        columns = torch.cat([columns for _, columns in self._measured(rows)], 1).cpu().numpy()
+        keys = self._keys[self._game[rows.cpu().numpy()]]
+        games, which = np.unique(keys, return_inverse=True)
+        sums = [np.bincount(which, column, len(games)) for column in columns[: len(_MEASURED)]]
+        return {
+            f"{key:016x}": [round(float(x), 4) for x in row]
+            for key, row in zip(games.tolist(), np.stack(sums, 1), strict=True)
         }
 
     def save(self, path: Path) -> None:
@@ -363,7 +386,8 @@ def train(run: Run, folder: Path, every: int, sample: int, should_stop: Callable
             write_report([folder])
         return True
 
-    choose = torch.Generator().manual_seed(_seed(run.settings.seed, 2))
+    # The same ones for every seed, so that runs with the same data can be compared on the way.
+    choose = torch.Generator().manual_seed(_seed(0, 2))
     seen, unseen = (
         rows[torch.randperm(len(rows), generator=choose)[:sample].to(run.device)]
         for rows in (run.training, run.held_back)
@@ -489,6 +513,8 @@ def main(arguments: list[str] | None = None) -> None:
         for number, handler in zip((signal.SIGINT, signal.SIGTERM), before, strict=True):
             signal.signal(number, handler)
     if done:
+        games = {"measured": _MEASURED, "games": run.by_game(run.held_back)}
+        replace_text(folder / "unseen.json", json.dumps(games) + "\n")
         network = halve(to_onnx(run.network))
         replace_file(folder / "network.onnx", lambda file: file.write(network.SerializeToString()))
     print("done" if done else f"stopped after step {run.step}")
