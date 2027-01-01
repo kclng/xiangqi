@@ -689,15 +689,11 @@ main.reviewing {
   font-size: 0.875rem;
 }
 
-/* The ones without a plan on the left, the ones that search on the right. */
+/* From the gentlest to the strongest, down the left and then down the right. */
 .bots {
   display: grid;
   grid-template: repeat(4, auto) / 1fr 1fr;
   grid-auto-flow: column;
-}
-
-.bots label:nth-child(n + 4) {
-  grid-column: 2;
 }
 
 /* As high as the longest text needs, at any text size. */
@@ -905,14 +901,6 @@ main.reviewing {
   .bots {
     grid-template: auto auto / repeat(4, auto);
     grid-auto-flow: row;
-  }
-
-  .bots label:nth-child(n + 4) {
-    grid-column: auto;
-  }
-
-  .bots label:nth-child(4) {
-    grid-column: 1;
   }
 
   .answers {

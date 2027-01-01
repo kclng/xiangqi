@@ -45,6 +45,11 @@ export const BOTS = {
     about: 'Like code-medium, but looks 5 moves ahead, so it takes longer to think.',
     quip: 'Knows what you are about to do, and is a little disappointed.',
   },
+  veryhard: {
+    name: 'code-veryhard',
+    about: 'Looks 7 moves ahead. Takes several seconds a move, and longer on a slow phone.',
+    quip: 'Has already finished this game. Is waiting for you to catch up.',
+  },
 } as const;
 
 export type BotId = keyof typeof BOTS;

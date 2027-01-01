@@ -66,20 +66,23 @@ The app imports the engine's TypeScript source through an alias (in
 | code-easy     | search 2 plies deep, temperature 25, so it also picks somewhat worse moves |
 | code-medium   | search 3 plies deep, temperature 5, which only varies its games            |
 | code-hard     | search 5 plies deep, temperature 5                                         |
+| code-veryhard | search 7 plies deep, temperature 5                                         |
 
 The names, descriptions and jokes are in `src/bots.ts`. `code-` stands for a search written by
 hand; bots with a neural network will get a prefix of their own. The saved ids are
-`beginner`, `easy`, `medium` and `hard`.
+`beginner`, `easy`, `medium`, `hard` and `veryhard`.
 
 The dialog calls a ply a "move": code-medium looks at its own move, the reply, and its next
 move. Results of `scripts/bot-match.mjs`, which plays the bots as the app sets them up, with
 alternating colors and one seed per game:
 
-| Match                    | Seeds    | Wins | Losses | Draws |
-| ------------------------ | -------- | ---- | ------ | ----- |
-| code-easy v. Greedy      | 1 to 100 | 100  | 0      | 0     |
-| code-medium v. code-easy | 1 to 100 | 96   | 1      | 3     |
-| code-hard v. code-medium | 1 to 18  | 17   | 1      | 0     |
+| Match                      | Seeds    | Wins | Losses | Draws |
+| -------------------------- | -------- | ---- | ------ | ----- |
+| code-beginner v. Greedy    | 1 to 100 | 90   | 4      | 6     |
+| code-easy v. code-beginner | 1 to 100 | 100  | 0      | 0     |
+| code-easy v. Greedy        | 1 to 100 | 100  | 0      | 0     |
+| code-medium v. code-easy   | 1 to 100 | 96   | 1      | 3     |
+| code-hard v. code-medium   | 1 to 18  | 17   | 1      | 0     |
 
 - **Every game has a random seed**, saved with it. After a reload, or an undo and the same
   move, the bot plays the same reply.

@@ -20,6 +20,7 @@ const LEVELS = {
   easy: { depth: 2, temperature: 25 },
   medium: { depth: 3, temperature: 5 },
   hard: { depth: 5, temperature: 5 },
+  veryhard: { depth: 7, temperature: 5 },
 } as const;
 
 /**

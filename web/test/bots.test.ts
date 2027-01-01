@@ -5,6 +5,7 @@ import {
   greedyMove,
   parseIccsMove,
   parseSquare,
+  parseFen,
   randomFor,
 } from '@xiangqi/engine';
 import { BotPlayer } from '../src/bot-player.js';
@@ -18,26 +19,25 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 const later = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
 const start = GameState.start();
+/** Few enough pieces that even code-veryhard is done at once. */
+const few = GameState.start(parseFen('3k1a3/4a4/9/p8/9/9/P8/9/4A4/3AK4 w - - 0 1').position);
 
 describe('think', () => {
   const never = (): boolean => false;
-  it.each(BOT_IDS)(
-    '%s plays a legal move, the same one for the same seed',
-    (bot) => {
-      const { move } = think(bot, start, 3, never);
-      expect(start.legalMoves()).toContainEqual(move);
-      expect(think(bot, start, 3, never).move).toEqual(move);
-    },
-    20_000,
-  ); // code-hard takes a second or two, or more on a busy machine
+  it.each(BOT_IDS)('%s plays a legal move, the same one for the same seed', (bot) => {
+    const { move } = think(bot, few, 3, never);
+    expect(few.legalMoves()).toContainEqual(move);
+    expect(think(bot, few, 3, never).move).toEqual(move);
+  });
 
   it('each level looks as far ahead as the app says, and varies its games', () => {
     for (const [bot, depth] of [
       ['easy', 2],
       ['medium', 3],
       ['hard', 5],
+      ['veryhard', 7],
     ] as const) {
-      expect(think(bot, start, 1, never).depth).toBe(depth);
+      expect(think(bot, few, 1, never).depth).toBe(depth);
     }
     const moves = new Set<string>();
     for (let seed = 0; seed < 20; seed++) {

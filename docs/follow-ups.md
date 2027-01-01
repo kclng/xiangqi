@@ -13,11 +13,10 @@ From PR 2b:
 
 From Milestone 2, PR 3:
 
-- **Should code-hard look 6 plies deep?** Kevin measured it on the iPhone (2026-12-31 and
-  2027-01-01): usually under 0.2 s a move at depth 5, and code-easy has no noticeable wait.
-  That is faster than the server (0.7 s in the opening), where depth 6 takes about 2 s
-  typically. Choose by the slowest moves, and by other phones than this one: a level is only
-  equally strong on every device if the 60 s cap never cuts it short.
+- **Measure code-veryhard on the iPhone.** Depth 7 takes 1 to 25 s a move on the server, and
+  once more than 35 s. code-hard (depth 5) was usually under 0.2 s on the iPhone (Kevin,
+  2027-01-01), 2 to 3 times faster than the server. On a slow phone the 60 s cap may cut a
+  search short, and then code-veryhard plays the best move of depth 6.
 
 From Milestone 2, PR 1:
 
@@ -63,6 +62,21 @@ From Milestone 2, PR 1:
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
 ## Ideas and later plans
+
+- **Learning mode** (Kevin, 2027-01-01), for a following PR. A button during a game that turns
+  on:
+  - an evaluation bar at the side of the board, which moves smoothly from move to move;
+  - hints from a bot the player can choose, in stages. First a subtle one, such as "look for a
+    hanging piece", "protect your own pieces", "develop your pieces" or "stop the opponent's
+    tempo", or about a certain threat, such as one by a cannon. A second button then suggests a
+    move;
+  - with a cannon selected, its screens; with a horse selected, its legs and which are blocked.
+
+  To settle then: this is the exception to showing no scores or hints during a game (Milestone 2,
+  PR 4 decision 5 and PR 6 decision 1), so the mode should be off by default, and perhaps be noted
+  with the game. The hints need a way to tell why a move is good: attacked and unprotected
+  pieces, undeveloped chariots and horses, checks and threats. Screens and legs come from the
+  rules alone.
 
 - **Known limits of the analysis:** resigning a won game is not pointed out. At 320×454
   (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis. A failure, the

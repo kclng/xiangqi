@@ -118,4 +118,13 @@ const PICTURES: Readonly<Record<BotId | 'user', ReactNode>> = {
       <path d="M8.5 17.4q3.5-1.8 7 0" />
     </Robot>
   ),
+  veryhard: (
+    <Robot>
+      <path d="M4.5 9L3 4.5l4 3.5M19.5 9L21 4.5l-4 3.5" />
+      <path d="M7 11l3.6 1.8M17 11l-3.6 1.8" />
+      <circle className="solid" cx="9" cy="13.6" r="1.2" />
+      <circle className="solid" cx="15" cy="13.6" r="1.2" />
+      <path d="M7.8 17.6l1.4-1.4 1.4 1.4 1.4-1.4 1.4 1.4 1.4-1.4 1.4 1.4" />
+    </Robot>
+  ),
 };

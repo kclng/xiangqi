@@ -228,6 +228,8 @@ Proposed:
    coordinates on the board, not the traditional notation such as 炮二平五.
 7. **The analysis rates every move, and labels the last move of each side on the board**
    (Kevin). The number is what the move gave away against the best one, in soldiers, and "??" a
-   forced win missed or allowed. Proposed limits: blue (strong) is the computer's own move or one
+   forced win missed or allowed. Limits, agreed with Kevin: blue (strong) is the computer's own move or one
    as good, green (standard) gave away less than 1 soldier, yellow (poor) 1 to 2, and red
    (blunder) 2 or more. A move that was the only one is green. The graph marks only blunders.
+8. **A new top level, `code-veryhard`, looks 7 plies deep, and code-hard stays at 5** (Kevin),
+   since code-hard is fast on the iPhone.
