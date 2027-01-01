@@ -1,6 +1,7 @@
 # Plan: international chess as a second game
 
-Approved by Kevin on 2027-01-01. Reviewed afterwards by five agents and by Muse, whose points are in here. Nothing is built yet.
+Approved by Kevin on 2027-01-01. Reviewed afterwards by five agents and by Muse, whose points are in here. The trial passed on
+2027-01-01 (below); PR 1 is being built.
 Sizes are estimates of added and changed lines, with tests. All example positions were checked with an independent library.
 
 ## In short
@@ -10,7 +11,9 @@ Sizes are estimates of added and changed lines, with tests. All example position
 - **App: the same source, built twice.** Shared code imports the game by a neutral name. Each build puts its game there.
 - **Chess has its own page** and its own saved game. The Xiangqi address, links and saves stay as they are.
 - **No chess training now.** Xiangqi has to show first that training works.
-- **It starts after the evals PR is merged.** At most one chess PR is open at a time, and one for Xiangqi's training goes first.
+- **It starts now, next to Xiangqi** (Kevin, 2027-01-01). At most one chess PR is open at a time. If a Xiangqi PR is open too,
+  that one is reviewed first.
+- **PRs 4 to 6 begin only once the network bot for Xiangqi is merged.** From PR 4 until PR 6 is merged, nobody else changes the app.
 
 ## Decided by Kevin
 
@@ -36,7 +39,8 @@ Sizes are estimates of added and changed lines, with tests. All example position
 | 9     | Chess learning mode                                                    | 1,000 | low              |
 | later | Ratings for the chess bots                                             | 1,500 | needs free cores |
 
-**In every PR up to 9:** no change in `engine/`, `training/`, `evaluation/`, Xiangqi's fixtures and `docs/contract.md`. In PRs 1 to 4,
+**In every PR up to 9:** no change in `engine/`, `training/`, `evaluation/`, Xiangqi's fixtures, `docs/contract.md`,
+`docs/decisions.md` and `docs/follow-ups.md`. Chess decisions and open points go into `docs/chess-decisions.md`. In PRs 1 to 4,
 every file of the built app keeps its hash. From PR 7 on, every file outside the chess page does, except for the PR with the links.
 
 **How we show that:** `scripts/same-page.mjs` builds `main` and the branch with the same Node, and compares the SHA-256 of every file
@@ -71,6 +75,29 @@ move. The types alone are not enough: in a first try, they found nothing wrong w
 
 It comes first because it says which names PRs 1 to 3 have to export. If it fails: copy the screens, and share only saving, tabs,
 workers and analysis.
+
+**Result, 2027-01-01: passed,** in a throwaway copy with a stub of about 600 lines. Run with Node 26.15.1 and Chromium 1243.
+
+- **Both build and run.** `npm run check` passes: 612 engine tests, the 294 app tests, the 36 of `evaluation/` with no change, and 6
+  new ones for the shared code with chess. In Chromium: the chess page shows 64 squares, the worker answers a move, a promotion
+  asks for one of four pieces and plays the one chosen, a reload brings the game back, it saves only under `xiangqi.chess.game`, and
+  the Xiangqi page next to it keeps its own game.
+- **What is different in chess works:** castling and en passant draw all the squares they change, a promoted pawn is not counted
+  as taken, the move list says `d5+`, `exd6`, `O-O-O` and `a8=N`, and a chess link starts with `c1` and refuses one of Xiangqi.
+- **Nothing is mixed up.** Xiangqi's 20 files are the same, byte for byte, with the chess build and without. The chess build stopped
+  when `engine/` or `tips.ts` was imported on purpose, and has neither the speed page nor ONNX Runtime.
+- **The shared code never asks which game it is.** The one old test that changed, `view.test.tsx`, changed only in an import.
+- **Small enough:** 1,019 changed lines of today's app (606 added, 413 deleted), of which 613 only moved. That is without the new
+  tests of PRs 5 and 6, and without PR 4.
+
+**What PRs 1 to 3 export,** by the same names as `engine/` where they mean the same: the types `Color` (`white`, `black`),
+`PieceType`, `Piece`, `Square`, `Move` (with `promotion` for a promotion only), `Position`, `GameState`, `GameResult`, `GameReason`,
+`GameRecord`; `FILES`, `RANKS`, `INITIAL_FEN`, `WIN_SCORE`, `isForced`, `opposite`, `makeSquare`, `fileOf`, `rankOf`,
+`squareName`, `parseSquare`, `parseFen`, `formatFen`, `initialPosition`, `legalMoves`, `playMove`, `isInCheck`, `perft`,
+`readGameRecord`, `toGameRecord`, `randomFor`, `randomMove`, `greedyMove` and `search`, as in `engine/`. New for chess:
+`formatUciMove` and `parseUciMove` (in place of ICCS), `Position.kingSquare` (in place of `generalSquare`), `moveName` (`Nf3`,
+from the position before), `capturedBy` (also en passant), `sameMove` and `compareMoves` (with the promotion). What the trial
+found for PRs 5 and 6 is in `docs/chess-decisions.md`, under "Proposed".
 
 ### 1. Rules
 
@@ -204,11 +231,20 @@ workers and analysis.
   and names of moves get the position before the move. PR 5 also type-checks the shared code against chess.
 - **PR 5 settles what belongs to whom.** To each game: its levels, `think` and the depths of the analysis. Shared: the worker, the time limit,
   and the seeds. For chess, the table of levels is in `chess/src`, and `#brain` reads it there. For Xiangqi, it stays in `brain.ts`.
-- `web/src/brain.ts` stays where it is: a test in `evaluation/` compares the app's bots with those of the benchmark.
+- `web/src/brain.ts` and `web/src/bots.ts` stay where they are: tests in `evaluation/` compare the app's bots and ratings with
+  the measured ones.
 - **Stop rule, decided before PR 6 starts:** copy the screens instead if PR 5 had to change an old expected value, if it took more than
   1,200 lines, or if PRs 5 and 6 would take more than 2,500 together. A copy costs about 2,600. PR 5 stays useful either way. In PR 6,
   an old value that has to change, or more than 1,600 lines, also means: stop, do not merge, copy.
 - No other PR for the app is open during both.
+- **New in the app since the plan was written,** for PR 4 to store and PRs 5 and 6 to handle:
+  - **Links with the whole game** (`web/src/link.ts`): each move is its number among the legal ones, ordered by from and to. In
+    chess, the promotion piece comes third, as in the order of PR 1. Two characters are enough for 218 moves.
+  - Nothing in such a link says which game it is, so **chess links have a version of their own,** `c1`. Xiangqi's page already
+    refuses a version it does not know. Version 1 of Xiangqi's links never changes.
+  - **Ratings in the new game dialog** (`web/src/bots.ts`). Chess bots have none at first, so the dialog shows none.
+  - **The network bot** is being built now. Before PR 4, look at what it brought and update this plan. It must not get into the chess
+    build: ONNX Runtime alone is 14 MB.
 
 ### 7 and 8. The chess page
 
@@ -237,7 +273,7 @@ workers and analysis.
     `/xiangqi/chess/` in it. It comes with this PR, and nobody should add chess to a home screen before. An installed app has its own
     saves, as with Xiangqi.
   - **Links always say `/chess/`,** also when the page was opened at `/xiangqi/chess/`. So the address in a shared link is a setting of
-    the build, and not the address of the page as today (`App.tsx:134`). If the page only forwards in the end, that one setting changes.
+    the build, and not the address of the page as today (`linkTo` in `App.tsx`). If the page only forwards in the end, that one setting changes.
   - After each deployment, CI compares the live `/chess/` with the file here, and warns if they differ.
   - Kevin creates it once: a public repository `chess`, one file to paste, and Pages switched on. We say when, with the exact steps.
   - **Kevin's iPhone decides:** play a bot, reload, open a shared link, add to the home screen, close and open it again, and follow the
