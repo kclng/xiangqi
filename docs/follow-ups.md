@@ -218,32 +218,16 @@ From Milestone 2, PR 1:
     far. They say that B came out best, but with many more examples, and not clearly with equally many.
   - Compare by matches, at the same time for each move and not only with one evaluation each: how
     much the search adds for its time is the question. Milestone 4 can do this, before self-play.
-- **Measuring strength** (Kevin's question, January 2027). Agreed with Kevin, for the next PR:
-  - One rating like Elo, from matches, with code-medium fixed at 1000 for good. Every opening is
-    played twice with the sides swapped. A rating belongs to a network with its search settings, and
-    always comes with its margin of error.
-  - The bots of the app are too far apart to measure with: code-easy scored 98% against code-beginner,
-    and code-medium 92% against code-easy (60 games each). So there will be many more, only for
-    measuring and not in the app (Kevin). The same search with other settings: depth, temperature, and
-    how often it plays a random or a greedy move, or looks one move deeper. A few games say:
-    - Depth 1½ (each move at depth 1 or 2, by chance) lies between 1 and 2, about 90 points above the
-      one and 165 below the other (88 games each). So a mixed depth makes even steps.
-    - From depth 2 to 3 is a large step, which needs more than one between.
-    - Random moves, 5 to 40% of the time, make smaller steps down (12 to 14 games each, so not sure).
-      Greedy moves cost far more: with 20% of them, depth 3 lost all 12 games.
-  - Measure all of them against each other once, choose about ten at 100 to 200 points apart, and then
-    never change them or their ratings.
+- **Measuring strength:** matches and ratings are in `evaluation/`. Left:
+  - Quick tests at every checkpoint, without matches: forced mates, what its moves lose compared with
+    a much deeper search, and how well its chances to win fit the results. With the report, next PR.
   - The same bots can play a first dataset (Kevin), if Milestone 4 decides so. Games between different
     levels have more kinds of positions and mistakes than those of one bot. A stronger bot can then
     say the best move for each position, so that the network does not learn the mistakes.
-  - They all judge positions in the same way, so they share their blind spots. A network can be better
-    or worse against them than against others.
-  - Quick tests at every checkpoint, without matches: forced mates, what its moves lose compared with
-    a much deeper search, and how well its chances to win fit the results.
-  - Once networks beat code-veryhard, a stronger opponent, such as Pikafish with little time to think,
-    after a look at its license.
-  - It says nothing about ratings of people. That would take rated games against people, where a bot
-    is allowed.
+  - Once networks beat code-hard, a stronger opponent, such as Pikafish with little time to think,
+    after a look at its license. code-veryhard is too slow for hundreds of games.
+  - A rating with a search will need the same time for each move, and not only the same settings.
+  - Ratings of people would take rated games against people, where a bot is allowed.
 - **Comparing runs** (Kevin, January 2027; `docs/decisions.md`). Proposed:
   - **Two networks on the same new games:** take the difference for each game, and draw whole games again
     and again (bootstrap). Positions of one game are much alike, so to count them one by one makes a
@@ -259,20 +243,15 @@ From Milestone 2, PR 1:
     games), and against the search at depth 1, 0.5% and 2.9% (192 each). So a lower loss did not
     mean stronger play here, and one opponent alone can mislead.
 - **Training, left for when it is needed:** weights for single positions, the scores of a teacher
-  next to its chances, clipping gradients if the loss ever jumps, and a place for match results in
-  the report.
-- **From the last review of Milestone 3, PR 4,** for the next PR:
-  - Two files can have the same game with different chances or sources. The first one wins today,
-    without a word. Prefer the one that says more, and say so. Look for games twice also if there is
-    only one file.
-  - After a file takes the place of the old one, sync the folder too, where the system can. Write
-    `previous-checkpoint.pt` like all other files.
-  - Going on with a run should not fail because `run.json` or `log.jsonl` is missing. Keep `every` for
-    each part of a run.
-  - Settings: refuse 1.5 steps, and `True` for a number.
-  - In a report, a loss of exactly 0 and a run without anything to measure should say so.
-  - Simplify: an `IntEnum` for the kinds of findings, one function that writes a source as text, and
-    one that picks the logits of legal moves.
+  next to its chances, and clipping gradients if the loss ever jumps.
+- **For the report** (last review of Milestone 3, PR 4, and Kevin's first look), next PR:
+  - A loss of exactly 0 and a run without anything to measure should say so.
+  - Simplify: an `IntEnum` for the kinds of findings, and one function that writes a source as text.
+  - Nothing about the value if it was not trained. One sentence on top that says how it went. Shorter
+    findings that do not contradict themselves. Plainer names: "games it trained on" and "new games".
+    The speed further down. Never "-0%".
+  - The comparison has to fit on a phone, and say which run is better.
+  - The rating from `strength.json`, and everything in the decision of 2027-01-01.
 - **Dependabot and `training/constraints.txt`:** an update of one of our packages can need others
   than the file has. Then a test fails, and `training/tests/constraints.py` says how to make it again.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
