@@ -79,24 +79,8 @@ From Milestone 2, PR 1:
   next to the coordinates.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
-- **International chess as a second game** (Kevin, 2026-12-31). To be planned, then built,
-  while the first real training run is going: after the training setup and the first test
-  runs. With limited resources that run will take a while. Until then, this is a rough look,
-  not a plan:
-  - Stays, with changes in the details: workers, saving, tabs, links, the time limit, seeds and
-    temperature, deployment, and the shape of the search, the dialog and game records. Even
-    there, colors, coordinates, piece characters and results are different.
-  - New: the rules, which are over half of the engine. An 8 by 8 board, all the pieces,
-    castling, en passant, promotion, stalemate as a draw, the 50-move rule and too few pieces
-    to win. Also its own FEN, piece values and perft tests, whose known counts are public.
-  - In the app: a board with squares instead of points, other pieces, a choice when a pawn
-    promotes, and the game's name in saves and links.
-  - About three PRs for playing against `code-` bots: rules, search, app. The training side
-    would need its own encoding, contract and network, but could share the training loop.
-  - Better as a second engine next to this one than as one engine for both, so that the
-    xiangqi rules and their fixtures stay untouched.
-  - The rules, search and app for chess need no training, so they fit in that gap. Its network
-    waits until the training has proven itself on xiangqi.
+- **International chess as a second game** (Kevin, 2026-12-31): approved, and planned in `docs/chess-plan.md`. It starts
+  after the evals PR is merged.
 
 ## Milestone 3 and later (training)
 
