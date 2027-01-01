@@ -35,6 +35,8 @@ not vendored into this repository; each is distributed under its own license.
 | @types/node                    | dev: Node type definitions for tests | MIT        |
 | pytest (Python)                | dev: tests                           | MIT        |
 | ruff (Python)                  | dev: lint and formatting             | MIT        |
+| mypy (Python)                  | dev: type checks                     | MIT        |
+| setuptools (Python)            | dev: installs `training/`            | MIT        |
 
 This table lists direct dependencies only and is updated in the same PR that
 adds or removes one.

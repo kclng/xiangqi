@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from dataclasses import dataclass
+from typing import NamedTuple
 
 from .board import (
     ADVISOR,
@@ -23,7 +23,8 @@ from .board import (
     color_of,
     general_attacked,
     in_palace,
-    on_own_side,
+    make_piece,
+    own_rank,
     piece_type,
 )
 
@@ -39,11 +40,18 @@ class FenError(ValueError):
     """The text is not a position that this mode accepts."""
 
 
-@dataclass(frozen=True)
-class Parsed:
+class Normalization(NamedTuple):
+    """Something that permissive parsing put right (contract §3.3)."""
+
+    # Part of the contract, as is the order.
+    kind: str
+    # For people, never to be compared.
+    detail: str
+
+
+class ParsedFen(NamedTuple):
     position: Position
-    # What was put right, by the kinds and in the order of contract §3.3.
-    normalizations: tuple[str, ...]
+    normalizations: tuple[Normalization, ...]
 
 
 def format_fen(position: Position) -> str:
@@ -56,13 +64,13 @@ def format_fen(position: Position) -> str:
     return f"{'/'.join(ranks)} {side} - - {position.halfmove} {position.fullmove}"
 
 
-def parse_fen(text: str, permissive: bool = False) -> Parsed:
+def parse_fen(text: str, *, permissive: bool = False) -> ParsedFen:
     """Raises FenError if the text is not accepted."""
-    notes: list[str] = []
+    notes: list[Normalization] = []
     line = text.strip(" \t\r\n")
     fields = re.split(r"[ \t]+", line)
     if " ".join(fields) != text:
-        notes.append("whitespace")
+        notes.append(Normalization("whitespace", "stripped or collapsed whitespace"))
     if len(fields) not in (1, 2, 6):
         raise FenError(f"{len(fields)} fields")
 
@@ -79,34 +87,37 @@ def parse_fen(text: str, permissive: bool = False) -> Parsed:
             raise FenError("fullmove number")
         halfmove, fullmove = int(fields[4]), int(fields[5])
     else:
-        notes.append("filled_counters")
+        notes.append(Normalization("filled_counters", 'no counters; filled in "0 1"'))
 
     _check_playable(board, side)
     if not permissive:
         if notes:
-            raise FenError(f"not canonical: {', '.join(notes)}")
+            raise FenError(f"not canonical: {', '.join(note.detail for note in notes)}")
         _check_realistic(board)
-    return Parsed(Position(board, side, halfmove, fullmove), tuple(notes))
+    return ParsedFen(Position(board, side, halfmove, fullmove), tuple(notes))
 
 
-def _parse_board(text: str, notes: list[str]) -> tuple[int, ...]:
+def _parse_board(text: str, notes: list[Normalization]) -> bytes:
     ranks = text.split("/")
     if len(ranks) != RANKS:
         raise FenError(f"{len(ranks)} ranks")
-    board = [EMPTY] * SQUARES
+    board = bytearray(SQUARES)
     for rank, row in zip(reversed(range(RANKS)), ranks, strict=True):
         file = 0
         for token in re.findall(r"[0-9]+|[^0-9]", row, re.DOTALL):
             if token[0] in "0123456789":
                 if "0" in token:
                     raise FenError("digit 0")
+                empty = sum(int(digit) for digit in token)
                 if len(token) > 1:
-                    notes.append("merged_digits")
-                file += sum(int(digit) for digit in token)
+                    detail = f'rank {rank}: "{token}" merged to {empty}'
+                    notes.append(Normalization("merged_digits", detail))
+                file += empty
                 continue
             letter = _ALIASES.get(token, token)
             if letter != token:
-                notes.append("alias_piece")
+                detail = f'rank {rank}: "{token}" read as "{letter}"'
+                notes.append(Normalization("alias_piece", detail))
             if letter == "." or letter not in LETTERS:
                 raise FenError(f"piece {token!r}")
             if file < FILES:
@@ -114,55 +125,51 @@ def _parse_board(text: str, notes: list[str]) -> tuple[int, ...]:
             file += 1
         if file != FILES:
             raise FenError(f"rank {rank} is {file} wide")
-    return tuple(board)
+    return bytes(board)
 
 
-def _parse_side(text: str | None, notes: list[str]) -> int:
+def _parse_side(text: str | None, notes: list[Normalization]) -> int:
     if text is None:
-        notes.append("filled_side")
+        notes.append(Normalization("filled_side", 'no side to move; filled in "w" (Red)'))
         return RED
     if text == "r":
-        notes.append("alias_side")
+        notes.append(Normalization("alias_side", 'side "r" read as "w" (Red)'))
         return RED
     if text not in ("w", "b"):
         raise FenError(f"side {text!r}")
     return RED if text == "w" else BLACK
 
 
-def _check_playable(board: tuple[int, ...], side: int) -> None:
+def _check_playable(board: bytes, side: int) -> None:
     for color in (RED, BLACK):
-        if board.count(GENERAL + 8 * color) != 1:
+        if board.count(make_piece(GENERAL, color)) != 1:
             raise FenError("not exactly one general a side")
     for square, piece in enumerate(board):
         if piece == EMPTY:
             continue
         kind, color = piece_type(piece), color_of(piece)
-        file, rank = square % FILES, square // FILES
-        # Counted from the back rank of its own side.
-        rank = rank if color == RED else RANKS - 1 - rank
+        file, rank = square % FILES, own_rank(square, color)
         if kind == GENERAL and not in_palace(square, color):
             raise FenError("general outside its palace")
         # The middle and the corners of the palace.
         if kind == ADVISOR and not (in_palace(square, color) and (file + rank) % 2 == 1):
             raise FenError("advisor off its points")
         # Every second point of every second rank on its own side.
-        if kind == ELEPHANT and not (
-            on_own_side(square, color) and rank % 2 == 0 and file % 4 == (2 if rank % 4 == 0 else 0)
-        ):
+        if kind == ELEPHANT and not (rank in (0, 2, 4) and file % 4 == (0 if rank == 2 else 2)):
             raise FenError("elephant off its points")
     if general_attacked(board, 1 - side):
         raise FenError("the side not to move is in check")
 
 
-def _check_realistic(board: tuple[int, ...]) -> None:
+def _check_realistic(board: bytes) -> None:
     for piece, count in Counter(piece for piece in board if piece != EMPTY).items():
         if count > _MOST.get(piece_type(piece), _MOST_OTHERS):
             raise FenError(f"{count} of piece {LETTERS[piece]}")
     for square, piece in enumerate(board):
-        if piece == EMPTY or piece_type(piece) != SOLDIER or not on_own_side(square, piece >> 3):
+        if piece_type(piece) != SOLDIER:
             continue
-        rank = square // FILES if color_of(piece) == RED else RANKS - 1 - square // FILES
-        if rank < 3 or square % FILES % 2 == 1:
+        rank = own_rank(square, color_of(piece))
+        if rank < 3 or (rank < 5 and square % FILES % 2 == 1):
             raise FenError("soldier where none can be")
 
 

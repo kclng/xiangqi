@@ -9,10 +9,10 @@ from xiangqi.board import (
     color_swap,
     format_move,
     mirror,
-    mirror_square,
+    mirror_move,
     parse_move,
     perft,
-    swap_square,
+    swap_move,
 )
 from xiangqi.fen import FenError, format_fen, parse_fen
 from xiangqi.game import BLACK_WIN, ONGOING, RED_WIN, Game
@@ -39,12 +39,17 @@ def cases(kind: str, field: str = "cases"):
 
 
 def read(case: dict, field: str) -> Position:
-    return parse_fen(case[field], case.get("fen_mode") == "permissive").position
+    return parse_fen(case[field], permissive=case.get("fen_mode") == "permissive").position
 
 
-def turn(move: str, square) -> str:
-    start, to = parse_move(move)
-    return format_move((square(start), square(to)))
+# Each way to turn a position around, with the same for a move.
+TURNED = pytest.mark.parametrize(
+    ("turned", "turned_move"), [(mirror, mirror_move), (color_swap, swap_move)]
+)
+
+
+def turn(move: str, turned_move) -> str:
+    return format_move(turned_move(parse_move(move)))
 
 
 @cases("fen")
@@ -52,11 +57,12 @@ def test_fen(case):
     permissive = case["mode"] == "permissive"
     if case["expect"] == "reject":
         with pytest.raises(FenError):
-            parse_fen(case["input"], permissive)
+            parse_fen(case["input"], permissive=permissive)
         return
-    parsed = parse_fen(case["input"], permissive)
+    parsed = parse_fen(case["input"], permissive=permissive)
     assert format_fen(parsed.position) == case["canonical"]
-    assert list(parsed.normalizations) == case["normalizations"]
+    assert [kind for kind, _ in parsed.normalizations] == case["normalizations"]
+    assert all(detail for _, detail in parsed.normalizations)
 
 
 @cases("movegen")
@@ -66,14 +72,13 @@ def test_legal_moves(case):
     assert sorted(map(format_move, position.legal_moves)) == case["legal_moves"]
 
 
-@pytest.mark.parametrize("turned", [mirror, color_swap])
+@TURNED
 @cases("movegen")
-def test_legal_moves_when_turned_around(case, turned):
-    square = mirror_square if turned is mirror else swap_square
+def test_legal_moves_when_turned_around(case, turned, turned_move):
     position = turned(read(case, "fen"))
     assert position.in_check == case["in_check"]
     assert {format_move(move) for move in position.legal_moves} == {
-        turn(move, square) for move in case["legal_moves"]
+        turn(move, turned_move) for move in case["legal_moves"]
     }
 
 
@@ -98,8 +103,8 @@ def test_transformed_position(case):
 
 @cases("transforms", "moves")
 def test_transformed_move(case):
-    assert turn(case["move"], mirror_square) == case["mirror"]
-    assert turn(case["move"], swap_square) == case["color_swap"]
+    assert turn(case["move"], mirror_move) == case["mirror"]
+    assert turn(case["move"], swap_move) == case["color_swap"]
 
 
 def check_game(case: dict, game: Game, moves: list[str], fens: list[str], result: str) -> None:
@@ -126,15 +131,14 @@ def test_game(case):
     check_game(case, game, case["moves_iccs"], case["fens"], case["result"])
 
 
-@pytest.mark.parametrize("turned", [mirror, color_swap])
+@TURNED
 @cases("game")
-def test_game_when_turned_around(case, turned):
-    square = mirror_square if turned is mirror else swap_square
+def test_game_when_turned_around(case, turned, turned_move):
     swapped = {RED_WIN: BLACK_WIN, BLACK_WIN: RED_WIN} if turned is color_swap else {}
     check_game(
         case,
         Game(turned(read(case, "initial_fen")), case["ply_cap"]),
-        [turn(move, square) for move in case["moves_iccs"]],
+        [turn(move, turned_move) for move in case["moves_iccs"]],
         # After a color swap, the fullmove number goes up at other times (contract §2.4).
         _fens(case, turned),
         swapped.get(case["result"], case["result"]),
@@ -142,10 +146,10 @@ def test_game_when_turned_around(case, turned):
 
 
 def _fens(case: dict, turned) -> list[str]:
-    fens = [format_fen(turned(parse_fen(fen, True).position)) for fen in case["fens"]]
+    fens = [format_fen(turned(parse_fen(fen, permissive=True).position)) for fen in case["fens"]]
     if turned is mirror:
         return fens
-    fullmove = parse_fen(case["initial_fen"], True).position.fullmove
+    fullmove = parse_fen(case["initial_fen"], permissive=True).position.fullmove
     numbered = []
     for fen in fens:
         fields = fen.split(" ")

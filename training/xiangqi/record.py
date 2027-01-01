@@ -2,16 +2,27 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from typing import Any, NamedTuple
 
 from .board import format_move, parse_move
 from .fen import FenError, format_fen, parse_fen
-from .game import BLACK_WIN, DRAW, DRAWS, ONGOING, PLAYING, RED_WIN, RULESET, WINS, Game, Status
+from .game import (
+    BLACK_WIN,
+    DRAW,
+    DRAWS,
+    MAX_PLY_CAP,
+    ONGOING,
+    PLAYING,
+    RED_WIN,
+    RULESET,
+    WINS,
+    Game,
+    GameStatus,
+)
 
 CONTRACT_VERSION = 0
-# 2^53 - 1, the largest integer that every common JSON reader holds exactly.
-MAX_PLY_CAP = 9_007_199_254_740_991
 
 _FIELDS = {
     "contract_version",
@@ -32,10 +43,10 @@ class RecordError(ValueError):
         self.field = field
 
 
-class Record(NamedTuple):
+class GameRecord(NamedTuple):
     # Without a resignation or an agreed draw, which are not moves.
     game: Game
-    status: Status
+    status: GameStatus
     provenance: dict[str, Any]
 
 
@@ -49,10 +60,15 @@ def _integer(value: object) -> int | None:
 
 
 def to_record(
-    game: Game, provenance: dict[str, Any], status: Status | None = None
+    game: Game, provenance: dict[str, Any], status: GameStatus | None = None
 ) -> dict[str, Any]:
-    """`status` is for how the game ended if the rules did not end it."""
-    result, reason = status or game.status
+    """`status` is for a resignation or an agreed draw, which the rules do not know about.
+
+    Raises ValueError for anything that could not be read again.
+    """
+    result, reason = _check_status(status or game.status, game.status)
+    if not isinstance(provenance, dict):
+        raise RecordError("provenance", "not an object")
     return {
         "contract_version": CONTRACT_VERSION,
         "ruleset": RULESET,
@@ -61,18 +77,19 @@ def to_record(
         "ply_cap": game.ply_cap,
         "result": result,
         "reason": reason,
-        "provenance": provenance,
+        # A copy, and only what JSON can hold.
+        "provenance": json.loads(json.dumps(provenance, allow_nan=False)),
     }
 
 
-def parse_record(text: str) -> Record:
+def parse_record(text: str) -> GameRecord:
     def refuse(name: str) -> None:
         raise RecordError(None, f"{name} is not JSON")
 
     return read_record(json.loads(text, parse_constant=refuse))
 
 
-def read_record(record: object) -> Record:
+def read_record(record: object) -> GameRecord:
     """Checks everything, by playing the game again. Raises RecordError."""
     if not isinstance(record, dict):
         raise RecordError(None, "not an object")
@@ -116,17 +133,19 @@ def read_record(record: object) -> Record:
         except ValueError as error:
             raise RecordError("moves_iccs", f"move {i + 1}: {error}") from error
 
-    return Record(game, _read_status(record, game.status), provenance)
+    status = _check_status((record["result"], record["reason"]), game.status)
+    return GameRecord(game, status, copy.deepcopy(provenance))
 
 
-def _read_status(record: dict[str, Any], played: Status) -> Status:
-    result, reason = record["result"], record["reason"]
+def _check_status(claimed: tuple[Any, Any], played: GameStatus) -> GameStatus:
+    """Whether a game can have ended like that, given how it stands after its moves."""
+    result, reason = claimed
     if result not in (ONGOING, RED_WIN, BLACK_WIN, DRAW):
         raise RecordError("result", "unknown result")
     reasons = {ONGOING: (None,), DRAW: DRAWS}.get(result, WINS)
     if reason not in reasons:
         raise RecordError("result", f"{result} does not go with reason {reason!r}")
-    status = Status(result, reason)
+    status = GameStatus(result, reason)
     # Players can end a game only as long as the rules have not.
     if reason in ("resignation", "agreement") and played == PLAYING:
         return status

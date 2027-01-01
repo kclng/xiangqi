@@ -34,7 +34,7 @@ without a commit; moving to a new major is a deliberate PR.
 ```sh
 npm ci                # install dependencies
 npm run dev           # run the web app locally
-npm run check         # everything CI runs, in the same order; or one by one:
+npm run check         # all checks of the TypeScript side; or one by one:
 npm test              # run all tests
 npm run build         # build all packages
 npm run smoke         # check the built engine package and web app
@@ -43,8 +43,8 @@ npm run lint          # ESLint
 npm run format:check  # Prettier check (npm run format to fix)
 ```
 
-CI runs `npm run check` on every pull request and on `main`, and the checks of the Python side
-(see [`training/README.md`](training/README.md)). On `main` it then
+CI runs `npm run check` on every pull request and on `main`, and `npm run check:python` for the
+Python side (see [`training/README.md`](training/README.md)). If both pass on `main`, it then
 publishes the app to <https://kclng.github.io/xiangqi/>.
 
 ## Milestones

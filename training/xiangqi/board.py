@@ -6,6 +6,7 @@ A position knows the moves that are legal on its board. Whether the game is over
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from functools import cached_property
 
 FILES = 9
@@ -27,6 +28,11 @@ MAX_FULLMOVE = 999_999
 
 # From and to, as square indices: rank * 9 + file.
 Move = tuple[int, int]
+Board = bytes | bytearray
+
+
+def make_piece(kind: int, color: int) -> int:
+    return kind + 8 * color
 
 
 def piece_type(piece: int) -> int:
@@ -69,13 +75,18 @@ def _step(square: int, files: int, ranks: int) -> int | None:
     return rank * FILES + file if 0 <= file < FILES and 0 <= rank < RANKS else None
 
 
+def own_rank(square: int, color: int) -> int:
+    """The rank counted from the back rank of `color`."""
+    rank = square // FILES
+    return rank if color == RED else RANKS - 1 - rank
+
+
 def in_palace(square: int, color: int) -> bool:
-    file, rank = square % FILES, square // FILES
-    return 3 <= file <= 5 and (rank <= 2 if color == RED else rank >= 7)
+    return 3 <= square % FILES <= 5 and own_rank(square, color) <= 2
 
 
 def on_own_side(square: int, color: int) -> bool:
-    return (square // FILES <= 4) == (color == RED)
+    return own_rank(square, color) <= 4
 
 
 _STRAIGHT = ((0, 1), (1, 0), (0, -1), (-1, 0))
@@ -116,7 +127,9 @@ def _elephant(square: int, color: int) -> tuple[tuple[int, int], ...]:
     return tuple(moves)
 
 
-def _palace_steps(square: int, color: int, directions: tuple[tuple[int, int], ...]):
+def _palace_steps(
+    square: int, color: int, directions: tuple[tuple[int, int], ...]
+) -> tuple[int, ...]:
     steps = (_step(square, *direction) for direction in directions)
     return tuple(to for to in steps if to is not None and in_palace(to, color))
 
@@ -157,17 +170,20 @@ _SOLDIER_FROM = tuple(
 )
 
 
-# A board is a sequence of 90 pieces, by square index. -------------------------------------------
+# A board is 90 pieces, one byte each, by square index: a `bytearray` while trying moves, and
+# `bytes` in a position. The two functions below are where the time goes, so they take pieces
+# apart by hand and not with `piece_type` and `color_of`.
 
 
-def general_attacked(board: list[int] | tuple[int, ...], color: int) -> bool:
+def general_attacked(board: Board, color: int) -> bool:
     """Whether the general of `color` is in check, or faces the other one on an open file.
 
     Advisors and elephants never get to the other palace, so they do not matter here.
     """
-    square = board.index(GENERAL + 8 * color)
-    enemy = 8 * (1 - color)
-    chariot, cannon, general = CHARIOT + enemy, CANNON + enemy, GENERAL + enemy
+    square = board.index(make_piece(GENERAL, color))
+    enemy = 1 - color
+    chariot, cannon = make_piece(CHARIOT, enemy), make_piece(CANNON, enemy)
+    general = make_piece(GENERAL, enemy)
     for ray in RAYS[square]:
         screened = False
         for at in ray:
@@ -182,14 +198,17 @@ def general_attacked(board: list[int] | tuple[int, ...], color: int) -> bool:
             if piece in (chariot, general):
                 return True
             screened = True
-    horse, soldier = HORSE + enemy, SOLDIER + enemy
+    horse, soldier = make_piece(HORSE, enemy), make_piece(SOLDIER, enemy)
     for leg, at in _HORSE_FROM[square]:
         if board[at] == horse and board[leg] == EMPTY:
             return True
-    return any(board[at] == soldier for at in _SOLDIER_FROM[1 - color][square])
+    for at in _SOLDIER_FROM[enemy][square]:
+        if board[at] == soldier:
+            return True
+    return False
 
 
-def _moves(board: list[int], color: int) -> list[Move]:
+def _moves(board: Board, color: int) -> list[Move]:
     """All moves by the way the pieces go, also those that leave the general attacked."""
     moves: list[Move] = []
     for square, piece in enumerate(board):
@@ -222,17 +241,21 @@ def _moves(board: list[int], color: int) -> list[Move]:
     return moves
 
 
+@dataclass(frozen=True)
 class Position:
-    """A board, whose turn it is, and the two counters. Never changes."""
+    """A board, whose turn it is, and the two counters.
 
-    def __init__(self, board: tuple[int, ...], side: int, halfmove: int = 0, fullmove: int = 1):
-        self.board = board
-        self.side = side
-        self.halfmove = halfmove
-        self.fullmove = fullmove
+    The board has to be one that `parse_fen` accepts: this does not check it. So start from
+    there, and go on with `play`.
+    """
+
+    board: bytes
+    side: int
+    halfmove: int = 0
+    fullmove: int = 1
 
     @cached_property
-    def key(self) -> tuple[tuple[int, ...], int]:
+    def key(self) -> tuple[bytes, int]:
         """What makes two positions the same for repetition: no counters (contract §5.1)."""
         return (self.board, self.side)
 
@@ -243,10 +266,13 @@ class Position:
     @cached_property
     def legal_moves(self) -> tuple[Move, ...]:
         """In no particular order. Also on a board where the game is drawn."""
-        board, legal = list(self.board), []
+        board = bytearray(self.board)
+        legal: list[Move] = []
         for move in _moves(board, self.side):
             start, to = move
             taken = board[to]
+            if taken & 7 == GENERAL:
+                continue  # never (spec §4.2); only on a board where the other side is in check
             board[to], board[start] = board[start], EMPTY
             if not general_attacked(board, self.side):
                 legal.append(move)
@@ -256,25 +282,15 @@ class Position:
     def play(self, move: Move) -> Position:
         """The position after `move`, which must be legal. This does not check it."""
         start, to = move
-        board = list(self.board)
+        board = bytearray(self.board)
         taken = board[to] != EMPTY
         board[to], board[start] = board[start], EMPTY
         return Position(
-            tuple(board),
+            bytes(board),
             1 - self.side,
             0 if taken else self.halfmove + 1,
             self.fullmove + self.side,
         )
-
-    def __eq__(self, other: object) -> bool:
-        return (
-            isinstance(other, Position)
-            and self.key == other.key
-            and (self.halfmove, self.fullmove) == (other.halfmove, other.fullmove)
-        )
-
-    def __hash__(self) -> int:
-        return hash((self.key, self.halfmove, self.fullmove))
 
 
 # Transforms (contract §2.4). --------------------------------------------------------------------
@@ -288,21 +304,33 @@ def swap_square(square: int) -> int:
     return (RANKS - 1 - square // FILES) * FILES + square % FILES
 
 
+def mirror_move(move: Move) -> Move:
+    return (mirror_square(move[0]), mirror_square(move[1]))
+
+
+def swap_move(move: Move) -> Move:
+    return (swap_square(move[0]), swap_square(move[1]))
+
+
 def mirror(position: Position) -> Position:
     """Left and right exchanged."""
-    board = tuple(position.board[mirror_square(square)] for square in range(SQUARES))
+    board = bytes(position.board[mirror_square(square)] for square in range(SQUARES))
     return Position(board, position.side, position.halfmove, position.fullmove)
 
 
 def color_swap(position: Position) -> Position:
     """Red and Black exchanged, with the board turned so that each is at its own end."""
     pieces = (position.board[swap_square(square)] for square in range(SQUARES))
-    board = tuple(piece ^ 8 if piece else EMPTY for piece in pieces)
+    board = bytes(
+        make_piece(piece_type(piece), 1 - color_of(piece)) if piece else EMPTY for piece in pieces
+    )
     return Position(board, 1 - position.side, position.halfmove, position.fullmove)
 
 
 def perft(position: Position, depth: int) -> int:
     """How many ways there are to play `depth` plies. Does not know about draws."""
+    if depth < 0:
+        raise ValueError(f"depth {depth}")
     if depth == 0:
         return 1
     if depth == 1:

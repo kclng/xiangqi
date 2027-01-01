@@ -49,6 +49,10 @@ jobs:
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      matrix:
+        # All that `training/pyproject.toml` allows.
+        python: ['3.12', '3.13']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,7 +63,7 @@ jobs:
           cache: npm
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version-file: training/.python-version
+          python-version: ${{ matrix.python }}
       - run: npm ci
       - run: npm run build -w @xiangqi/engine
       - run: pip install -e 'training[dev]'
@@ -67,7 +71,8 @@ jobs:
 
   deploy:
     if: github.event_name == 'push'
-    needs: check
+    # Python too: if the two disagree about the rules, the app's may be the wrong ones.
+    needs: [check, python]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

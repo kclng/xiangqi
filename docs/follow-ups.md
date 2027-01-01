@@ -121,7 +121,11 @@ From Milestone 2, PR 1:
   augmentation needs whole games rather than positions.
 - **Runs on the development server** have 4 cores and no GPU, and the server is thrown away after
   a while. Checkpoints have to be saved elsewhere before that, and not in git beyond the limits
-  of spec §3.4. Decide where before the first run worth keeping.
+  of spec §3.4. Decide where before the first run worth keeping. Proposed: the Releases of a
+  separate private repository, if the server can upload there.
+- **Stopping and resuming a run** has to bring back more than the weights: the optimizer, the
+  learning rate schedule, the random numbers and the place in the data. Test it by comparing a
+  run that was stopped with one that was not.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
   choice itself waits for the benchmark at the spec §3.1 decision gate).
   Simulation and inference are coupled, so design them together:

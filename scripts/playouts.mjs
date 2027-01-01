@@ -2,9 +2,17 @@
 // `training/xiangqi/playouts.py` plays the same games and must write exactly the same lines.
 // Change the two together. Needs `npm run build` first.
 import { readFileSync } from 'node:fs';
-import { GameState, formatFen, formatIccsMove, parseFen, parseIccsMove } from '@xiangqi/engine';
+import {
+  GameState,
+  INITIAL_FEN,
+  formatFen,
+  formatIccsMove,
+  parseFen,
+  parseIccsMove,
+} from '@xiangqi/engine';
 
 const PLY_CAP = 300;
+const INITIAL_TIMES = 10;
 const WIDTHS = [0, 0, 4, 2, 1];
 const rounds = Number(process.argv[2] ?? 1);
 
@@ -20,7 +28,8 @@ const lines = [];
 let number = 0;
 for (const fen of starts) {
   const { position } = parseFen(fen, { mode: 'permissive' });
-  for (const width of Array.from({ length: rounds }, () => WIDTHS).flat()) {
+  const times = rounds * (fen === INITIAL_FEN ? INITIAL_TIMES : 1);
+  for (const width of Array.from({ length: times }, () => WIDTHS).flat()) {
     number++;
     let state = number;
     let game = GameState.start(position, { plyCap: PLY_CAP });
