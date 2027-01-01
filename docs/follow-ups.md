@@ -185,6 +185,7 @@ From Milestone 2, PR 1:
     - Faster WebAssembly instructions (relaxed SIMD) would need our own build of ONNX Runtime.
     - WebGPU needs a larger runtime: in onnxruntime-web 1.31.1, 28.7 MB in place of 14.8 MB. We have
       not measured whether it is faster for networks as small as ours.
+
 - **Training, left for when it is needed:** weights for single positions, the scores of a teacher
   next to its chances, clipping gradients if the loss ever jumps, and a place for match results in
   the report.
