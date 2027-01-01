@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   GameState,
   INITIAL_FEN,
+  RULESET,
   type Move,
   formatFen,
   formatIccsMove,
@@ -102,6 +103,9 @@ describe('links to a game', () => {
   const LINK = '#game=1.easy~black~7.-.0u1509150p.-.26qsm';
 
   it('stay the same for ever, as people keep them', () => {
+    // If this fails, version 1 would mean something else: see `VERSION`.
+    expect(RULESET).toBe('house-v1');
+    expect(['a0', 'b0', 'a1', 'i9'].map(parseSquare)).toEqual([0, 1, 9, 89]);
     expect(linkTo(against as Session, `${PAGE}?x=1#fen=old`)).toEqual({
       url: PAGE + LINK,
       to: 'game',
@@ -122,6 +126,26 @@ describe('links to a game', () => {
         const resigned = reduce(session, { type: 'resign' });
         expect(readGameLink(hashOf(resigned), false)).toEqual(resigned);
       }
+    }
+  });
+
+  it('can end in a draw that the players agreed on', () => {
+    const session = sessionOf(few.agreeDraw(), false);
+    expect(linkTo(session, PAGE).to).toBe('game');
+    expect(readGameLink(hashOf(session))).toEqual(session);
+  });
+
+  it('are not for a game that they could not hold, as only another app could save it', () => {
+    const from = (fen: string, plyCap: number | null = null): Session => {
+      const { position } = parseFen(fen, { mode: 'permissive' });
+      const start = GameState.start(position, { plyCap });
+      return sessionOf(start.applyMove(start.legalMoves()[0]!), false);
+    };
+    expect(linkTo(from(FEN), PAGE).to).toBe('game');
+    for (const session of [from(FEN, 300), from(FEN.replace('31', '10000'))]) {
+      const { url, to } = linkTo(session, PAGE);
+      expect(to).toBe('position');
+      expect(readPositionLink(new URL(url).hash)).not.toBe(null);
     }
   });
 
@@ -160,6 +184,8 @@ describe('links to a game', () => {
       '1.-.-.zz.-', // no such move
       '1.-.-.0.-', // half a move
       '1.-.-.00.both',
+      '1.easy~red~07.-.00.-', // the same seed, written in another way
+      `1.-.${INITIAL_FEN.replaceAll(' ', '_')}.00.-`,
       '1.-.-.00',
       '1.-.nonsense.00.-',
       `1.-.${mate}.00.-`, // after the end

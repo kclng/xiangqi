@@ -49,7 +49,7 @@ export function NewGame({ session, onStart, onClose }: Props) {
         {played && !currentGame(session).isOver && <p>This ends the game you are playing.</p>}
         <fieldset>
           <legend>
-            Play against <i className="rating">(rating)</i>
+            Play against <i className="rating">(rating: +100 wins 64%)</i>
           </legend>
           <div className="bots">
             {[null, ...BOT_IDS].map((id) => (
@@ -57,7 +57,7 @@ export function NewGame({ session, onStart, onClose }: Props) {
                 <input type="radio" name="bot" checked={bot === id} onChange={() => setBot(id)} />
                 <span>
                   {(id ? BOTS[id] : PERSON).name}
-                  {id && <i className="rating"> ({ratingText(BOTS[id].rating)})</i>}
+                  {id && <i className="rating"> ({ratingText(BOTS[id])})</i>}
                 </span>
               </label>
             ))}

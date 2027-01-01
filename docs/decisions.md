@@ -487,11 +487,21 @@ Proposed:
 Proposed:
 
 1. **Every bot shows its rating in the new game dialog** (Kevin), in tens and below its name, as there is no room next
-   to it on a phone. The numbers are written into the app, and a test compares them with the measured ones.
-   Greedy and code-veryhard are not in the benchmark, which never changes. `evaluation/app-ratings.json` has theirs.
-2. **Share gives the whole game** as soon as there is a move, with the bot, its seed, and who resigned. Whoever opens it
-   can undo, play on against the same bot, and analyze a finished game. The analysis is not in the link, as it
-   comes out the same on every device. It opens from the side of the one who played.
+   to it on a phone. The heading says what it means: with 100 points more, a player gets 64% of the points.
+   The numbers are written into the app, and a test compares them with the measured ones.
+   Greedy and code-veryhard are not in the benchmark, which never changes. `evaluation/app-ratings.json` has theirs,
+   with all results. code-veryhard only played 32 games, and without the limit of 60 seconds, so it is rounded to
+   hundreds, with a "≈".
+2. **Share gives the whole game** as soon as there is a move, with the bot, its seed, and who resigned or that both agreed
+   on a draw. Whoever opens it can undo, play on against the same bot, and analyze a finished game.
+   - It is only the position if the game has more than 1,000 moves, a ply cap, or a start that is not a valid link.
+     The app itself makes no such games, but a saved game could be one. Notes in a saved game are left out.
+   - The analysis is not in the link. It normally comes out the same. On a slow device that runs out of time, or with a
+     later version of the app, it can be different.
+   - The board is turned to the side that played the bot. Between two people, it stays as it was.
+   - As with positions (Milestone 2, PR 2), it only asks before it replaces a game in progress, not a finished one.
 3. **Each move is its number among the legal ones,** sorted by their squares, in two characters. A game of 60
-   moves for each side takes about 300 characters. Every move is checked when the link is opened, and a
-   checksum finds links that were cut short. The format has a version, and old links keep working.
+   moves for each side takes about 300 characters. A link opens only if it is exactly what the app would
+   write for that game, and a checksum finds those that were cut short. Links are for ever, so version 1 also
+   fixes the ruleset, the numbers of the squares, the ids of the bots, and the size of the seed. A seed does not promise
+   the same replies for ever, as a bot can get better.

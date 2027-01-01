@@ -95,6 +95,12 @@ if (isFinished()) {
   process.exit(settings && games ? 0 : 1);
 }
 
+// It always plays all openings then, and somebody who gives a number expects something else.
+if (process.argv.length > 2)
+  throw new Error('the benchmark is not finished: no number of openings');
+if (before.ruleset !== RULESET || before.plyCap !== PLY_CAP) {
+  throw new Error('the matches have other rules: delete matches.json, and begin again');
+}
 const openings = makeOpenings(OPENINGS);
 if (
   before.matches.length > 0 &&

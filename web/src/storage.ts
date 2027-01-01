@@ -45,7 +45,8 @@ export function parseSession(text: string): Session {
   return { ...sessionOf(game, saved.flipped === true), opponent, provenance };
 }
 
-function readOpponent(value: unknown): Opponent | null {
+/** Throws if there is no such bot, side or seed. */
+export function readOpponent(value: unknown): Opponent | null {
   if (value === null) return null;
   const { bot, color, seed } = value as Record<keyof Opponent, unknown>;
   const known = BOT_IDS.find((id) => id === bot);

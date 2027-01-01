@@ -56,8 +56,10 @@ export const BOTS = {
   veryhard: {
     name: 'code-veryhard',
     rating: 2100,
+    // From few games, as they take so long. And there it had all the time it wanted.
+    rough: true,
     about:
-      'Looks 7 moves ahead. A move can take 10 seconds or more, up to a minute on a slow phone.',
+      'Looks 7 moves ahead. A move can take 10 seconds or more. After a minute it has to play, and may be weaker.',
     quip: 'Has already finished this game. Is waiting for you to catch up.',
   },
 } as const;

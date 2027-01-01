@@ -10,7 +10,8 @@ from typing import IO
 
 def replace_file(path: Path, write: Callable[[IO[bytes]], object]) -> None:
     """Under another name first, and really on the disk before it takes the place of the old one."""
-    unfinished = path.with_name(f"{path.name}.unfinished")
+    # Two commands at once must not write into the same one.
+    unfinished = path.with_name(f"{path.name}.{os.getpid()}.unfinished")
     with unfinished.open("wb") as file:
         write(file)
         file.flush()

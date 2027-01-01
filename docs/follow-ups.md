@@ -77,7 +77,7 @@ From Milestone 2, PR 1:
   a very long row of captured pieces is squeezed.
 - **Traditional Chinese notation** (炮二平五) for the last move and the move list, in place of or
   next to the coordinates.
-- **A network as a bot** (Kevin's question, 2027-01-01). It would work today: the speed test already runs networks in the
+- **A network as a bot** (Kevin, 2027-01-01): next, while the runs with fp16 and bf16 go on in the background. It would work today: the speed test already runs networks in the
   browser. Our best ones so far have a rating of about −400, a little below Greedy. Needed: a worker of its own that
   loads ONNX Runtime and the network only when somebody chooses this bot, what the player sees during the
   download or without a connection, a little chance so that its games differ, a place in `models/` for the network, and

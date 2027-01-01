@@ -11,13 +11,19 @@ import {
   formatFen,
   parseFen,
 } from '@xiangqi/engine';
-import { BOT_IDS } from './bots.js';
 import { type Opponent, type Session, currentGame, newSession, sessionOf } from './session.js';
-import { sameGame } from './storage.js';
+import { readOpponent, sameGame } from './storage.js';
 
 const POSITION = '#fen=';
 const GAME = '#game=';
-/** Raise when the fields of a game change, and keep reading the older ones: links stay around. */
+/**
+ * People keep links, so version 1 has to mean the same for ever. That is more than its fields: the
+ * ruleset (which moves are legal, and when a game is over), the numbers of the squares, by which
+ * the moves are in order, the ids of the bots, and that a seed is 32 bits. If one of them changes,
+ * this needs a new version, and a reader for the old one.
+ *
+ * A seed brings back the bot, but not for ever the same answers: a better bot may play differently.
+ */
 const VERSION = '1';
 const NONE = '-';
 
@@ -37,22 +43,34 @@ export interface Link {
   readonly to: 'game' | 'position';
 }
 
-/** The link that Share gives. */
+/**
+ * The link that Share gives: to the whole game, or only to the position if there are no moves, or
+ * if a link cannot hold the game. That is one with more than `MAX_MOVES`, with a ply cap, or with a
+ * start that the app would refuse in a link. The app makes none of these itself.
+ */
 export function linkTo(session: Session, page: string): Link {
   const game = currentGame(session);
   const { length } = game.moves;
-  // Games of the app have no ply cap, and a link could not say so.
-  return (length > 0 || game.reason === 'resignation') && length <= MAX_MOVES && !game.plyCap
-    ? { url: gameLink(session, page), to: 'game' }
-    : { url: positionLink(game.position, page), to: 'position' };
+  const isGame = length > 0 || game.reason === 'resignation' || game.reason === 'agreement';
+  if (isGame && length <= MAX_MOVES && game.plyCap === null) {
+    const hash = GAME + gameText(session);
+    try {
+      readGameLink(hash);
+      return { url: hashLink(hash, page), to: 'game' };
+    } catch {
+      // Never a link that the app would refuse.
+    }
+  }
+  return { url: positionLink(game.position, page), to: 'position' };
 }
 
 /**
  * `#game=` and then, with a dot in between: the version, the bot, the FEN of the start, the moves,
- * who resigned, and a checksum. `-` is for no bot, the normal start, and nobody. Only what other
- * apps leave alone in a link: no `*`, and no punctuation at the end.
+ * how the players ended it, and a checksum. `-` is for no bot, the normal start, and a game that
+ * goes on or that the rules ended. Only what other apps leave alone in a link: no `*`, and no
+ * punctuation at the end. The notes of a record (`provenance`) are left out.
  */
-function gameLink(session: Session, page: string): string {
+function gameText(session: Session): string {
   const { opponent } = session;
   const game = currentGame(session);
   const start = formatFen(game.initialPosition);
@@ -68,9 +86,16 @@ function gameLink(session: Session, page: string): string {
     opponent ? [opponent.bot, opponent.color, opponent.seed.toString(36)].join('~') : NONE,
     start === INITIAL_FEN ? NONE : start.replaceAll(' ', '_'),
     moves || NONE,
-    game.reason === 'resignation' ? (game.result === 'red_win' ? 'black' : 'red') : NONE,
+    endOf(game),
   ].join('.');
-  return hashLink(`${GAME}${fields}.${checksum(fields)}`, page);
+  return `${fields}.${checksum(fields)}`;
+}
+
+/** Who resigned, or `draw` if they agreed on one. */
+function endOf({ reason, result }: GameState): string {
+  if (reason === 'agreement') return 'draw';
+  if (reason !== 'resignation') return NONE;
+  return result === 'red_win' ? 'black' : 'red';
 }
 
 /**
@@ -124,7 +149,7 @@ function readStart(fen: string): Position {
 
 /**
  * The game in a URL's hash; null if the hash is not a link to a game. Throws if it is broken. The
- * player gets the side that they had, or `flipped` between two people.
+ * board is turned to the one who played the bot. Between two people, it stays as it was: `flipped`.
  */
 export function readGameLink(hash: string, flipped = false): Session | null {
   if (!isGameLink(hash)) return null;
@@ -132,42 +157,36 @@ export function readGameLink(hash: string, flipped = false): Session | null {
   if (hash.length > MAX_LENGTH + 3 * 2 * MAX_MOVES) throw new RangeError('link too long');
   const text = decodeURIComponent(hash.slice(GAME.length)).replace(/[ +]/g, '_');
   const fields = text.split('.');
-  const [version, bot, start, moves, resigned, check] = fields;
+  const [version, bot, start, moves, end, check] = fields;
   if (version !== VERSION) throw new RangeError('unknown version of the link');
   if (fields.length !== 6 || check !== checksum(fields.slice(0, -1).join('.'))) {
     throw new RangeError('part of the link is missing');
   }
-  const opponent = bot === NONE ? null : readOpponent(bot!);
+  const opponent = bot === NONE ? null : opponentOf(bot!);
   const fen = start === NONE ? INITIAL_FEN : start!.replaceAll('_', ' ');
   let game = GameState.start(readStart(fen));
-  const numbers = moves === NONE ? '' : moves!;
-  if (!/^(?:[0-9a-z]{2})*$/.test(numbers) || numbers.length > 2 * MAX_MOVES) {
-    throw new RangeError('invalid moves');
-  }
-  for (const number of numbers.match(/../g) ?? []) {
+  const numbers = moves === NONE ? [] : moves!.match(/../g)!;
+  if (numbers.length > MAX_MOVES) throw new RangeError('too many moves');
+  for (const number of numbers) {
     // `applyMove` refuses to go on after the end.
     const move = game.isOver ? undefined : inOrder(game)[parseInt(number, 36)];
     if (!move) throw new RangeError(`no such move: ${number}`);
     game = game.applyMove(move);
   }
-  if (resigned === 'red' || resigned === 'black') game = game.resign(resigned);
-  else if (resigned !== NONE) throw new RangeError('invalid end');
-  return { ...sessionOf(game, opponent ? opponent.color === 'red' : flipped), opponent };
+  if (end === 'red' || end === 'black') game = game.resign(end);
+  else if (end === 'draw') game = game.agreeDraw();
+  const session = {
+    ...sessionOf(game, opponent ? opponent.color === 'red' : flipped),
+    opponent,
+  };
+  // One game has one link. This also finds everything else that can be wrong with the fields.
+  if (gameText(session) !== text) throw new RangeError('not as the app would write it');
+  return session;
 }
 
-function readOpponent(text: string): Opponent {
-  const [id, color, number, ...more] = text.split('~');
-  const bot = BOT_IDS.find((known) => known === id);
-  const seed = parseInt(number ?? '', 36);
-  if (
-    !bot ||
-    (color !== 'red' && color !== 'black') ||
-    !(seed >= 0 && seed <= 0xffff_ffff) ||
-    more.length > 0
-  ) {
-    throw new RangeError('unknown opponent');
-  }
-  return { bot, color, seed };
+function opponentOf(text: string): Opponent | null {
+  const [bot, color, seed] = text.split('~');
+  return readOpponent({ bot, color, seed: parseInt(seed ?? '', 36) });
 }
 
 export interface Opened {

@@ -9,7 +9,8 @@ import { replaceText } from './files.ts';
 import { measure } from './measure.ts';
 import { playAll } from './parallel.ts';
 import { APP_BOTS, type Settings } from './players.ts';
-import { type Rating, rate } from './ratings.ts';
+import { PLAYER } from './strength.ts';
+import { type Match, type Rating, rate } from './ratings.ts';
 
 interface Plan {
   readonly settings: Settings;
@@ -28,7 +29,11 @@ const BOTS: Readonly<Record<string, Plan>> = {
   },
 };
 
-async function rateAgainst({ settings, openings }: Plan, bot: string): Promise<Rating> {
+interface Found extends Rating {
+  readonly matches: readonly Match[];
+}
+
+async function rateAgainst({ settings, openings }: Plan, bot: string): Promise<Found> {
   const all = readOpenings().openings.slice(0, openings);
   const b = readMatches().bots[bot]!;
   const jobs = all.map((opening, number) => ({ a: settings, b, opening, number }));
@@ -36,10 +41,23 @@ async function rateAgainst({ settings, openings }: Plan, bot: string): Promise<R
     console.log(`opening ${number} against ${bot}: ${scores.join(' and ')}`);
   });
   const scores = Object.fromEntries(pairs.map(({ scores: [red, black] }, i) => [i, red + black]));
-  return rate([{ a: 'it', b: bot, scores }], { [bot]: readRatings()[bot]!.rating })['it']!;
+  const matches = [{ a: PLAYER, b: bot, scores }];
+  return { ...rate(matches, { [bot]: readRatings()[bot]!.rating })[PLAYER]!, matches };
 }
 
-type Stored = Plan & Rating;
+/**
+ * For each opponent a digit for every opening, as in the benchmark: how many half points it got in
+ * the two games, 0 to 4, or `-` if they did not play that one.
+ */
+const pack = ({ openings }: Plan, matches: readonly Match[]): Record<string, string> =>
+  Object.fromEntries(
+    matches.map(({ b, scores }) => [
+      b,
+      Array.from({ length: openings }, (_, i) => (i in scores ? 2 * scores[i]! : '-')).join(''),
+    ]),
+  );
+
+type Stored = Plan & Rating & { readonly halfPoints: Record<string, string> };
 const FILE = new URL('../app-ratings.json', import.meta.url);
 const about = { benchmark: BENCHMARK, fingerprint: fingerprint() };
 const before = existsSync(FILE)
@@ -58,7 +76,7 @@ for (const [name, plan] of Object.entries(BOTS)) {
     number,
     number,
   ];
-  bots[name] = { ...plan, rating, low, high };
+  bots[name] = { ...plan, rating, low, high, halfPoints: pack(plan, found.matches) };
   replaceText(FILE, `${JSON.stringify({ ...about, bots }, null, 2)}\n`);
   console.log(`${name}: ${rating} (${low} to ${high})`);
 }
