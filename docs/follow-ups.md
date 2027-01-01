@@ -124,6 +124,8 @@ From Milestone 2, PR 1:
   - The last four planes have the same value everywhere. The value gets them a second time, right
     before its last layers. The policy only gets them through the tower. Check in training that it
     uses them, above all 15 and 16, which are rarely set.
+  - Squeeze-and-excitation or global pooling (spec §3.3) could help it see the whole board. Compare
+    them once there is training, in strength and in time on the phone.
   - If it is slow to learn good moves, compare other ways to get to the 8,100 numbers, before the
     training data of Milestone 4 is made (spec §3.3).
   - One function for P(win) − P(loss), in both languages, and the test that a mate in one is worth
