@@ -10,10 +10,10 @@ import torch
 
 from xiangqi.board import parse_move
 from xiangqi.encoding import MIRRORED_POLICY, encode, policy_index
-from xiangqi.export import halve, to_onnx, without_weights
+from xiangqi.export import halve, quantize, to_onnx, without_weights
 from xiangqi.game import Game
 from xiangqi.model import CONSTANT_PLANES, Network, Shape, macs
-from xiangqi.speed_test import FOLDER, SHAPES, answers, made_up_weights
+from xiangqi.speed_test import FOLDER, answers, made_up_bytes, made_up_weights, models
 
 SMALL = Shape(1, 8)
 
@@ -77,6 +77,12 @@ def test_onnx_gives_the_same_answers(change):
         assert np.allclose(ours.detach().numpy(), theirs, atol=2e-3 if change is halve else 1e-5)
 
 
+def test_an_export_leaves_the_network_in_training():
+    net = network().train()
+    to_onnx(net)
+    assert net.training and net.blocks[0].norm1.training
+
+
 def test_weights_that_do_not_fit_into_16_bits_are_refused():
     net = network()
     net.value_hidden.weight.data[0, 0] = 1e6
@@ -94,26 +100,35 @@ def test_made_up_weights_are_those_of_the_web_page():
     expected = [-0.026354447, -0.013072933, 0.000424203, 0.020488326, -0.044945636]
     assert np.allclose(made_up_weights(5), expected, atol=1e-9)
     assert abs(made_up_weights(100_000).mean()) < 1e-3
+    assert made_up_bytes(5).tolist() == [-34, -17, 0, 26, -58]
 
 
 def test_the_files_of_the_speed_test_are_up_to_date():
     listed = json.loads((FOLDER / "networks.json").read_text("utf-8"))
-    assert [entry["name"] for entry in listed] == [str(shape) for shape in SHAPES]
-    for shape, entry in zip(SHAPES, listed, strict=True):
-        net = network(shape)
-        model = onnx.load(FOLDER / f"{shape}.onnx", load_external_data=False)
+    for (name, bits, multiplications, fresh), entry in zip(models(), listed, strict=True):
+        assert entry["name"] == name
+        model = onnx.load(FOLDER / entry["file"], load_external_data=False)
         # The same steps, and weights of the same sizes. Random weights do not matter.
-        fresh, count = without_weights(to_onnx(net))
-        assert [node.op_type for node in model.graph.node] == [
-            node.op_type for node in fresh.graph.node
-        ]
-        assert [t.dims for t in model.graph.initializer] == [
-            t.dims for t in fresh.graph.initializer
-        ]
-        assert (entry["weights"], entry["macs"]) == (count, macs(net))
-        found = answers(model, made_up_weights(count))
-        for name in ("policy", "value"):
-            assert np.allclose(found[name], entry["answers"][name], atol=5e-5)
+        bare, count = without_weights(fresh)
+        assert [node.op_type for node in model.graph.node] == [n.op_type for n in bare.graph.node]
+        assert [t.dims for t in model.graph.initializer] == [t.dims for t in bare.graph.initializer]
+        assert (entry["bits"], entry["weights"], entry["macs"]) == (bits, count, multiplications)
+        weights = made_up_bytes(count) if bits == 8 else made_up_weights(count)
+        found = answers(model, weights)
+        for part in ("policy", "value"):
+            tolerance = 5e-3 if bits == 8 else 5e-5
+            assert np.allclose(found[part], entry["answers"][part], atol=tolerance)
+
+
+def test_8_bits_are_close_to_32():
+    net, planes = network(), positions()
+    full = to_onnx(net)
+    small = quantize(full, [planes])
+    run = [
+        onnxruntime.InferenceSession(model.SerializeToString()).run(["policy"], {"planes": planes})
+        for model in (full, small)
+    ]
+    assert np.corrcoef(run[0][0].reshape(-1), run[1][0].reshape(-1))[0, 1] > 0.99
 
 
 def test_the_policy_of_a_mirrored_batch():

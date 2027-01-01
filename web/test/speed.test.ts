@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { type Report, asText, positionsIn, quantile, timing } from '../src/speed/stats.js';
-import { madeUpWeights } from '../src/speed/weights.js';
+import { madeUpBytes, madeUpWeights } from '../src/speed/weights.js';
 
 describe('the speed test', () => {
   it('makes up the same weights as Python', () => {
     // Also in training/tests/test_model.py.
     const expected = [-0.026354447, -0.013072933, 0.000424203, 0.020488326, -0.044945636];
     madeUpWeights(5).forEach((weight, i) => expect(weight).toBeCloseTo(expected[i]!, 8));
+    expect([...madeUpBytes(5)]).toEqual([-34, -17, 0, 26, -58]);
   });
 
   it('says how long half and nearly all of the runs took', () => {

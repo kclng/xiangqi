@@ -26,7 +26,7 @@ strict = true
 packages = ["xiangqi"]
 
 [[tool.mypy.overrides]]
-module = "onnxruntime"
+module = "onnxruntime.*"
 ignore_missing_imports = true
 
 [tool.ruff]

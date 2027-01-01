@@ -5,7 +5,7 @@ import * as ort from 'onnxruntime-web/wasm';
 import runtimeUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import networks from './networks/networks.json';
 import { type NetworkResult, timing } from './stats.js';
-import { madeUpWeights } from './weights.js';
+import { madeUpBytes, madeUpWeights } from './weights.js';
 
 const graphs = import.meta.glob<string>('./networks/*.onnx', {
   query: '?url',
@@ -60,13 +60,15 @@ function measureRules(ms: number): number {
   return (count * 1000) / (performance.now() - start);
 }
 
-async function load(name: string): Promise<ort.InferenceSession> {
-  const { weights } = networks.find((network) => network.name === name)!;
-  const response = await fetch(new URL(graphs[`./networks/${name}.onnx`]!, self.location.href));
+type Network = (typeof networks)[number];
+
+async function load({ name, file, bits, weights }: Network): Promise<ort.InferenceSession> {
+  const response = await fetch(new URL(graphs[`./networks/${file}`]!, self.location.href));
   if (!response.ok) throw new Error(`${name}: ${response.status}`);
+  const made = bits === 8 ? madeUpBytes(weights) : madeUpWeights(weights);
   return ort.InferenceSession.create(new Uint8Array(await response.arrayBuffer()), {
     executionProviders: ['wasm'],
-    externalData: [{ path: 'weights', data: new Uint8Array(madeUpWeights(weights).buffer) }],
+    externalData: [{ path: 'weights', data: new Uint8Array(made.buffer) }],
   });
 }
 
@@ -77,22 +79,26 @@ const input = (positions: number): { planes: ort.Tensor } => {
 };
 
 /** That the phone works out the same as PyTorch and ONNX Runtime did elsewhere. */
-async function check(name: string, session: ort.InferenceSession): Promise<void> {
+async function check(network: Network, session: ort.InferenceSession): Promise<void> {
   const { policy, value } = await session.run(input(1));
-  const { answers } = networks.find((network) => network.name === name)!;
-  const close = (found: unknown, expected: number) => Math.abs(Number(found) - expected) < 1e-4;
+  const { name, answers, bits } = network;
+  // In 8 bits, processors may round the last one differently.
+  const tolerance = bits === 8 ? 5e-3 : 1e-4;
+  const close = (found: unknown, expected: number) =>
+    Math.abs(Number(found) - expected) < tolerance;
   const same =
     answers.value.every((expected, i) => close(value!.data[i], expected)) &&
     answers.policy.every((expected, i) => close(policy!.data[i * 900], expected));
   if (!same) throw new Error(`${name}: wrong answers`);
 }
 
-async function measure(name: string, ms: number): Promise<void> {
+async function measure(network: Network, ms: number): Promise<void> {
+  const { name, bits, weights } = network;
   send({ kind: 'doing', what: `network ${name}` });
   const start = performance.now();
-  const session = await load(name);
+  const session = await load(network);
   const loadMs = performance.now() - start;
-  await check(name, session);
+  await check(network, session);
   const timings = [];
   for (const batch of BATCHES) {
     const feeds = input(batch);
@@ -107,14 +113,14 @@ async function measure(name: string, ms: number): Promise<void> {
     timings.push(timing(batch, runs));
   }
   await session.release();
-  // In 16 bits, as a download would be.
-  const megabytes = (networks.find((network) => network.name === name)!.weights * 2) / 1e6;
+  // As a download: what is not in 8 bits would be stored in 16.
+  const megabytes = (weights * (bits === 8 ? 1 : 2)) / 1e6;
   send({ kind: 'network', result: { name, megabytes, loadMs, timings } });
 }
 
 /** The same network for five minutes: a phone that gets warm becomes slower. */
 async function measureLong(name: string): Promise<void> {
-  const session = await load(name);
+  const session = await load(networks.find((network) => network.name === name)!);
   const feeds = input(LONG_BATCH);
   for (let part = 1; part <= LONG_PARTS; part++) {
     send({ kind: 'doing', what: `long test, part ${part} of ${LONG_PARTS}` });
@@ -138,10 +144,10 @@ async function carryOut(order: Order): Promise<void> {
     send({ kind: 'rules', perSecond: measureRules(ms) });
     send({ kind: 'doing', what: 'loading the runtime' });
     const start = performance.now();
-    const first = await load(networks[0]!.name);
+    const first = await load(networks[0]!);
     send({ kind: 'runtime', ms: performance.now() - start });
     await first.release();
-    for (const { name } of networks) await measure(name, ms);
+    for (const network of networks) await measure(network, ms);
   }
   send({ kind: 'done' });
 }

@@ -134,6 +134,33 @@ From Milestone 2, PR 1:
     training would need whole games in order. An experiment for after the first trained network.
 - **Python, small things left as they are:** the tests have no type checks, and `Game.push` takes
   `True` for square 1.
+- **Fast training** (Kevin's request; researched and measured on the development server, January 2027. Nothing was measured on a graphics card).
+  - For the dataset format, in the next PR:
+    - Store positions as 90 bytes for the board, and the side, repetition, check and counter, never as
+      planes. That is about 93 bytes in place of 6,480. With moves and search results about 230, so
+      some 50 million positions fit into the 12 GB of an RTX 5070.
+    - Store the legal moves with them, as one long list with offsets. Working them out again takes
+      about 70 µs a position, far longer than anything else in loading.
+    - Keep the game and the ply, to keep whole games apart from the test data, and for recurrence.
+  - For the training loop, in the next PR:
+    - Keep the data in memory, on the graphics card if there is one, and make planes and mirrored
+      positions there, a batch at a time. A prototype made about 240,000 positions a second with two
+      CPU cores, and training takes about 800 of them. No loading in parallel needed.
+    - Pick out the logits of legal moves, make them 32-bit, and only then apply the softmax. Masking
+      with minus infinity makes the loss NaN when a target has more than one move.
+    - Weights in 32 bits always. On a graphics card, try bf16 for the calculations (autocast), and
+      keep it if it is faster. Our server's processor has no bf16: it was three times slower.
+    - `channels_last` was about 50% faster here. `torch.compile` added up to 10%, so it is optional.
+    - Exact resuming needs `use_deterministic_algorithms(True)`, which can cost speed. Measure how
+      much. Precision and settings belong in the checkpoint, since changing them changes the result.
+    - Save the network itself and not its compiled wrapper, whose weights have other names.
+  - For self-play: many games in one process, with one batch of positions for the network from all of
+    them. On the CPU the network is the slow part (about 1,300 positions a second per core with ONNX
+    Runtime, against 14,000 for the rules). With a graphics card it will probably be the Python
+    rules. Then port move generation first.
+  - For the phone: try 8 bits once a network is trained, with typical positions to set the ranges,
+    and compare strength. Faster WebAssembly instructions (relaxed SIMD) need our own build of ONNX
+    Runtime. WebGPU needs a runtime twice as large, and is not recommended for small networks.
 - **Stopping and resuming a run** has to bring back more than the weights: the optimizer, the
   learning rate schedule, the random numbers and the place in the data. Test it by comparing a
   run that was stopped with one that was not: on the same machine, the weights have to be exactly

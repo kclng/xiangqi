@@ -34,8 +34,8 @@ const row = (cells: readonly string[]): HTMLTableRowElement => {
 
 const describe = (result: NetworkResult): string[] => [
   result.name,
-  `${result.megabytes.toFixed(1)} MB`,
-  `${Math.min(...result.timings.map(({ median }) => median)).toFixed(1)} ms`,
+  result.megabytes.toFixed(1),
+  `${Math.min(...result.timings.map(({ median }) => median)).toFixed(1)}`,
   ...[10, 60].map((seconds) => positionsIn(seconds, result, report.rules).toLocaleString('en')),
 ];
 

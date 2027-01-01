@@ -346,9 +346,12 @@ The network, untrained, and the speed test. Proposed:
    them, and so nothing large is stored in git.
 5. **Networks are stored with 16-bit weights and run with 32 bits.** That halves the download. In
    a test with random weights, the answers changed by less than 0.0001.
-6. **ONNX Runtime with one thread.** GitHub Pages cannot send the headers that more threads need.
+6. **Two of the sizes are also measured in 8 bits.** On the server that is more than twice as fast, and
+   half as large again. It makes a network less exact, by how much we can only tell once one is
+   trained. So for now it only helps to choose the size.
+7. **ONNX Runtime with one thread.** GitHub Pages cannot send the headers that more threads need.
    The runtime itself is 15 MB, or 4 MB compressed: more than any of the networks. It is only
    loaded by what uses it.
 
-On the development server, in Chrome, one position takes 1.8, 4.5, 12 and 28 ms. Several at a time
-are no faster for each.
+On the development server, in Chrome, one position takes 1.8, 4.5, 12 and 28 ms, and in 8 bits
+2 ms for 6×64 and 11 ms for 10×128. Several at a time are hardly faster for each.

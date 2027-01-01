@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+import copy
 import logging
+import tempfile
+from collections.abc import Iterable
+from pathlib import Path
 
 import numpy as np
 import onnx
 import torch
+from numpy.typing import NDArray
 from onnx import TensorProto, external_data_helper, helper, numpy_helper
+from onnxruntime.quantization import (
+    CalibrationDataReader,
+    QuantFormat,
+    QuantType,
+    quantize_static,
+)
 
 from .board import FILES, RANKS
 from .encoding import PLANES
@@ -22,8 +33,9 @@ def to_onnx(network: Network) -> onnx.ModelProto:
     """For any number of positions at once: `planes` in, `policy` and `value` logits out."""
     # It warns about a package for images that we do not use.
     logging.getLogger("torch.onnx").setLevel(logging.ERROR)
-    training = network.training
-    network.eval()
+    # A copy, so that training goes on as before, whatever happens here. And a plain one, since
+    # the one in training may be on a graphics card.
+    network = copy.deepcopy(network).cpu().float().eval()
     program = torch.onnx.export(
         network,
         (torch.zeros(2, PLANES, RANKS, FILES),),
@@ -34,7 +46,6 @@ def to_onnx(network: Network) -> onnx.ModelProto:
         dynamo=True,
         verbose=False,
     )
-    network.train(training)
     assert program is not None
     model = program.model_proto
     _strip(model)
@@ -51,11 +62,11 @@ def _strip(model: onnx.ModelProto) -> None:
         del item.metadata_props[:]
 
 
-def _weights(model: onnx.ModelProto) -> list[TensorProto]:
+def _weights(model: onnx.ModelProto, kind: int = TensorProto.FLOAT) -> list[TensorProto]:
     return [
         tensor
         for tensor in model.graph.initializer
-        if tensor.data_type == TensorProto.FLOAT and np.prod(tensor.dims) >= _WEIGHTS
+        if tensor.data_type == kind and np.prod(tensor.dims) >= _WEIGHTS
     ]
 
 
@@ -81,20 +92,53 @@ def halve(model: onnx.ModelProto) -> onnx.ModelProto:
     return small
 
 
+class _Examples(CalibrationDataReader):  # type: ignore[misc]
+    def __init__(self, batches: Iterable[NDArray[np.float32]]):
+        self._batches = iter(batches)
+
+    def get_next(self) -> dict[str, NDArray[np.float32]] | None:
+        planes = next(self._batches, None)
+        return None if planes is None else {"planes": planes}
+
+
+def quantize(model: onnx.ModelProto, examples: Iterable[NDArray[np.float32]]) -> onnx.ModelProto:
+    """The same model, which also computes in 8 bits. Smaller and faster, but less exact.
+
+    `examples` are batches of typical positions, to find out how large the numbers get.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        full, small = Path(folder, "full.onnx"), Path(folder, "small.onnx")
+        onnx.save(model, full)
+        quantize_static(
+            full,
+            small,
+            _Examples(examples),
+            quant_format=QuantFormat.QDQ,
+            activation_type=QuantType.QUInt8,
+            weight_type=QuantType.QInt8,
+        )
+        result = onnx.load(small)
+    _strip(result)
+    return result
+
+
 def without_weights(model: onnx.ModelProto) -> tuple[onnx.ModelProto, int]:
     """The model with its weights left out, and how many it needs.
 
-    They have to come in one piece, named "weights", as 32-bit numbers.
+    They have to come in one piece, named "weights": 32-bit numbers, or 8-bit ones for a
+    model that is quantized.
     """
     bare = onnx.ModelProto()
     bare.CopyFrom(model)
     count = 0
-    for tensor in _weights(bare):
+    small = _weights(bare, TensorProto.INT8)
+    bytes_each = 1 if small else 4
+    for tensor in small or _weights(bare):
         size = int(np.prod(tensor.dims))
         tensor.ClearField("raw_data")
         tensor.ClearField("float_data")
         external_data_helper.set_external_data(
-            _external(tensor), "weights", offset=count * 4, length=size * 4
+            _external(tensor), "weights", offset=count * bytes_each, length=size * bytes_each
         )
         count += size
     return bare, count

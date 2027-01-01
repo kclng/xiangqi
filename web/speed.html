@@ -10,8 +10,9 @@
   <body>
     <h1>Speed test</h1>
     <p>
-      How fast neural networks of four sizes run on this device. They know nothing about the game
-      yet: this is only about time. It takes about a minute and downloads up to 15 MB once.
+      How fast neural networks of four sizes run on this device, two of them also in 8 bits, which
+      is faster but less exact. They know nothing about the game yet: this is only about time. It
+      takes about a minute and downloads up to 15 MB once.
     </p>
     <p><button id="start" type="button">Start</button></p>
     <p id="status" role="status"></p>
@@ -21,8 +22,8 @@
           <thead>
             <tr>
               <th scope="col">Network</th>
-              <th scope="col">Size</th>
-              <th scope="col">Time</th>
+              <th scope="col">MB</th>
+              <th scope="col">ms</th>
               <th scope="col">In 10 s</th>
               <th scope="col">In 60 s</th>
             </tr>
@@ -31,8 +32,8 @@
         </table>
       </div>
       <p>
-        “Time” is for one position. “In 10 s” is how many positions a bot could look at if it thinks
-        for that long.
+        “MB” is the download, and “ms” the time for one position. “In 10 s” is how many positions a
+        bot could look at if it thinks for that long.
       </p>
       <p><button id="copy" type="button">Copy the results</button></p>
       <pre id="text"></pre>
@@ -48,6 +49,8 @@
         <option selected>6x64</option>
         <option>8x96</option>
         <option>10x128</option>
+        <option>6x64 8-bit</option>
+        <option>10x128 8-bit</option>
       </select>
       <button id="long" type="button">Start the long test</button>
     </p>

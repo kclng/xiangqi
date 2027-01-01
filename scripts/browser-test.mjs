@@ -345,8 +345,10 @@ const tests = {
     assert.deepEqual(await app.tab.locator('#rows th').allInnerTexts(), [
       '4x48',
       '6x64',
+      '6x64 8-bit',
       '8x96',
       '10x128',
+      '10x128 8-bit',
     ]);
     return app;
   },
