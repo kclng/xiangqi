@@ -60,6 +60,15 @@ From Milestone 2, PR 1:
   the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
+From Milestone 3, PR 6 (Muse's last notes, for the next PR):
+
+- The heading in the new game dialog says "+100 wins 64%". It should be "scores", as a draw is half a point.
+- The test with the written-out link only has code-easy in it. Pin the ids of all bots.
+- **Notes of a saved game** (`provenance`) get lost when somebody opens a link to the same game, as the app then asks and
+  replaces it. Say so where links are decided. An empty field for the moves is refused with a TypeError, and should be
+  with a RangeError as all others.
+- `pack` in `rate-app.ts` and its test each know how results are stored. One place is enough.
+
 ## Ideas and later plans
 
 - **More for learning mode:** the eye of an elephant, as for the legs of a horse. Saying how good
@@ -85,8 +94,9 @@ From Milestone 2, PR 1:
 - **Share a single position** of a game with moves. Since links have the whole game, that takes a second choice.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
-- **International chess as a second game** (Kevin, 2026-12-31): approved, and planned in `docs/chess-plan.md`. It starts
-  after the evals PR is merged.
+- **International chess as a second game** (Kevin, 2026-12-31): a session of its own builds it, by `docs/chess-plan.md` and
+  `docs/chess-handover.md`. Before its PR 4, the network bot has to be merged, and then nobody else changes the app
+  until its PR 6 is.
 
 ## Milestone 3 and later (training)
 
