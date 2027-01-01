@@ -231,6 +231,18 @@ From Milestone 2, PR 1:
 - **Training, left for when it is needed:** weights for single positions, the scores of a teacher
   next to its chances, clipping gradients if the loss ever jumps, and a place for match results in
   the report.
+- **From the last review of Milestone 3, PR 4,** for the next PR:
+  - Two files can have the same game with different chances or sources. The first one wins today,
+    without a word. Prefer the one that says more, and say so. Look for games twice also if there is
+    only one file.
+  - After a file takes the place of the old one, sync the folder too, where the system can. Write
+    `previous-checkpoint.pt` like all other files.
+  - Going on with a run should not fail because `run.json` or `log.jsonl` is missing. Keep `every` for
+    each part of a run.
+  - Settings: refuse 1.5 steps, and `True` for a number.
+  - In a report, a loss of exactly 0 and a run without anything to measure should say so.
+  - Simplify: an `IntEnum` for the kinds of findings, one function that writes a source as text, and
+    one that picks the logits of legal moves.
 - **Dependabot and `training/constraints.txt`:** an update of one of our packages can need others
   than the file has. Then a test fails, and `training/tests/constraints.py` says how to make it again.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
