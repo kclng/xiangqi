@@ -94,8 +94,8 @@ From Milestone 3, PR 6 (Muse's last notes, for the next PR):
 - **Share a single position** of a game with moves. Since links have the whole game, that takes a second choice.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
-- **International chess as a second game** (Kevin, 2026-12-31): a session of its own builds it, by `docs/chess-plan.md` and
-  `docs/chess-handover.md`. Before its PR 4, the network bot has to be merged, and then nobody else changes the app
+- **International chess as a second game** (Kevin, 2026-12-31): a session of its own builds it, by `docs/chess-plan.md`, on its own branches.
+  It owns `chess/` and `docs/chess-*.md`. Before its PR 4, the network bot has to be merged, and then nobody else changes the app
   until its PR 6 is.
 
 ## Milestone 3 and later (training)
