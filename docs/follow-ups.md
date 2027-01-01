@@ -130,6 +130,20 @@ From Milestone 2, PR 1:
     where on the board it is. Now it can only tell from the zeros beyond the edges, and the palace
     and the river matter. It costs almost nothing, and changes neither the encoding nor stored
     data. Compare it once there is training.
+  - Other activations and normalization (Kevin's ideas). In the browser on the server, for 6×64:
+    - SiLU in place of ReLU: about 5% slower, and no slower in 8 bits. The easiest one to try.
+    - Gated blocks (SwiGLU): the gate itself costs next to nothing, so compare at the same number of
+      weights. They are mostly known from transformers.
+    - Layer normalization over the channels of each square: about 20% slower. It works the same with
+      few positions at a time, and in training and play. It makes most sense with a transformer, or
+      if batch normalization causes trouble.
+  - Dropout in training (Kevin's idea): costs nothing on the phone, as it is off when playing. Try it
+    only if the network does worse on games that it has not seen, which is most likely for the value,
+    and there first, after the last normalization. Together with batch normalization it can do harm.
+    More games, mirroring and weight decay come before it. Its random numbers are part of what
+    resuming a run has to bring back.
+  - Change one of these at a time. Compare by matches against the plain network with the same time to
+    think, since that counts both strength and speed.
   - If it is slow to learn good moves, compare other ways to get to the 8,100 numbers, before the
     training data of Milestone 4 is made (spec §3.3).
   - One function for P(win) − P(loss), in both languages, and the test that a mate in one is worth
