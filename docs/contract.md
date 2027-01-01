@@ -392,7 +392,8 @@ comes first.
 - **One plane is enough for repetition:** the third occurrence ends the game, so a
   position that is encoded has occurred once or twice. Occurrences count as in §5.1,
   from the position the game was loaded from.
-- **Planes 15 and 16 say how the game would end** if the same moves were repeated: if
+- **In a repeated position, planes 15 and 16 say how the game would end** if the same
+  moves were repeated once more: if
   exactly one of them is 1, that side loses, and otherwise it is a draw.
 - **The counter** is at most 119, since 120 ends the game. The quotient is worked out in
   double precision and then rounded to 32 bits.

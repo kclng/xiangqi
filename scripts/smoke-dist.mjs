@@ -38,7 +38,17 @@ for (const name of ['react', 'react-dom', 'scheduler']) {
   if (!section?.includes('Permission is hereby granted')) problems.push(`no license for ${name}`);
 }
 
-const tags = read('index.html').match(/<(?:script|link|img)\b[^>]*>/g) ?? [];
+// Vite does not list what is in a worker. web/vite.config.ts stops the build for a package
+// there that it does not know, and this is the text for the one that it does.
+const { version } = JSON.parse(
+  readFileSync(new URL('../node_modules/onnxruntime-web/package.json', import.meta.url), 'utf8'),
+);
+if (!read('onnxruntime-licenses.txt').startsWith(`ONNX Runtime ${version},`)) {
+  problems.push(`onnxruntime-licenses.txt is not for version ${version}`);
+}
+
+const tags =
+  `${read('index.html')}${read('speed.html')}`.match(/<(?:script|link|img)\b[^>]*>/g) ?? [];
 const urls = tags.flatMap((tag) =>
   [...tag.matchAll(/\s(?:src|href)=(["'])(.*?)\1/g)].map((match) => match[2]),
 );

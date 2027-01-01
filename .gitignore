@@ -26,6 +26,8 @@ __pycache__/
 *.safetensors
 *.onnx
 !models/**/*.onnx
+# These have no weights.
+!web/src/speed/networks/*.onnx
 *.npz
 *.npy
 *.parquet

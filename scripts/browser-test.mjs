@@ -11,7 +11,12 @@ import { createServer } from 'node:http';
 import { extname } from 'node:path';
 import { chromium } from 'playwright-core';
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.wasm': 'application/wasm',
+};
 const dist = new URL('../web/dist/', import.meta.url);
 const server = createServer(async ({ url }, response) => {
   const { pathname } = new URL(url, 'http://localhost');
@@ -58,8 +63,8 @@ function holdWorker() {
 
 let pageErrors = [];
 
-/** Open the app with nothing saved, on a phone-sized touch screen. */
-async function open() {
+/** Open the app, or another page, with nothing saved, on a phone-sized touch screen. */
+async function open(path = '') {
   const context = await browser.newContext({
     viewport: { width: 390, height: 664 },
     hasTouch: true,
@@ -72,7 +77,7 @@ async function open() {
   tab.on('pageerror', (error) => errors.push(error.message));
   tab.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   tab.on('dialog', (dialog) => dialog.accept());
-  await tab.goto(page);
+  await tab.goto(page + path);
   const button = (name) => tab.getByRole('button', { name, exact: true });
   return {
     tab,
@@ -329,6 +334,22 @@ const tests = {
     await app.tab.locator('dialog').waitFor({ state: 'detached' });
     assert.deepEqual(await app.moves(), ['h2e2']);
     await app.status('Black to move');
+    return app;
+  },
+
+  async 'the speed test runs every network, and they give the right answers'() {
+    const app = await open('speed.html#quick');
+    await app.button('Start').tap();
+    // With a wrong answer, or a network that fails, it would be "Done, with problems".
+    await app.tab.getByText('Done.', { exact: true }).waitFor({ timeout: 30_000 });
+    assert.deepEqual(await app.tab.locator('#rows th').allInnerTexts(), [
+      '4x48',
+      '6x64',
+      '6x64 8-bit',
+      '8x96',
+      '10x128',
+      '10x128 8-bit',
+    ]);
     return app;
   },
 };
