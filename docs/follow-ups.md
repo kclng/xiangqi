@@ -196,7 +196,27 @@ From Milestone 2, PR 1:
     - WebGPU needs a larger runtime: in onnxruntime-web 1.31.1, 28.7 MB in place of 14.8 MB. We have
       not measured whether it is faster for networks as small as ours.
 
-- **Measuring strength** (Kevin's question, January 2027). Proposed, not decided yet:
+- **Is policy, value and tree search the best approach?** (Kevin's question, January 2027.) Kevin is
+  not convinced, so compare these before settling on one:
+  - **A. Policy and value, with tree search** (spec §3.3, as built). What the network learns from games
+    or a teacher knows nothing of the search. Only self-play teaches it that, as the visits of the
+    search become what the policy learns, and even then only in part.
+  - **B. A value for every move** (Q), and play the best one. It needs a teacher that scores every
+    move: a finished game only says how the played one turned out. The format can hold a chance for
+    each move, but not yet a score. It needs one evaluation for each position, no search.
+  - **C. Only the policy**, and play its first choice. The simplest and fastest: no value to learn by
+    heart, and no search to build. Learning from games, it copies their players. To get better than
+    they are, it needs a teacher or reinforcement learning on results.
+  - **D. Only the value**, and play the move to the best next position. That is about 28 evaluations for
+    each position, one for every legal move.
+  - B and C can be trained with the same body and data as A. C is A's policy, except that here
+    the value also shapes the body: so train once with `value_weight` 0 as well.
+  - To read first: "Amortized Planning with Large-Scale Transformers: A Case Study on Chess"
+    (arXiv 2402.04494) compares B, C and D for chess without search. We only know summaries of it so
+    far. They say that B came out best, but with many more examples, and not clearly with equally many.
+  - Compare by matches, at the same time for each move and not only with one evaluation each: how
+    much the search adds for its time is the question. Milestone 4 can do this, before self-play.
+- **Measuring strength** (Kevin's question, January 2027). Agreed with Kevin, for the next PR:
   - One rating like Elo, from matches, with code-medium fixed at 1000 for good. Every opening is
     played twice with the sides swapped. A rating belongs to a network with its search settings, and
     always comes with its margin of error.
