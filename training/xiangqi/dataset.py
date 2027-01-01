@@ -32,6 +32,7 @@ from .encoding import (
 from .files import replace_file
 from .game import RULESET
 from .record import GameRecord, parse_record
+from .results import source_text
 
 FORMAT = "positions-v1"
 # No position has more legal moves. With all pieces where they can go furthest: chariots and
@@ -344,7 +345,10 @@ def summary(data: Positions) -> str:
         f"{legal.mean():.1f} legal moves on average, at most {legal.max()}\n"
         f"{known.mean():.0%} with a value, {data.held_back().mean():.1%} held back\n"
         f"sha256 of the content: {data.digest()}\n"
-        + "\n".join(f"{games:,} games: {source}" for source, games in data.games_by_source()[:10])
+        + "\n".join(
+            f"{games:,} games: {source_text(source)}"
+            for source, games in data.games_by_source()[:10]
+        )
     )
 
 

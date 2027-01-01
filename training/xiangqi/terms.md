@@ -1,0 +1,89 @@
+# What the words in a report mean
+
+## Position
+
+One moment in a game, as the side to move sees it, and the move that was played in it. Every average in a report is over positions, and each one counts the same.
+
+## Training games
+
+The games that the network learns from.
+
+## New games
+
+The games that it never learns from: about 1 in 20, chosen by a hash of their moves. All seeds and all networks have the same ones. They come from the same bots as the training games, so they do not show how it does in other kinds of positions.
+
+## Step
+
+One change of the network, after looking at one batch of positions from the training games.
+
+## After step N
+
+The network as it is after that many steps, and as it would play then. It is measured with positions of the new games, always the same ones: all of them, or a sample if there are more than the setting says. And with as many of the training games. The comparison at the end is always with all new games.
+
+## While training
+
+The same losses, but of the batches it was learning from, and averaged over all steps since the last measurement. So it is a little behind. The network also works differently in training: batch normalization uses the averages of the batch, and not those it has collected.
+
+## Policy loss
+
+How surprised the network is by the move to learn. In one position it is −Σ t(m) · ln p(m), over all legal moves m. Here p(m) is the chance that the network gives the move, and t(m) the share to learn, which is 1 for the move that was played and else 0. So it is −ln p(the move played). 0 is perfect. A loss of 2.3 is as good as choosing among 10 moves by chance, and 1.6 among 5.
+
+## Any move
+
+The policy loss of a player who gives every legal move the same chance: the average of ln(how many legal moves). Who is not below that has learned nothing.
+
+## Value loss
+
+How surprised the network is by the end of the game. In one position it is −Σ r(x) · ln q(x), over win, draw and loss for the side to move. Here q(x) is the chance that the network gives it, and r(x) is 1 for what happened and else 0. Positions of games without a result are left out.
+
+## Always the same
+
+The value loss of always giving the same three chances: how often positions of these games end in a win, draw and loss.
+
+## Total loss
+
+What training makes smaller: policy loss + w · value loss, with w the "value weight" in the settings. With w = 0, the network only learns moves. Each of the two is an average over the positions of the batch that have something to learn for it. Weight decay is not part of the loss: at each step, AdamW also shrinks every weight by the learning rate times the "weight decay", except for biases and normalization.
+
+## Finds the move
+
+In how many of the positions the network's first choice is the move that was played. A position can have several good moves, so nobody gets 100%.
+
+## Rating
+
+How strong it plays, from 400 games against bots of about its strength. 100 points more means 64% of the points in games against each other. Only differences mean something: code-beginner has 100 by definition, and it says nothing about the ratings of people. The network plays its first choice, without a search. More is in evaluation/README.md.
+
+## Main measure
+
+The rating. It is the one that decides which of two is better, and that is fixed before anybody looks. With many measures, one of them always looks good by chance. The others help to understand why.
+
+## 95% range
+
+Where the real value probably is. If it was wrong, we would see a result like ours in fewer than 5 of 100 tries. A difference is clear if its range does not contain 0.
+
+## With other games
+
+The range from the choice of games. We draw as many games again from those we have, some more than once, and look how much the result changes, 10,000 times (bootstrap). Whole games, since the positions of one are much alike. For ratings it is openings, with both games of each. It is about exactly these networks, and not about how they were trained.
+
+## With other seeds
+
+The range from the luck in training. The seed decides the first weights and the order of the positions. It is about the way of training, and so it is the one that counts for choosing between two ideas. For two groups of runs, it comes from a permutation test: if both were the same, every way to split the runs into two groups would be equally likely. For one run against a group, it is how far one more run of the group could be from their average (Student's t). It takes four seeds on each side, or one run against at least three. With fewer, nobody can say.
+
+## p
+
+How often chance alone would give a difference at least as large, on either side. Below 0.05 counts as clear.
+
+## Wilcoxon
+
+A second opinion about the new games, for one network against another: the p of the signed-rank test. It looks at how many of the games one network does better in, and not at how much better in a single extreme one.
+
+## Baseline
+
+The runs that every other run is compared with: a simple network, trained with several seeds. Its settings and results are in training/baselines/ in the repository.
+
+## Data
+
+Two runs had the same data if the digest is the same: the SHA-256 of all positions, moves and results. Losses with other data do not compare, since some games are harder to guess than others.
+
+## Benchmark
+
+The bots and openings that ratings come from. The fingerprint is the start of the SHA-256 of its files. Ratings from another one do not compare.

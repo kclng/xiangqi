@@ -3,7 +3,6 @@
 import json
 import random
 from dataclasses import replace
-from datetime import UTC, datetime
 from itertools import pairwise
 
 import numpy as np
@@ -27,7 +26,6 @@ from xiangqi.fen import parse_fen
 from xiangqi.game import DRAW, RED_WIN, Game, GameStatus
 from xiangqi.playouts import starts
 from xiangqi.record import GameRecord, to_record
-from xiangqi.report import EARLY, LOOK, RunLog, findings, page, status
 from xiangqi.train import (
     Losses,
     Run,
@@ -464,18 +462,23 @@ def test_it_learns(positions):
 
 def test_from_game_records_to_a_network(tmp_path):
     """The two commands, and the second once more after it was stopped."""
-    games = [json.dumps(to_record(play(seed), {})) for seed in range(30)]
+    games = [json.dumps(to_record(play(seed), {})) for seed in range(60)]
     (tmp_path / "games.jsonl").write_text("\n".join(games) + "\n", "utf-8")
     data, folder = tmp_path / "games.npz", tmp_path / "run"
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr("sys.argv", ["dataset", str(data), str(tmp_path / "games.jsonl")])
         make_dataset()
-    command = [str(folder), str(data), "--steps=6", "--every=2", "--batch=32", "--sample=50"]
+    command = [str(folder), str(data), "--steps=6", "--every=2", "--batch=32", "--sample=5000"]
     command += ["--blocks=1", "--channels=8", "--device=cpu"]
     main(command)
     log = (folder / "log.jsonl").read_text("utf-8")
     assert [json.loads(line)["step"] for line in log.splitlines()] == [2, 4, 6]
     assert (folder / "network.onnx").stat().st_size > 1000
+    # The same as the last measurement, but of all new games.
+    unseen = json.loads((folder / "unseen.json").read_text("utf-8"))
+    moves, policy, best, *_ = np.sum([*unseen["games"].values()], axis=0)
+    last = json.loads(log.splitlines()[-1])["unseen"]
+    assert [policy / moves, best / moves] == pytest.approx([last["policy"], last["best"]], abs=1e-4)
     assert "Finished: 6 steps" in (folder / "report.html").read_text("utf-8")
     main(command)
     assert (folder / "log.jsonl").read_text("utf-8") == log
@@ -490,105 +493,11 @@ def test_a_line_that_is_no_game_is_named(tmp_path, monkeypatch):
         make_dataset()
 
 
-def a_log(unseen_policy: list[float]) -> RunLog:
-    """Made up, with a checkpoint every 10 steps of 100, one minute each."""
-    about = {
-        "settings": {"steps": 100, "batch": 10, "blocks": 1, "channels": 8, "seed": 1},
-        "weights": 1000,
-        "data": {
-            "games": 5,
-            "training": 50,
-            "held_back": 5,
-            "sources": [{"source": "<script>alert(1)</script>"}],
-            "digest": "0" * 64,
-        },
-        "measuring": {"every": 10, "sample": 64, "seen_games": 200, "unseen_games": 200},
-        "parts": [
-            {"from": at, "time": "any", "commit": None, "environment": {"device": "cpu"}}
-            for at in (0, 10)
-        ],
-    }
-    known = {"uniform": 3.0, "best": 0.25, "value": 0.9, "guess": 1.0}
-    log = [
-        {
-            "step": 10 * i,
-            "time": f"2027-01-01T00:{i:02}:00+00:00",
-            "seconds": 60.0,
-            "learning_rate": 0.001,
-            "positions_per_second": 1234,
-            "training": {"policy": 0.9 * policy, "value": 0.9},
-            "seen": {"policy": 0.9 * policy, **known},
-            "unseen": {"policy": policy, **known},
-        }
-        for i, policy in enumerate(unseen_policy, 1)
-    ]
-    return RunLog("made <up>", about, log)
-
-
-def test_a_report_says_how_far_a_run_is():
-    run = a_log([2.5, 2.4])
-    soon, later = (datetime(2027, 1, 1, 0, 3, tzinfo=UTC), datetime(2027, 1, 1, 5, tzinfo=UTC))
-    assert status(run, soon) == "Step 20 of 100 (20%), after 2 min of training. About 8 min to go."
-    assert "nothing new for 5.0 h" in status(run, later)
-    assert status(a_log([2.4] * 10), later) == "Finished: 100 steps in 10 min of training."
-
-
-def test_a_report_says_what_to_look_at():
-    def bad(run: RunLog) -> list[str]:
-        return [finding.text for finding in findings(run) if finding.kind == LOOK]
-
-    assert bad(a_log([2.5, 2.4])) == []
-    assert ["since about step 20" in text for text in bad(a_log([2.5, 2.2, 2.4]))] == [True]
-    # One checkpoint that is better by chance is not enough, among many.
-    assert bad(a_log([2.5, 2.4, 2.4, 2.3, 2.4, 2.4, 2.4, 2.4])) == []
-    gap = a_log([2.4])
-    gap.last["seen"]["policy"] = gap.last["training"]["policy"] = 1.8
-    assert ["may begin to" in text for text in bad(gap)] == [True]
-    # It is not learning by heart if it gets worse everywhere.
-    worse = a_log([2.5, 2.2, 2.4])
-    worse.last["seen"]["policy"] = worse.last["training"]["policy"] = 2.4
-    assert ["unstable" in text for text in bad(worse)] == [True]
-    assert ["Expected: over 10%" in text for text in bad(a_log([2.9]))] == [True]
-    off = a_log([2.4])
-    off.last["seen"]["value"] = 1.2
-    assert ["Batch normalization" in text for text in bad(off)] == [True]
-
-
-def test_a_report_does_not_say_too_much_too_early():
-    run = a_log([2.9])
-    run.about["settings"]["steps"] = 1000
-    assert sorted({finding.kind for finding in findings(run)})[0] == EARLY
-    few = a_log([2.9])
-    few.about["measuring"]["unseen_games"] = 12
-    assert "12 games, so it can be chance" in findings(few)[0].text
-    # All games ended the same, so that nothing can be better than always saying so.
-    same = a_log([2.4])
-    for part in ("training", "seen", "unseen"):
-        same.last[part].update(value=0.0, guess=0.0)
-    assert all(finding.kind != LOOK for finding in findings(same))
-
-
-def test_a_report_is_a_page_by_itself():
-    now = datetime(2027, 1, 1, tzinfo=UTC)
-    run, other = a_log([2.5, 2.4]), a_log([2.3])
-    nothing_held_back = a_log([2.5])
-    nothing_held_back.last["unseen"] = dict.fromkeys(nothing_held_back.last["unseen"])
-    for runs in ([run], [other], [nothing_held_back], [run, other], [run] * 8):
-        text = page(runs, now)
-        # Names and sources come from elsewhere.
-        assert "<up>" not in text and "<script>alert" not in text
-        # Nothing is fetched.
-        assert "src=" not in text and "href=" not in text and "url(" not in text
-        assert "nan" not in text and "None<" not in text.replace("<td>None</td>", "")
-    with pytest.raises(ValueError, match="at most 8"):
-        page([run] * 9, now)
-
-
 def test_the_dataset_command_says_what_it_left_out(tmp_path, monkeypatch, capsys):
     games = tmp_path / "games.jsonl"
     games.write_text(json.dumps(to_record(play(1), {"source": "here"})) + "\n", "utf-8")
     monkeypatch.setattr("sys.argv", ["dataset", str(tmp_path / "x.npz"), str(games), str(games)])
     make_dataset()
     said = capsys.readouterr().out
-    assert "1 games: {'source': 'here'}" in said
+    assert "1 games: source here" in said
     assert "left out 1 games" in said

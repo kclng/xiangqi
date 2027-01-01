@@ -212,6 +212,19 @@ summary {
   overflow-x: auto;
   margin-top: 10px;
 }
+.facts {
+  margin-top: 10px;
+}
+.facts td {
+  overflow-wrap: anywhere;
+}
+.facts td:first-child {
+  min-width: 110px;
+}
+.charts + p,
+.verdict + p {
+  margin: 12px 0;
+}
 table {
   border-collapse: collapse;
   font-size: 14px;
@@ -255,4 +268,57 @@ footer {
 }
 .c7 {
   --c: var(--c7);
+}
+.faint {
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.verdict {
+  font-size: 18px;
+  margin: 12px 0;
+}
+.measure {
+  background: var(--surface);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--ring);
+  padding: 12px 14px;
+  min-width: 0;
+}
+.measure dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.measure dt,
+.measure dd {
+  margin: 0;
+}
+.measure dt {
+  overflow-wrap: anywhere;
+}
+.measure dd {
+  font-weight: 600;
+  text-align: right;
+}
+svg .zero {
+  stroke: var(--soft);
+}
+svg .range {
+  stroke: var(--c0);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+svg .at {
+  fill: var(--c0);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+details dt {
+  font-weight: 600;
+  margin-top: 12px;
+}
+details dd {
+  margin: 2px 0 0;
 }

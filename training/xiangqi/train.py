@@ -383,7 +383,7 @@ def train(run: Run, folder: Path, every: int, sample: int, should_stop: Callable
     if run.step == run.settings.steps:
         # Without the two files, there is nothing to say about it. But it is done.
         if lines and parts:
-            write_report([folder])
+            write_report(folder)
         return True
 
     # The same ones for every seed, so that runs with the same data can be compared on the way.
@@ -447,7 +447,7 @@ def train(run: Run, folder: Path, every: int, sample: int, should_stop: Callable
         lines.append(json.dumps(entry, allow_nan=False))
         replace_text(log, "".join(f"{line}\n" for line in lines))
         run.save(checkpoint)
-        write_report([folder])
+        write_report(folder)
         print(_describe(entry), flush=True)
         if stop:
             return run.step == run.settings.steps
@@ -480,7 +480,7 @@ def main(arguments: list[str] | None = None) -> None:
             parser.add_argument(name, type=type(field.default), default=field.default)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--every", type=int, default=200, help="steps between checkpoints")
-    parser.add_argument("--sample", type=int, default=4096, help="positions to measure with")
+    parser.add_argument("--sample", type=int, default=16384, help="positions to measure with")
     options = vars(parser.parse_args(arguments))
     settings = Settings(**{field.name: options[field.name] for field in fields(Settings)})
 
@@ -517,6 +517,9 @@ def main(arguments: list[str] | None = None) -> None:
         replace_text(folder / "unseen.json", json.dumps(games) + "\n")
         network = halve(to_onnx(run.network))
         replace_file(folder / "network.onnx", lambda file: file.write(network.SerializeToString()))
+        # Once more, now that there is something to compare with the baseline.
+        if (folder / "log.jsonl").exists():
+            write_report(folder)
     print("done" if done else f"stopped after step {run.step}")
 
 
