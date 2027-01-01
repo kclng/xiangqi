@@ -142,7 +142,8 @@ def table(head: list[str], rows: list[list[str]]) -> str:
     body = "".join(f"<tr>{cells(row, 'td')}</tr>" for row in rows)
     top = f"<thead><tr>{cells(head, 'th')}</tr></thead>" if head else ""
     # Without a head, it is a list of facts: those break their lines instead of going on sideways.
-    return f'<div class="{"wide" if head else "facts"}"><table>{top}<tbody>{body}</tbody></table></div>'
+    kind = "wide" if head else "facts"
+    return f'<div class="{kind}"><table>{top}<tbody>{body}</tbody></table></div>'
 
 
 def tile(label: str, value: str, note: str) -> str:
