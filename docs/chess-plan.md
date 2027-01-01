@@ -1,7 +1,7 @@
 # Plan: international chess as a second game
 
-Approved by Kevin on 2027-01-01, before the last review by five agents; what that review changed is in here. Nothing is built
-yet. Sizes are estimates of added and changed lines, with tests.
+Approved by Kevin on 2027-01-01. Reviewed afterwards by five agents and by Muse, whose points are in here. Nothing is built yet.
+Sizes are estimates of added and changed lines, with tests. All example positions were checked with an independent library.
 
 ## In short
 
@@ -22,31 +22,48 @@ yet. Sizes are estimates of added and changed lines, with tests.
 
 ## The pull requests
 
-| PR    | What                                                              | Lines | Risk             |
-| ----- | ----------------------------------------------------------------- | ----: | ---------------- |
-| 0     | A trial, not a PR: do the types of both games fit the shared app? |     – | –                |
-| 1     | Chess rules: board, legal moves, FEN, perft                       | 2,300 | low              |
-| 2     | The game: endings, undo, records, `Nf3`                           | 1,700 | medium           |
-| 3     | Search and bots                                                   | 1,500 | medium           |
-| 4     | App: tests that pin down how Xiangqi looks and saves today        |   300 | none             |
-| 5     | App: saving, links, workers, analysis and hints by a neutral name |   800 | **highest**      |
-| 6     | App: screens and words by a neutral name                          |   800 | **highest**      |
-| 7     | The chess page, hidden: playable against the bots                 | 1,300 | medium           |
-| 8     | Its analysis, the links between the games, `/chess/`              |   700 | medium           |
-| 9     | Chess learning mode                                               |   700 | low              |
-| later | Ratings for the chess bots                                        | 1,500 | needs free cores |
+| PR    | What                                                                   | Lines | Risk             |
+| ----- | ---------------------------------------------------------------------- | ----: | ---------------- |
+| 0     | A trial, not a PR: do both games build, run and fit in the shared app? |     – | –                |
+| 1     | Chess rules: board, legal moves, FEN, perft                            | 2,300 | low              |
+| 2     | The game: endings, undo, records, `Nf3`                                | 1,800 | medium           |
+| 3     | Search and bots                                                        | 1,800 | medium           |
+| 4     | App: tests that pin down how Xiangqi looks and saves today             |   300 | none             |
+| 5     | App: saving, links, workers, analysis and hints by a neutral name      |   800 | **highest**      |
+| 6     | App: screens and words by a neutral name                               | 1,200 | **highest**      |
+| 7     | The chess page, hidden: playable against the bots                      | 1,300 | medium           |
+| 8     | Its analysis, the links between the games, `/chess/`                   |   700 | medium           |
+| 9     | Chess learning mode                                                    | 1,000 | low              |
+| later | Ratings for the chess bots                                             | 1,500 | needs free cores |
 
 **In every PR up to 9:** no change in `engine/`, `training/`, `evaluation/`, Xiangqi's fixtures and `docs/contract.md`. In PRs 1 to 4,
 every file of the built app keeps its hash. From PR 7 on, every file outside the chess page does, except for the PR with the links.
+
+**How we show that:** `scripts/same-page.mjs` builds `main` and the branch with the same Node and packages, and compares the SHA-256
+of every file outside `dist/chess`. Its output goes into the PR. Builds are repeatable: one from here was the same as the live
+site, file by file. No PR for chess updates a package.
+
+**Carrying fixes over.** `chess/README.md` lists which file matches which in `engine/`, and the differences that are meant. Whoever fixes a
+bug in one looks at the matching place in the other, and says in the PR "also there" or "not there, because …". A fix in `engine/`
+gets a PR of its own. If it changes how Xiangqi's bots play, its ratings no longer hold, and Kevin decides first.
 
 **While a training run or a rating is going** on the same machine: only the tests of `chess/`, with one worker and `nice -n 19`. All
 other checks run in CI, and time is only measured on free cores.
 
 ### 0. The trial
 
-In a throwaway copy: the types of a chess game behind the neutral names, and only the type checker. It passes if nothing in the
-shared code needs to ask which game it is, and if the old tests only change in their imports. It comes first because it says which
-names PRs 1 to 3 have to export. If it fails: copy the screens, and share only saving, tabs, workers and analysis.
+In a throwaway copy, with a small chess stub: an 8 by 8 board, its own colors and pieces, promotion, and a bot that plays any legal
+move. The types alone are not enough: in a first try, they found nothing wrong with a board of 9 by 10. It passes if:
+
+- **Both games build and run.** `tsc`, Vitest and Vite work for both, and `evaluation/` passes unchanged. In a browser, the stub shows
+  its board, its worker answers, a promotion can be chosen, and a reload brings the game back.
+- **Nothing is mixed up.** Xiangqi's files keep their hashes when chess is built too. The chess build stops if a file of Xiangqi or
+  `engine/` gets in, and has no speed test page.
+- **The shared code never asks which game it is,** and old tests only change in their imports.
+- **It is small enough:** at most 2,100 changed lines of today's app for PRs 5 and 6 together, with tests.
+
+It comes first because it says which names PRs 1 to 3 have to export. If it fails: copy the screens, and share only saving, tabs,
+workers and analysis.
 
 ### 1. Rules
 
@@ -54,20 +71,28 @@ names PRs 1 to 3 have to export. If it fails: copy the screens, and share only s
   queen, rook, bishop, knight. The bots choose by that order, so it can never change.
 - **Inside,** because the search needs it: a move is from, to and promotion in 15 bits. One record for taking a move back has the
   captured piece, counter, castling, en passant and key. The key is a number that changes with each move; if two are the same, the
-  positions are compared, so that repetition stays exact. A second generator only gives captures, en passant and promotions to a
-  queen.
+  positions are compared, so that repetition stays exact. A second generator only gives captures, en passant and promotions, and
+  every promotion there, also one that captures, only to a queen. The board counts its pieces by kind and side.
 - **FEN, one strict form.** Six fields, castling in the order `KQkq`. Refused, each with a clear message:
   - not exactly one king for each side, or the side that is not to move is in check;
   - pawns on ranks 1 or 8; more than 8 pawns; more extra queens, rooks, bishops and knights than pawns are missing;
   - castling rights without king and rook at home;
   - an en passant square where the capture is not fully legal, where the pawn cannot have come from, or with a counter other than 0;
   - a counter above 100.
+
+  The en passant square is written only if the capture is fully legal, else `-`.
+
 - **Exports** the same names as `engine/` where they mean the same. `legalMoves(position, color)` also works for the side that is not
   to move, as the app shows that: without en passant, and without taking the king.
 - **Proof:** perft to depth 4 for the start (20 / 400 / 8,902 / 197,281) and five other known positions, compared with a public source.
   Random games from all six against a slow second generator. After every move the FEN reads back as the same position, and taking
   the move back restores everything. By hand: castling out of, through and into check, with b1 attacked or occupied, and after a rook was
-  taken; en passant that would open a rank, such as `4k3/8/8/K2pP2r/8/8/8/8 w - - 0 1`.
+  taken.
+- **En passant,** each time by playing d7d5:
+  - `4k3/3p4/8/K3P2r/8/8/8/8 b - - 0 1`: e5d6 is not legal, as both pawns would leave the rank. The FEN is then
+    `4k3/8/8/K2pP2r/8/8/8/8 w - - 0 2`, and the same with `d6` is refused.
+  - `4k3/3p4/8/4P3/4K3/8/8/8 b - - 0 1`: the push gives check, and e5d6 is legal, as it takes the pawn that checks. The FEN has `d6`.
+  - `2r4k/3p4/8/2P1P3/8/8/8/2K5 b - - 0 1`: c5d6 is not legal (pinned), and e5d6 is. The FEN has `d6`.
 - The cases stay in `chess/test/`. They move to `shared/fixtures/` when there is a Python version. ESLint gets the rules for `chess/`
   that it has for `engine/`.
 
@@ -79,15 +104,39 @@ names PRs 1 to 3 have to export. If it fails: copy the screens, and share only s
   pawns are not noticed, a deliberate difference to the FIDE rules.
 - **The same position:** board, side to move, castling rights, and en passant if it can be played.
 - **The counter** restarts with captures and pawn moves. The draw comes at 100, unless that move gives mate.
-- **Records:** `"game": "chess"`, `"ruleset": "chess-v1"`, a contract version of their own, `moves_uci`, and `ply_cap` from the start. The limit
-  is only for training and evaluation games, in moves of both sides together, as in Xiangqi.
-  - Results: `white_win`, `black_win`, `draw`, `ongoing`. Reasons: `checkmate`, `stalemate`, `insufficient_material`, `repetition`,
-    `fifty_moves`, `ply_cap`, `resignation`, `agreement`.
+- **Records** have exactly these nine fields, and any other is refused: `game` (`"chess"`), `contract_version` (its own, from 1),
+  `ruleset` (`"chess-v1"`), `initial_fen`, `moves_uci`, `ply_cap`, `result`, `reason` and `provenance`. `initial_fen` is always there, also for
+  the usual start. `ply_cap` is null or at least 1: the limit is only for training and evaluation games, in moves of both sides
+  together, as in Xiangqi.
+  - `white_win` or `black_win`: by `checkmate` or `resignation`.
+  - `draw`: by `stalemate`, `insufficient_material`, `repetition`, `fifty_moves`, `ply_cap` or `agreement`.
+  - `ongoing`: the reason is null. Every other pair is refused, such as a win by `stalemate`, which Xiangqi has.
+  - Playing the moves again must give the same result and reason. `resignation` and `agreement` are only allowed where that gives
+    `ongoing`. No moves after the end.
   - Moves: `e2e4`, `e7e8q`, castling as `e1g1`. `e7e8`, `e2e4q` and `e1h1` are refused. A queen is never filled in.
+- **Names of moves** (`Nf3`) are only shown, never stored or read. They need the position before the move.
+  - Pieces: `K Q R B N`, then `x` for a capture, then the square. Pawns have no letter: `e4`, and with a capture always their file:
+    `exd5`. En passant is written the same way.
+  - If another piece of the same kind and color could also **legally** go there, the file it comes from is added; if that is not
+    enough, the rank; if neither is, both. A pinned piece that may not go there does not count.
+  - Promotion: `e8=Q`, `exd8=N`. Castling: `O-O`, `O-O-O`. At the end `#` for mate, else `+` for check. Nothing for a draw.
+  - Numbers come from the FEN. If Black begins, White's first place stays empty, as in Xiangqi's list.
 - **Proof:** a slow second referee over random games; records read back, and refused when altered. By hand, among others:
   - 1.e4 Nf6 2.Nf3 Ng8 3.Ng1 Nf6 4.Nf3 Ng8 5.Ng1 is a draw, as nobody could take en passant after 1.e4.
   - 1.e4 e5 2.Ke2 Ke7 3.Ke1 Ke8 4.Ke2 Ke7 5.Ke1 Ke8 is not yet one, as the castling rights were lost on the way.
   - `7k/5Q2/6K1/8/8/8/8/8 w - - 99 80`: f7g7 is mate, and f7e7 a draw.
+- **Proof for the names:**
+
+| Position                              | Move       | Name                                 |
+| ------------------------------------- | ---------- | ------------------------------------ |
+| `4k3/8/8/8/1b6/2N5/8/4K1N1 w - - 0 1` | g1e2       | `Ne2`, as the knight on c3 is pinned |
+| `4k3/8/8/8/8/5N2/3n4/1N2K3 w - - 0 1` | b1d2       | `Nbxd2`                              |
+| `7k/8/8/R7/8/8/8/R3K3 w - - 0 1`      | a1a3       | `R1a3`                               |
+| `1k6/8/8/8/4Q2Q/K7/8/7Q w - - 0 1`    | h4e1       | `Qh4e1`                              |
+| `3r3k/4P3/8/8/8/8/8/4K3 w - - 0 1`    | e7d8q      | `exd8=Q+`                            |
+| `6k1/4Pppp/8/8/8/8/8/4K3 w - - 0 1`   | e7e8q      | `e8=Q#`                              |
+| `3k4/8/8/8/8/8/8/R3K3 w Q - 0 1`      | e1c1       | `O-O-O+`                             |
+| `4k3/3p4/8/4P3/4K3/8/8/8 b - - 0 1`   | d7d5, e5d6 | `1... d5+ 2. exd6`                   |
 
 ### 3. Search and bots
 
@@ -96,21 +145,49 @@ names PRs 1 to 3 have to export. If it fails: copy the screens, and share only s
   - En passant and promotion look like quiet moves (`:149`, `:173`), and the table of good moves has no room for promotions (`:37`).
   - The bonus for variety and the move at the end forget the promotion (`search.ts:102`, `:123`).
   - Greedy only values what stands on the target square (`bots.ts:41`).
-- **Once only captures are searched,** a side that is not in check may also stand still, and stalemate is not looked for, as in
-  Xiangqi. The slow minimax of the tests has the same rule, so both still have to agree exactly.
+- **Once only captures are searched,** a side that is not in check may also stand still: it nearly always has a quiet move that is no
+  worse. It looks at captures, en passant and promotions to a queen. A side in check looks at every legal move, and so do all moves
+  before that point, with all four promotions. What this misses, on purpose as in Xiangqi: a stalemate or a promotion to another
+  piece just beyond the depth.
+- **Draws in the search** are those of the real game, by the same code, with all moves played so far. So it is the third occurrence, and
+  not already the second.
+  - In this order: if pieces, repetition, counter or move limit say draw and there is a legal move, it is 0. Without a legal move: in
+    check, mate; else stalemate, which is 0 while there is depth left, and the evaluation after that.
+  - Whether there was a legal move is only known after the loop. Until then it counts as lost: with 0, every bad line would look
+    like a draw.
 - **The evaluation** has values for the middle game and the endgame, and blends them: the king hides early and comes out late. Without
   pawns, a small lead counts little. Against a bare king, a bonus for driving it to the edge and for bringing the own king closer.
+  - The search passes on two sums and not the blend, as that cannot be added up. En passant takes a pawn beside the target square, a
+    promotion changes the piece, and castling moves two.
+  - The phase: knight and bishop 1, rook 2, queen 4, so 24 at the start. Captures lower it and promotions raise it. The blend cuts it
+    off at 24, and rounds towards 0, so that both colors get the same.
+  - Test: random games from all six positions of PR 1. After every move, sums and counts equal a full count, and after taking it back
+    those from before. It fails unless it saw en passant, all four castlings, and each promotion with and without a capture.
+- **The slow minimax** of the tests has the same rules in all of this, and both have to agree exactly.
 - **All numbers are our own,** as for Xiangqi. No copied tables.
-- **Levels:** the same seven names, in one table that the app and the ratings use. Depths 2, 3 and 5 as in Xiangqi. Depth 5 should be fast
-  enough, as it takes under 0.2 s on the iPhone there. Depth 7 is measured first; if it is too slow, code-veryhard gets 6.
-- **Proof:** mates in 1 to 3 and stalemate traps. 50 random openings with sides swapped for neighbors: at least 65 of 100 points. From 50 random
-  starts each, code-medium always wins with king and queen, and code-hard also with king and rook.
+- **Levels:** the same seven names, in one table that the app and the ratings use. Depths 2, 3, 5 and 7 as in Xiangqi, if the times allow.
+- **Times** on the server, as there is no page yet: `scripts/search-times.mjs` runs both games one after the other, each on 30 fixed
+  positions, at depths 5, 6 and 7. A depth stays if median and slowest are at most 1.5 times those of Xiangqi, where depth 5 usually takes
+  under 0.2 s on the iPhone, and if no move takes over 60 s. If depth 7 does not, code-veryhard gets 6. The iPhone has the last word in PR 7.
+- **Proof.** Seeds are written down before the first run. If a bot fails, the bot changes and not the seed, and the PR says so.
+  - Mates in 1 to 3 moves, and stalemate traps for both sides: `k7/2K5/8/8/8/8/8/1Q6 w - - 0 1`, where b1b6 is stalemate and b1a1 mate.
+  - **Each step between neighboring levels:** 50 openings, each played twice with sides swapped, a draw after 300 moves of both sides
+    together, and at least 65 of 100 points. Equal bots get that about 1 time in 500. It shows that a bot is better, not by how much.
+  - **An opening** is 8 random legal moves, with seeds from 1 on. It is refused if the game is over, White is in check, a search to depth 4
+    sees more than half a pawn for either side, or it came before.
+  - **Won endings:** 50 random legal starts each, half for each color, with the strong side to move. All of those are won, in at most
+    10 moves with the queen and 16 with the rook. code-medium mates within 30 with king and queen, and code-hard within 40 with king and
+    rook, all 50 times, against code-hard.
+  - CI plays a small part with fixed seeds. The full run is a script, and its results go into `chess/README.md`.
 
 ### 4 to 6. The app, with no visible change
 
 - **Three neutral names:** `#game` (rules, bots, words), `#view` (drawings) and `#brain` (what the worker runs). They are in `"imports"` of
   `web/package.json` and mean Xiangqi, so that `evaluation/` needs no change. Only the chess build overrides them. Three and not one,
   because the worker must not load React.
+- **Chess has its own Vite config:** its own root, public folder and `dist/chess`, run after Xiangqi's build. It overrides the names with
+  aliases, and its tsconfig with `paths`. Tried: this also reaches the worker and Vitest. Import conditions do not: with them, Vitest
+  silently took Xiangqi.
 - **PR 4** stores what today's code gives, in one folder: saved games of both versions, links, the page's HTML in about 12 states, and
   the styles. It only adds tests.
 - **PRs 5 and 6** may not change that folder, nor an expected value in an old test. The one exception: sizes in the styles may become
@@ -118,23 +195,40 @@ names PRs 1 to 3 have to export. If it fails: copy the screens, and share only s
 - **They already make room for chess:** a move is chosen from the legal ones, so that several with the same squares can wait for a choice;
   and names of moves get the position before the move. PR 5 also type-checks the shared code against chess.
 - `web/src/brain.ts` stays where it is: a test in `evaluation/` compares the app's bots with those of the benchmark.
-- **Stop rule:** if an old expected value has to change, stop and copy the screens instead. Both PRs come right after each other, while no
-  other PR for the app is open.
+- **Stop rule, decided before PR 6 starts:** copy the screens instead if PR 5 had to change an old expected value, if it took more than
+  1,200 lines, or if PRs 5 and 6 would take more than 2,500 together. A copy costs about 2,600. PR 5 stays useful either way. In PR 6,
+  an old value that has to change, or more than 1,600 lines, also means: stop, do not merge, copy.
+- No other PR for the app is open during both.
 
 ### 7 and 8. The chess page
 
-- Promotion asks for the piece with four large buttons. Captured pieces, the box and the dots on the board learn about en passant and
-  promotion: today they only look at the target square. Castling: tap the king, then the square it goes to.
+- **Promotion** asks for the piece with four large buttons. Until one is tapped, nothing is played, saved or sent to the bot. Cancel, Escape
+  or a tap outside keeps the pawn selected. The question goes away if the game changes: another tab, a link, undo or a new game. A
+  reload shows the position before the move. The keyboard starts on the queen, and a screen reader hears the question.
+- **The box and the dots** on the board learn about en passant and promotion: today they only look at the target square. Castling: tap
+  the king, then the square it goes to.
+- **Captured pieces,** for each color and kind: what was there at the start, minus the pawns that were promoted, plus what they became,
+  minus what is on the board now. Today a promoted pawn would count as taken. Proof: `1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1`, a7a8q takes
+  nothing; then b8a8 takes a queen and no pawn.
 - It is built by itself into `dist/chess`, after Xiangqi, with its own icons and manifest. First hidden and not in search engines, like
   the speed test page, until Kevin has tried it on the iPhone.
 - Saves: `xiangqi.chess.game`, `xiangqi.chess.game.unreadable` and `xiangqi.chess.learning`, as all pages of `kclng.github.io` share one storage.
+  A save and a link are read by the rules of the game whose page it is. Tests in both directions: a save of the other game is set aside
+  and not lost, and a link of the other game is refused, with the current game left alone.
 - The checks in CI and after the deployment have to know both pages.
-- **The address `/chess/`** needs a second repository called `chess`, as GitHub gives every repository the address of its name:
-  - It only has one small page, whose source and test are here. That loads the live chess page from `/xiangqi/chess/`, so every update
-    is there at once, without a password or a second build. If that fails, it forwards to it.
-  - Not tried yet: a browser test in PR 8 and Kevin's iPhone have to show that it works. If not, it only forwards.
+- **The address is `/chess/`,** also for shared links and the home screen. It needs a second repository called `chess`, as GitHub gives every
+  repository the address of its name:
+  - It has one page of about 15 lines, whose source and test are here. It fetches the live page from `/xiangqi/chess/` and shows it, so
+    every update is there at once. If that fails, it forwards to it and keeps the link. Tried in Chromium with a stub: worker, saving,
+    reload, links and an update all worked. For this, the chess build uses full addresses (`base: '/xiangqi/chess/'`).
+  - **One app to install:** the manifest says `/chess/` for start and scope, so that it does not overlap with Xiangqi, whose scope has
+    `/xiangqi/chess/` in it. It comes with this PR, and nobody should add chess to a home screen before. An installed app has its own
+    saves, as with Xiangqi.
+  - After each deployment, CI compares the live `/chess/` with the file here, and warns if they differ.
   - Kevin creates it once: a public repository `chess`, one file to paste, and Pages switched on. We say when, with the exact steps.
-  - Nobody should add chess to a home screen before that, as such an app keeps its first address and its own saves.
+  - **Kevin's iPhone decides:** play a bot, reload, open a shared link, add to the home screen, close and open it again, and follow the
+    link from an installed Xiangqi. If something fails that is not easy to fix, the page only forwards, and the manifest says
+    `/xiangqi/chess/`.
 
 ### 9. Learning mode
 
@@ -143,7 +237,8 @@ The bar, hints and reasons for chess. Until then, the chess page has no Learn bu
 ## Why this way
 
 - **One engine for both games** would change the code behind the benchmark, all fixtures and the Python comparison. The two differ in the
-  innermost parts. The price of two is about 1,000 to 1,500 similar lines, and that a fix in one search may be needed in the other.
+  innermost parts. The price of two is about 1,000 to 1,500 similar lines, and that a fix in one may be needed in the other. Hence the
+  list in `chess/README.md`.
 - **A copy of the app** would be safest for the live page, but about 2,600 lines twice, and the hardest ones.
 - **One build that gets the game as an object** would send it through every screen and about 100 places in the old tests.
 
@@ -151,7 +246,10 @@ The bar, hints and reasons for chess. Until then, the chess page has no Learn bu
 
 - **Python rules, encoding and a network for chess.** The training loop, reports and comparisons (about 1,900 lines) can be shared. What
   knows the game: the stored data, the planes, the sizes of the network, and mirroring, which is wrong while castling is possible. The
-  input would have 19 planes and the policy 4,672 numbers. A position can have 218 legal moves, and our format allows 128. The Python
+  input would have 19 planes: 6 for the own pieces, 6 for the other side's, 4 for castling rights, and one each for en passant, a repeated
+  position and the counter. The policy would have 4,672 numbers: 73 for each of the 64 squares to move from. That is either the 64 squares
+  to go to and 9 promotions to a smaller piece, close to what we have for Xiangqi, or the 73 kinds of move of AlphaZero. Both have
+  another shape than Xiangqi's 90 by 90, and the choice can wait. A position can have 218 legal moves, and our format allows 128. The Python
   package must not be called `chess`, as a well-known library is.
 - **Ratings for the chess bots,** on a scale of their own, in a folder of their own.
 - Opening books, clocks, offering a draw, Chess960, importing games, chess programs by others.
@@ -159,6 +257,6 @@ The bar, hints and reasons for chess. Until then, the chess page has no Learn bu
 ## Risks
 
 1. PRs 5 and 6 change the app that people use. Hence the trial, PR 4, and the stop rule.
-2. Time for each move at depths 6 and 7.
+2. Time for each move at depth 7: measured in PR 3 on the server, and in PR 7 on the iPhone.
 3. Bots that do not win a won ending, and then draw after 50 moves.
 4. Chess takes attention from training. Hence the order above.
