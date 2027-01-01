@@ -77,13 +77,16 @@ def test_legal_moves_when_turned_around(case, turned):
     }
 
 
-# One ply less than published at the most: Python takes half a minute for the last one, and the
-# random games compare far more positions.
-@cases("perft")
-def test_perft(case):
-    for depth, count in case["depths"].items():
-        if count < 200_000:
-            assert perft(read(case, "fen"), int(depth)) == count
+@pytest.mark.parametrize(
+    ("fen", "depth", "count"),
+    [
+        pytest.param(case["fen"], int(depth), count, id=f"{case['id']}-{depth}")
+        for case in load("perft")
+        for depth, count in case["depths"].items()
+    ],
+)
+def test_perft(fen, depth, count):
+    assert perft(parse_fen(fen).position, depth) == count
 
 
 @cases("transforms", "positions")
