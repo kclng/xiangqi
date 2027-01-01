@@ -1,0 +1,112 @@
+{
+  "random": {
+    "rating": -1163,
+    "low": -1228,
+    "high": -1102
+  },
+  "depth 1, 90% random": {
+    "rating": -906,
+    "low": -963,
+    "high": -852
+  },
+  "depth 1, 80% random": {
+    "rating": -714,
+    "low": -770,
+    "high": -665
+  },
+  "depth 1, 70% random": {
+    "rating": -552,
+    "low": -599,
+    "high": -507
+  },
+  "depth 1, 60% random": {
+    "rating": -393,
+    "low": -437,
+    "high": -352
+  },
+  "depth 1, 50% random": {
+    "rating": -224,
+    "low": -263,
+    "high": -185
+  },
+  "depth 1, 40% random": {
+    "rating": -82,
+    "low": -111,
+    "high": -54
+  },
+  "depth 1, 30% random": {
+    "rating": 53,
+    "low": 30,
+    "high": 76
+  },
+  "code-beginner": {
+    "rating": 100,
+    "low": 100,
+    "high": 100
+  },
+  "depth 1, 20% random": {
+    "rating": 228,
+    "low": 203,
+    "high": 256
+  },
+  "depth 1, 10% random": {
+    "rating": 417,
+    "low": 385,
+    "high": 451
+  },
+  "depth 1": {
+    "rating": 625,
+    "low": 581,
+    "high": 669
+  },
+  "depth 1.5": {
+    "rating": 779,
+    "low": 732,
+    "high": 828
+  },
+  "code-easy": {
+    "rating": 791,
+    "low": 743,
+    "high": 840
+  },
+  "depth 2": {
+    "rating": 960,
+    "low": 911,
+    "high": 1012
+  },
+  "depth 2.25": {
+    "rating": 1029,
+    "low": 976,
+    "high": 1085
+  },
+  "depth 2.5": {
+    "rating": 1108,
+    "low": 1054,
+    "high": 1166
+  },
+  "code-medium": {
+    "rating": 1256,
+    "low": 1195,
+    "high": 1316
+  },
+  "depth 3.5": {
+    "rating": 1397,
+    "low": 1333,
+    "high": 1467
+  },
+  "depth 4": {
+    "rating": 1529,
+    "low": 1465,
+    "high": 1597
+  },
+  "depth 4.5": {
+    "rating": 1664,
+    "low": 1589,
+    "high": 1738
+  },
+  "code-hard": {
+    "rating": 1801,
+    "low": 1718,
+    "high": 1883
+  }
+}

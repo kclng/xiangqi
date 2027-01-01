@@ -32,6 +32,7 @@ from .encoding import (
 from .files import replace_file
 from .game import RULESET
 from .record import GameRecord, parse_record
+from .results import source_text
 
 FORMAT = "positions-v1"
 # No position has more legal moves. With all pieces where they can go furthest: chariots and
@@ -116,11 +117,12 @@ class Positions:
         return _checked(Positions(**typed, sources=[self.sources[i] for i in used]))
 
     def games_by_source(self) -> list[tuple[dict[str, Any], int]]:
-        """How many games are from where, most first. Games that differ only in their `seed` are
-        from the same place."""
+        """How many games are from where, most first. Games that differ only in their `seed` or
+        `opening` are from the same place."""
         found: Counter[str] = Counter()
         for i, count in enumerate(np.bincount(self.source, minlength=len(self.sources))):
-            place = {name: x for name, x in self.sources[i].items() if name != "seed"}
+            source = self.sources[i]
+            place = {name: x for name, x in source.items() if name not in ("seed", "opening")}
             found[json.dumps(place, sort_keys=True)] += int(count)
         return [(json.loads(place), count) for place, count in found.most_common()]
 
@@ -175,21 +177,36 @@ def from_games(records: Iterable[GameRecord]) -> Positions:
     arrays = {name: np.array(columns[name], dtype) for name, dtype in _DTYPES.items()}
     arrays["board"] = arrays["board"].reshape(-1, SQUARES)
     arrays["value"] = arrays["value"].reshape(-1, 3)
-    return _each_once(_checked(Positions(**arrays, sources=[json.loads(x) for x in sources])))
+    return each_once(_checked(Positions(**arrays, sources=[json.loads(x) for x in sources])))
 
 
-def _each_once(data: Positions) -> Positions:
+def each_once(data: Positions) -> Positions:
+    """Every game only once.
+
+    Of two that are the same, the one that says more: about more positions how to play them or what
+    their chances are, and then the one with the longer account of where it is from. Else the first.
+    """
     # The counter at the start is not in the key, so that games that differ only there are never on
     # both sides of `held_back`. But they are not the same.
     games, starts = np.unique(data.game, return_index=True)
     counters = np.zeros(len(data.keys), np.uint64)
     counters[games] = data.halfmove[starts]
-    _, first = np.unique(np.stack([data.keys, counters]), axis=1, return_index=True)
-    if len(first) == len(data.keys):
+    _, same = np.unique(np.stack([data.keys, counters]), axis=1, return_inverse=True)
+    if same.max() + 1 == len(data.keys):
         return data
-    new = np.zeros(len(data.keys), np.bool_)
-    new[first] = True
-    return data.only(new)
+    starts = data.first[:-1]
+    # More than one move with a chance says more than only which one was played.
+    choices = np.add.reduceat((data.chances > 0).astype(np.int64), starts)
+    said = np.minimum(choices, 2) + (data.value.sum(1) > 0)
+    says = np.bincount(data.game, said, len(data.keys))
+    account = np.array([len(json.dumps(source)) for source in data.sources])[data.source]
+    # By game, and then the one that says most first. What is equal stays in order.
+    order = np.lexsort((-account, -says, same))
+    best = np.ones(len(order), np.bool_)
+    best[1:] = same[order[1:]] != same[order[:-1]]
+    kept = np.zeros(len(data.keys), np.bool_)
+    kept[order[best]] = True
+    return data.only(kept)
 
 
 _BY_ROW = ("board", "flags", "halfmove", "value", "played", "game", "ply")
@@ -220,9 +237,9 @@ def _key(start: Sequence[NDArray[np.uint8]], played: Sequence[int]) -> int:
 
 
 def join(parts: Sequence[Positions]) -> Positions:
-    """All positions of all parts, one part after the other. Every game only once."""
+    """All positions of all parts, one part after the other. Every game only once (`each_once`)."""
     if len(parts) == 1:
-        return parts[0]
+        return each_once(parts[0])
     arrays = {name: [part.arrays()[name] for part in parts] for name in _DTYPES}
     games = np.cumsum([0, *(len(part.keys) for part in parts)])
     moves = np.cumsum([0, *(len(part.moves) for part in parts)])
@@ -237,7 +254,7 @@ def join(parts: Sequence[Positions]) -> Positions:
         arrays["source"].append(here[part.source])
     sources = [json.loads(text) for text in places]
     joined = {name: np.concatenate(arrays[name]).astype(t) for name, t in _DTYPES.items()}
-    return _each_once(_checked(Positions(**joined, sources=sources)))
+    return each_once(_checked(Positions(**joined, sources=sources)))
 
 
 def save(positions: Positions, path: Path) -> None:
@@ -327,7 +344,11 @@ def summary(data: Positions) -> str:
         f"{size / len(data):.0f} bytes each\n"
         f"{legal.mean():.1f} legal moves on average, at most {legal.max()}\n"
         f"{known.mean():.0%} with a value, {data.held_back().mean():.1%} held back\n"
-        + "\n".join(f"{games:,} games: {source}" for source, games in data.games_by_source()[:10])
+        f"sha256 of the content: {data.digest()}\n"
+        + "\n".join(
+            f"{games:,} games: {source_text(source)}"
+            for source, games in data.games_by_source()[:10]
+        )
     )
 
 
@@ -348,7 +369,10 @@ def main() -> None:
     save(data, out)
     print(summary(data))
     if given > len(data.keys):
-        print(f"left out {given - len(data.keys):,} games that were there already")
+        print(
+            f"left out {given - len(data.keys):,} games that were there already. "
+            "Of each, the one that says more stays"
+        )
 
 
 if __name__ == "__main__":

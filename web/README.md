@@ -89,17 +89,18 @@ hand; bots with a neural network will get a prefix of their own. The saved ids a
 `beginner`, `easy`, `medium`, `hard` and `veryhard`.
 
 The dialog calls a ply a "move": code-medium looks at its own move, the reply, and its next
-move. Results of `scripts/bot-match.mjs`, which plays the bots as the app sets them up, with
-alternating colors and one seed per game:
+move. Ratings from [`evaluation/`](../evaluation/README.md), where
+100 points more means 64% of the points in games against each other:
 
-| Match                      | Seeds    | Wins | Losses | Draws |
-| -------------------------- | -------- | ---- | ------ | ----- |
-| code-beginner v. Greedy    | 1 to 100 | 90   | 4      | 6     |
-| code-easy v. code-beginner | 1 to 100 | 100  | 0      | 0     |
-| code-easy v. Greedy        | 1 to 100 | 100  | 0      | 0     |
-| code-medium v. code-easy   | 1 to 100 | 96   | 1      | 3     |
-| code-hard v. code-medium   | 1 to 18  | 17   | 1      | 0     |
-| code-veryhard v. code-hard | 1 to 6   | 6    | 0      | 0     |
+| Bot           | Rating |
+| ------------- | -----: |
+| code-beginner |    100 |
+| code-easy     |    791 |
+| code-medium   |   1256 |
+| code-hard     |   1801 |
+
+Greedy and code-veryhard have no rating there. Before, in matches with alternating colors,
+code-beginner won 90 of 100 games against Greedy, and code-veryhard 6 of 6 against code-hard.
 
 The matches have no time limit. In the app, the 60 s cap can cut code-veryhard short.
 

@@ -18,7 +18,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["xiangqi"]
-package-data = { xiangqi = ["report.css", "report.js"] }
+package-data = { xiangqi = ["report.css", "report.js", "terms.md"] }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

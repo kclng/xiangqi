@@ -21,6 +21,7 @@ The rules contract shared by all implementations is
 | `engine/`          | TypeScript rules core (npm workspace package)       | rules complete |
 | `web/`             | Vite + React static app for GitHub Pages            | playable       |
 | `training/`        | Python + PyTorch training, self-play and evaluation | rules, network |
+| `evaluation/`      | Matches, ratings of bots and networks, datasets     | bots rated     |
 | `shared/fixtures/` | Versioned JSON test cases shared across languages   | rules complete |
 | `models/`          | `manifest.json` and exported checkpoints            | Milestone 4    |
 | `docs/`            | Spec, rules contract, decisions and milestone notes |                |

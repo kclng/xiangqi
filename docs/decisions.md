@@ -418,3 +418,65 @@ as better is written down before the test. Where one of them searches, they get 
 
 So tree search, which the spec has in Milestone 3, moves behind the baseline, and with it the
 measurement of how fast self-play is.
+
+## Everything we generate can be made again (Kevin, 2027-01-01)
+
+That is every dataset, rating, opening and network:
+
+1. **What makes it is in the repository,** as a script with its settings in a file, and not a command
+   that somebody typed once. All chance in it comes from a seed.
+2. **Small results are in the repository too:** the bots to measure with, their ratings, the openings
+   and the results of the matches behind a rating.
+3. **Large ones are not** (games, datasets, checkpoints). In their place, the repository has a short
+   description for each that we build on: the script, its settings, the seeds, the commit, how much
+   came out, and a hash to check it with.
+4. **A test makes a small piece again** and compares it, so that a change to a bot or the rules cannot
+   change old data without a word.
+
+## Reports compare with a baseline, by statistics (Kevin, 2027-01-01)
+
+1. **There is one named baseline,** with its data, settings and seeds. The report of any single run also
+   compares it with the baseline. The same tool compares any two runs, or two groups of runs.
+2. **Every difference comes with how sure it is,** and not only the numbers of both sides. Several
+   seeds for each side are part of that.
+3. **Every term is defined** in one place that the reports link to: each loss with its formula, each
+   measurement, and on which positions.
+4. **Every result names its exact data and benchmark,** with a version and a hash. Results from
+   different ones are not compared.
+5. **Reports contain playing strength,** from matches against the bots to measure with.
+
+## Milestone 3, PR 5: measuring strength
+
+Proposed:
+
+1. **A new package, `evaluation/`,** in TypeScript: the bots and the runtime of the phone are there. It
+   replaces `scripts/bot-match.mjs` and `scripts/bot-games.mjs`.
+2. **benchmark-1 is frozen:** 22 bots, 200 openings, all results and the ratings, with
+   code-beginner at 100 (Kevin: a beginner below 0 looks odd). Anything else gets a new number. Tests
+   fail from then on if a bot plays one move differently, also the strongest ones, or if a small network gets
+   another rating. The fingerprint also stands for how networks are measured.
+3. **All 22 bots stay, and not about ten.** More of them cost nothing, since a network only plays the
+   four nearest. And a level nearby is always there.
+4. **A network's rating is from 400 games.** The 200 openings are shared among the four nearest bots, 50 each, and every
+   opening is played twice with the sides swapped. With a range by bootstrap over the openings. It plays its
+   first choice, without chance.
+5. **Datasets are recipes in the repository,** with the SHA-256 of what came out, and the benchmark
+   whose bots they use. No game starts from an opening of the benchmark. It can still come to such a
+   position on its way.
+6. **The report is in the same PR** (Kevin): the benchmark is frozen once it is merged, and the report
+   is the first to use it. The quick tests without matches (mates, blunders) come later.
+7. **The rating is the main measure.** It alone decides which of two is better. Our first two networks
+   showed that a lower loss does not have to mean stronger play.
+8. **"Better" takes two ranges that are both clear of 0:** with other games (bootstrap over whole new
+   games, or over openings for the rating) and with other seeds (exact permutation test, from four
+   seeds on each side; one run against three or more seeds by Student's t). With fewer seeds, the
+   report says that it can be luck. Only the rating is called "clearly" better. The same seed on both
+   sides is not a pair: in our first comparison, the ratings of same seeds had nothing in common
+   (correlation −0.37), and with five pairs such a test never gets below p = 0.06.
+9. **A baseline is a file in the repository,** in `training/baselines/`, exactly one for each
+   dataset: the results of every seed, with the script that makes it next to it. So a report can compare without
+   the old networks. It fits to one benchmark and one way to measure. `practice-baseline` is only for trying this out. The real one needs the next
+   dataset.
+10. **All runs with the same data are measured with the same positions,** whatever their seed.
+    That takes the same `--sample`. With another one, only the results at the end are compared, which are
+    always from all new games.

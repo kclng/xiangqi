@@ -1,0 +1,43 @@
+{
+  "games": {
+    "random, depth 1, 90% random": "02 a065508e09e4",
+    "random, depth 1, 80% random": "01 eacf6eaebd77",
+    "depth 1, 90% random, depth 1, 80% random": "00 55d3cd542075",
+    "depth 1, 90% random, depth 1, 70% random": "01 3f8dabb3f2c4",
+    "depth 1, 80% random, depth 1, 70% random": "00 1372c32abe87",
+    "depth 1, 80% random, depth 1, 60% random": "00 f5852560cd71",
+    "depth 1, 70% random, depth 1, 60% random": "01 5502a67ea7e9",
+    "depth 1, 70% random, depth 1, 50% random": "00 dc49c0ff5ee4",
+    "depth 1, 60% random, depth 1, 50% random": "00 df8b9643f6d1",
+    "depth 1, 60% random, depth 1, 40% random": "02 053dbbc66e8b",
+    "depth 1, 50% random, depth 1, 40% random": "03 4fba2e5058bf",
+    "depth 1, 50% random, depth 1, 30% random": "02 fd2d59c28303",
+    "depth 1, 40% random, depth 1, 30% random": "21 130c5a5b6db2",
+    "depth 1, 40% random, code-beginner": "00 737a4f45ca56",
+    "depth 1, 30% random, code-beginner": "10 c6b9d9e81727",
+    "depth 1, 30% random, depth 1, 20% random": "02 5dcd84dcf4cf",
+    "code-beginner, depth 1, 20% random": "02 34b899a933aa",
+    "code-beginner, depth 1, 10% random": "02 362bc336a74b",
+    "depth 1, 20% random, depth 1, 10% random": "22 73e1a19737bc",
+    "depth 1, 20% random, depth 1": "00 39771d860bf3",
+    "depth 1, 10% random, depth 1": "12 6ec6afca2cca",
+    "depth 1, 10% random, depth 1.5": "00 63c8cc4a5fa5",
+    "depth 1, depth 1.5": "00 1642ce3c1e7c",
+    "depth 1, code-easy": "04 bf4c52e297f6",
+    "depth 1.5, code-easy": "23 f9f3b61bb2e7",
+    "depth 1.5, depth 2": "10 e54f7ffe1214",
+    "code-easy, depth 2": "31 d3553c109812",
+    "code-easy, depth 2.25": "12 f14cc86a25b1",
+    "depth 2, depth 2.25": "10 aa6ec6ba5617",
+    "depth 2, depth 2.5": "02 37b741cb1b39",
+    "depth 2.25, depth 2.5": "22 d6089bf56aef",
+    "depth 2.25, code-medium": "02 001b2f2acac9",
+    "depth 2.5, code-medium": "04 879b075b55ae"
+  },
+  "moves": {
+    "depth 3.5": "h0f1 b9b3 b0b6 f6h6 b7c7 c7c6 c0e2 c5g5 g3g4 g3f3 i7i5 c7e6",
+    "depth 4": "h0f1 b9b3 e3e4 f6h6 b7c7 c7c6 b0a2 c5g5 b0d1 g3f3 i7i5 c7e6",
+    "depth 4.5": "h0f1 b9b5 e3e4 f6h6 e3e4 c7c6 c0e2 c5f5 b0d1 f9e8 i7i5 e3c2",
+    "code-hard": "h0f1 b9b5 e3e4 f6h6 b7c7 c7c6 b0a2 c5g5 b0d1 d9e8 i7i5 e3c2"
+  }
+}
