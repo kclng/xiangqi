@@ -84,6 +84,11 @@ From Milestone 2, PR 1:
   a very long row of captured pieces is squeezed.
 - **Traditional Chinese notation** (炮二平五) for the last move and the move list, in place of or
   next to the coordinates.
+- **Score the analysis as deep as code-hard** (Kevin asked, 2027-01-01). At 5 plies, and 6 for
+  the second look, 13 of 60 and 21 of 56 ratings changed in two bot games. Most went between
+  strong and standard, but four moves rated strong were blunders. It took 9 and 24 s on the
+  server, in place of under 1 s. So show the quick ratings first, and replace them as the deeper
+  ones come in. A move has to be judged by two scores of the same depth.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
 - **International chess as a second game** (Kevin, 2026-12-31). To be planned, then built,
