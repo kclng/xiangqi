@@ -96,7 +96,7 @@ start.onclick = () => {
   run({ kind: 'all', quick: location.hash === '#quick' });
 };
 long.onclick = () => {
-  show({ long: null });
+  show({ long: null, problems: [] });
   run({ kind: 'long', name: choice.value });
 };
 copy.onclick = () => {

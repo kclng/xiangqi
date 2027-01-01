@@ -41,7 +41,7 @@ const FULL = { ms: 1000, runs: 5 };
 const QUICK = { ms: 50, runs: 1 };
 type Effort = typeof FULL;
 /** The first runs are slower and do not count. */
-const WARM_UP = 3;
+const WARM_UP = 5;
 const LONG_PARTS = 10;
 const LONG_PART_MS = 30_000;
 const LONG_BATCH = 8;
@@ -163,7 +163,11 @@ async function startRuntime(): Promise<void> {
 
 /** The same network for five minutes: a phone that gets warm becomes slower. */
 async function measureLong(name: string): Promise<void> {
-  const session = await load(networks.find((network) => network.name === name)!);
+  const network = networks.find((each) => each.name === name)!;
+  const session = await load(network);
+  if (!(await isRight(network, session))) {
+    send({ kind: 'problem', what: `${name}: wrong answers` });
+  }
   const feeds = input(LONG_BATCH);
   for (let i = 0; i < WARM_UP; i++) await session.run(feeds);
   for (let part = 1; part <= LONG_PARTS; part++) {
@@ -181,6 +185,8 @@ async function measureLong(name: string): Promise<void> {
 
 async function carryOut(order: Order): Promise<void> {
   if (order.kind === 'long') {
+    send({ kind: 'doing', what: 'loading the runtime' });
+    await startRuntime();
     await measureLong(order.name);
   } else {
     const effort = order.quick ? QUICK : FULL;

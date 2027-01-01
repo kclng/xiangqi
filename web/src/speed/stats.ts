@@ -25,7 +25,7 @@ export interface NetworkResult {
 export interface Runtime {
   readonly version: string;
   readonly ms: number;
-  /** What came over the network: 0 from the browser's cache. */
+  /** What came over the network: 0 from the cache, or if the browser does not say. */
   readonly megabytes: number;
 }
 
@@ -84,7 +84,7 @@ export function asText({ device, runtime, rules, networks, long, problems }: Rep
   const lines = ['Xiangqi speed test', device];
   if (runtime) {
     const { version, ms, megabytes } = runtime;
-    const source = megabytes > 0 ? `${megabytes.toFixed(1)} MB downloaded` : 'from the cache';
+    const source = megabytes > 0 ? `${megabytes.toFixed(1)} MB downloaded` : 'no download seen';
     lines.push(`ONNX Runtime ${version}, ready after ${ms.toFixed(0)} ms, ${source}`);
   }
   if (rules > 0) lines.push(`rules and encoding ${rules.toFixed(0)}/s`);
