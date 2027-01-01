@@ -214,11 +214,10 @@ From Milestone 2, PR 1:
   - Ratings of people would take rated games against people, where a bot is allowed.
 - **Comparing runs** is in `training/xiangqi/compare.py`, and how in `docs/decisions.md` and `terms.md`. Left:
   - A match between the two networks themselves, as a second opinion next to the ratings.
-  - A first try, with one seed each (6×64, 1,000 steps): only the policy against policy and value. On 52
-    new games, the first has a lower policy loss by 0.038 (95%: 0.022 to 0.056). Yet they drew their
-    match at 50% (124 games; 42 to 57%). Against code-beginner, they scored 12% and 2% (102 and 106
-    games), and against the search at depth 1, 0.5% and 2.9% (192 each). So a lower loss did not
-    mean stronger play here, and one opponent alone can mislead.
+  - **Only the policy, or also the value?** First answer, on `practice-1` with five seeds each (6×64, 1,000 steps). Learning the value
+    as well made the moves worse: policy loss +0.031 (95%: +0.024 to +0.037), and 0.8 points fewer moves found. The rating was lower
+    by 60 points (−124 to +4, p = 0.087), which is not clear. So only the policy stays the baseline. This is one small dataset,
+    without a search, which is what the value is for. Ask again with the next dataset.
 - **Training, left for when it is needed:** weights for single positions, the scores of a teacher
   next to its chances, and clipping gradients if the loss ever jumps.
 - **Dependabot and `training/constraints.txt`:** an update of one of our packages can need others

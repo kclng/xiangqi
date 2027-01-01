@@ -233,14 +233,13 @@ def verdict(ours: Side, theirs: Side, found: Compared) -> str:
     if not main.other_games.is_clear:
         return f"Neither clearly plays better: {ours.name} or {theirs.name}."
     better, worse = (ours, theirs) if main.is_better else (theirs, ours)
-    text = (
-        f"{better.name} plays better than {worse.name}, by {abs(main.other_games.value):.0f} points"
-    )
-    if main.other_seeds is None:
-        return f"{text} in this test. With so few seeds, it can still be luck in training."
-    if not main.other_seeds.is_clear:
-        return f"{text} in this test, but not by more than another seed can change."
-    return f"{text}, and that is more than luck."
+    points = f"{abs(main.other_games.value):.0f} points"
+    if main.other_seeds and main.other_seeds.is_clear:
+        return f"{better.name} plays better than {worse.name}, by {points}. That is more than luck."
+    text = f"No clear winner yet. {better.name} got {points} more than {worse.name}, but "
+    if main.other_seeds:
+        return f"{text}another seed can change as much."
+    return f"{text}with so few seeds, that can be luck in training."
 
 
 def signed(value: float, form: Callable[[float], str]) -> str:

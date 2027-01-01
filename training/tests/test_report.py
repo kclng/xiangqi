@@ -293,7 +293,7 @@ def test_a_baseline_says_the_same_as_the_runs_it_is_made_of(tmp_path, monkeypatc
     other = a_run(tmp_path / "other", 9, 0.3)
     compare_command([str(other), "--with", *map(str, runs)])
     said = capsys.readouterr().out
-    assert said.startswith("other plays better than simple, by ")
+    assert "other got " in said or "other plays better than simple" in said
     page = (other / "comparison.html").read_text("utf-8")
     assert "other against simple" in page and "main measure" in page
 
@@ -307,7 +307,7 @@ def test_a_report_compares_with_the_baseline(tmp_path):
     baseline = read_side(runs)
     better = a_run(tmp_path / "better", 9, 0.3, blocks=3)
     text = page(a_log([2.5, 2.2], blocks=3), NOW, read_side([better]), baseline)
-    assert "better plays better than simple" in text
+    assert "better plays better than simple, by " in text
     assert "<td>Blocks</td><td>3</td><td>1</td>" in text
     # On the way, with the same step.
     text = page(a_log([2.5, 2.2]), NOW, None, baseline)
