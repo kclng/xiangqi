@@ -126,6 +126,10 @@ From Milestone 2, PR 1:
     uses them, above all 15 and 16, which are rarely set.
   - Squeeze-and-excitation or global pooling (spec §3.3) could help it see the whole board. Compare
     them once there is training, in strength and in time on the phone.
+  - A few learned numbers for every square, added after the input layer, would tell the network
+    where on the board it is. Now it can only tell from the zeros beyond the edges, and the palace
+    and the river matter. It costs almost nothing, and changes neither the encoding nor stored
+    data. Compare it once there is training.
   - If it is slow to learn good moves, compare other ways to get to the 8,100 numbers, before the
     training data of Milestone 4 is made (spec §3.3).
   - One function for P(win) − P(loss), in both languages, and the test that a mate in one is worth
