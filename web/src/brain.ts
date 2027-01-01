@@ -9,7 +9,7 @@ import {
   randomMove,
   search,
 } from '@xiangqi/engine';
-import type { MoveDetails, Thinker } from './bots.js';
+import type { AnalystId, MoveDetails, Thinker } from './bots.js';
 
 /**
  * Fixed depths, not times, so that a level is equally strong on every device. The
@@ -29,10 +29,18 @@ const LEVELS = {
  */
 const HURRY = 0.4;
 
-/** As far as code-medium looks, so that a long game takes seconds rather than minutes. */
-const ANALYST_DEPTH = 3;
-/** For the few moves where that leaves a doubt. */
-const CLOSER_DEPTH = 4;
+/**
+ * First as far as code-medium looks, which takes about a second for a whole game, and then as
+ * far as code-hard. The closer looks see one move further.
+ */
+const ANALYSTS: Readonly<Record<AnalystId, { depth: number; closer: boolean }>> = {
+  analyst: { depth: 3, closer: false },
+  'analyst-closer': { depth: 4, closer: true },
+  'analyst-deep': { depth: 5, closer: false },
+  'analyst-deep-closer': { depth: 6, closer: true },
+};
+
+const isAnalyst = (bot: Thinker): bot is AnalystId => bot in ANALYSTS;
 
 /** `outOfTime` is asked regularly during a search. */
 export function think(
@@ -41,11 +49,10 @@ export function think(
   seed: number,
   outOfTime: () => boolean,
 ): MoveDetails & { readonly move: Move } {
-  if (bot === 'analyst' || bot === 'analyst-closer') {
+  if (isAnalyst(bot)) {
     let late = false;
     const shouldStop = (): boolean => (late ||= outOfTime());
-    const closer = bot === 'analyst-closer';
-    const depth = closer ? CLOSER_DEPTH : ANALYST_DEPTH;
+    const { depth, closer } = ANALYSTS[bot];
     const { move, score, line, depth: reached } = search(game, { depth, shouldStop });
     // The search does not look far when there is only one move.
     const cut = late || (game.legalMoves().length === 1 && !isForced(score));

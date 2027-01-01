@@ -54,8 +54,12 @@ export const BOTS = {
 
 export type BotId = keyof typeof BOTS;
 export const BOT_IDS = Object.keys(BOTS) as readonly BotId[];
-/** The analyst does not play. It scores the positions of finished games, some of them twice. */
-export type Thinker = BotId | 'analyst' | 'analyst-closer';
+/**
+ * The analyst does not play. It scores the positions of finished games: first all of them
+ * quickly, then deeper. Each time, `closer` has a further look at some of them.
+ */
+export type AnalystId = 'analyst' | 'analyst-closer' | 'analyst-deep' | 'analyst-deep-closer';
+export type Thinker = BotId | AnalystId;
 
 /** No bot thinks longer than this for a move (docs/decisions.md). */
 export const LIMIT_MS = 60_000;

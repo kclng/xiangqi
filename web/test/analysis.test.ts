@@ -8,7 +8,13 @@ import {
   parseSquare,
   toGameRecord,
 } from '@xiangqi/engine';
-import { Analyst, type Found, judge, positionsOf } from '../src/analysis.js';
+import {
+  Analyst,
+  type Found,
+  type Pass,
+  judge as judgeBoth,
+  positionsOf,
+} from '../src/analysis.js';
 import type { ChooseMove } from '../src/bots.js';
 import { think } from '../src/brain.js';
 import { Controller } from '../src/controller.js';
@@ -28,6 +34,11 @@ const found = (move: string, score: number, shallow = score): Found => ({
   score,
   shallow,
 });
+type Answers = readonly (Found | null)[];
+const pass = (found: Answers, closer: Answers = []): Pass => ({ found, closer });
+/** From the quick pass only. */
+const judge = (all: readonly GameState[], found: Answers, closer?: Answers) =>
+  judgeBoth(all, pass(found, closer));
 /** With the real search. */
 const analyze = (game: GameState) => {
   const all = positions(game);
@@ -162,6 +173,27 @@ describe('judge', () => {
     expect(Math.min(...marked)).toBe(5);
   });
 
+  it('goes by the deeper pass once that knows both sides of a move', () => {
+    const quick = pass([null, null, found('b2b9', 100), found('a9b9', -100)]);
+    const last = (before: Found | null, after: Found | null, closer: Answers = []) =>
+      judgeBoth(all, quick, pass([null, null, before, after], closer))[3]!;
+    const praised = { rating: 'strong', mistake: null };
+    expect(last(null, null)).toMatchObject({ ...praised, lead: 100 });
+    // A score from each pass would make this a blunder, without grounds.
+    expect(last(null, found('a9b9', 900))).toMatchObject({ ...praised, lead: -900 });
+    expect(last(found('h0g2', 100), found('a9b9', 900))).toMatchObject({
+      rating: 'blunder',
+      loss: 1000,
+      mistake: { marked: true },
+    });
+    // Until the closer look of the deeper pass is there, or if time ran out in it.
+    const doubtful = [found('h0g2', 100), found('a9b9', 350, -100)] as const;
+    expect(last(...doubtful)).toMatchObject(praised);
+    const closer = { ...found('h0g2', 90), cut: true };
+    expect(last(...doubtful, [null, null, closer])).toMatchObject(praised);
+    expect(last(...doubtful, [null, null, found('h0g2', 90)]).rating).toBe('blunder');
+  });
+
   it('says nothing about positions it does not know yet', () => {
     const plies = judge(all, [null, null, null, found('a9b9', 80)]);
     expect(plies.map((ply) => ply.lead)).toEqual([null, null, null, -80]);
@@ -204,7 +236,7 @@ describe('judge, with the real search', () => {
 describe('think, for the analyst', () => {
   it('says whether it had the time to look as far as it should', () => {
     const start = GameState.start();
-    for (const bot of ['analyst', 'analyst-closer'] as const) {
+    for (const bot of ['analyst', 'analyst-closer', 'analyst-deep'] as const) {
       expect(think(bot, start, 0, () => false).cut).toBe(false);
       expect(think(bot, start, 0, () => true).cut).toBe(true);
     }
@@ -270,16 +302,23 @@ describe('Analyst', () => {
     expect(asked).toHaveLength(0);
   });
 
-  it('works from the last position to the first', async () => {
+  it('works from the last position to the first, quickly and then deeper', async () => {
     const { controller, analyst, asked, answer } = setUp();
     controller.dispatch({ type: 'resign' });
     analyst.start();
     expect(analyst.view()).toMatchObject({ state: 'working' });
     for (let i = 0; i < 3; i++) await answer();
+    expect(analyst.view()).toMatchObject({ state: 'deepening', seen: 0 });
+    await answer();
+    expect(analyst.view()).toMatchObject({ state: 'deepening', seen: 1 });
+    for (let i = 0; i < 2; i++) await answer();
     expect(asked.map(({ ply, bot }) => `${bot} ${ply}`)).toEqual([
       'analyst 2',
       'analyst 1',
       'analyst 0',
+      'analyst-deep 2',
+      'analyst-deep 1',
+      'analyst-deep 0',
     ]);
     expect(analyst.view()!.state).toBe('done');
     expect(analyst.view()!.plies.map((ply) => ply.lead)).toEqual([10, -10, 10]);
@@ -293,9 +332,21 @@ describe('Analyst', () => {
     await answer();
     setScore(0);
     for (let i = 0; i < 3; i++) await answer();
-    expect(asked.map(({ ply, bot }) => `${bot} ${ply}`).slice(3)).toEqual(['analyst-closer 1']);
-    expect(analyst.view()).toMatchObject({ state: 'done' });
+    expect(asked[3]).toMatchObject({ bot: 'analyst-closer', ply: 1 });
+    expect(analyst.view()).toMatchObject({ state: 'deepening' });
     expect(analyst.view()!.plies[2]!.mistake).toMatchObject({ cost: 400 });
+    setScore(300, 0);
+    await answer();
+    setScore(0);
+    for (let i = 0; i < 3; i++) await answer();
+    expect(asked.slice(4).map(({ ply, bot }) => `${bot} ${ply}`)).toEqual([
+      'analyst-deep 2',
+      'analyst-deep 1',
+      'analyst-deep 0',
+      'analyst-deep-closer 1',
+    ]);
+    expect(analyst.view()).toMatchObject({ state: 'done' });
+    expect(analyst.view()!.plies[2]!.mistake).toMatchObject({ cost: 300 });
   });
 
   it('does not search where there was only one move', async () => {
@@ -317,8 +368,10 @@ describe('Analyst', () => {
     });
     analyst.start();
     await vi.waitFor(() => expect(analyst.view()!.state).toBe('done'));
-    expect(plies.slice(0, 3)).toEqual([3, 2, 0]);
+    expect(plies).toEqual([3, 2, 0, 3, 2, 0]);
     expect(analyst.view()!.plies.every((ply) => ply.lead !== null)).toBe(true);
+    // Black's only move cannot be faulted, nor praised.
+    expect(analyst.view()!.plies[2]).toMatchObject({ rating: 'standard', loss: 0 });
   });
 
   it('stops when closed, and goes on from there when opened again', async () => {
@@ -360,8 +413,18 @@ describe('Analyst', () => {
     analyst.retry();
     await answer();
     await answer();
+    // The same goes for the deeper pass, and the quick ratings stay.
+    setScore(undefined);
+    await answer();
+    expect(analyst.view()!.state).toBe('failed');
+    expect(analyst.view()!.plies.every((ply, i) => i === 0 || ply.rating)).toBe(true);
+    setScore(20);
+    analyst.retry();
+    // There is nothing left to ask quickly, so the next question comes a moment later.
+    await vi.waitFor(() => expect(asked).toHaveLength(6));
+    for (let i = 0; i < 3; i++) await answer();
     expect(analyst.view()!.state).toBe('done');
-    expect(asked.map(({ ply }) => ply)).toEqual([2, 1, 1, 0]);
+    expect(asked.map(({ ply }) => ply)).toEqual([2, 1, 1, 0, 2, 2, 1, 0]);
   });
 });
 

@@ -32,7 +32,7 @@ const IDLE: BotView = { state: 'waiting', tookMs: null };
 /** A finished game, move by move, with what the computer thinks of each position. */
 export function Review(props: Props) {
   const { analysis, game, opponent, flipped, unsaved, onFlip, onRetry, onClose } = props;
-  const { positions, plies, state } = analysis;
+  const { positions, plies, state, seen } = analysis;
   const last = positions.length - 1;
   const [at, setAt] = useState(last);
   /** Whether the board shows the better move in place of the one played. */
@@ -43,7 +43,6 @@ export function Review(props: Props) {
     setAt(Math.max(0, Math.min(last, to)));
     setBetter(false);
   };
-  const scored = plies.filter((ply) => ply.lead !== null).length;
   const verdict = [
     // After a resignation the players' bars say who won, and the position still has a score.
     at === last && positions[last]!.isOver
@@ -133,20 +132,28 @@ export function Review(props: Props) {
             at={at}
             onGo={go}
             text={(ply) => moveText(positions, ply)}
-            // They may still change until then.
-            marked={state === 'done'}
+            // Until every move has been judged once, others could turn out worse.
+            marked={state !== 'working'}
           >
-            {state === 'working' && (
+            {(state === 'working' || state === 'deepening') && (
               <span className="progress">
-                {scored < plies.length
-                  ? `Analyzing: ${scored} of ${plies.length} positions`
-                  : 'Analyzing: a closer look at some moves'}
+                {state === 'working' ? 'Analyzing' : 'Looking deeper'}:{' '}
+                {seen < plies.length
+                  ? `${seen} of ${plies.length} positions`
+                  : 'a closer look at some moves'}
               </span>
             )}
           </Graph>
         )}
         <p className="unseen" role="status">
-          {{ working: 'Analyzing.', done: 'The analysis is done.', failed: '' }[state]}
+          {
+            {
+              working: 'Analyzing.',
+              deepening: 'First results are in. Looking deeper.',
+              done: 'The analysis is done.',
+              failed: '',
+            }[state]
+          }
         </p>
         <p className="warning" role="status">
           {unsaved}

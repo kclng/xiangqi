@@ -248,6 +248,8 @@ const tests = {
     await app.tab.evaluate(() => (window.broken = false));
     await retry.tap();
     await app.tab.getByText('Better: h9h8').waitFor();
+    await app.tab.locator('.progress').waitFor({ state: 'detached' });
+    assert.equal(await retry.count(), 0);
     return app;
   },
 

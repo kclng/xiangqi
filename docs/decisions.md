@@ -233,3 +233,6 @@ Proposed:
    (blunder) 2 or more. A move that was the only one is green. The graph marks only blunders.
 8. **A new top level, `code-veryhard`, looks 7 plies deep, and code-hard stays at 5** (Kevin),
    since code-hard is fast on the iPhone.
+9. **The analysis looks as deep as code-hard** (Kevin), after a quick first pass as before. In two
+   bot games the deeper pass changed 13 of 60 and 21 of 56 ratings. Most went between strong and
+   standard, but four moves rated strong were blunders.

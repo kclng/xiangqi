@@ -120,13 +120,17 @@ are light discs and Black pieces dark ones, so the sides differ without color.
 
 ## Analysis
 
-- **Every position is searched 3 plies deep**, as far as code-medium looks, without the
-  randomness. The lead is shown for Red, in soldiers.
-- **A mistake is a move that costs at least 2 soldiers** compared with the best one. Leads
-  beyond 10 soldiers count as 10, so that nobody is blamed for winning more slowly. The
-  graph marks the three worst of each side.
+- **Two passes.** First every position is searched 3 plies deep, as far as code-medium looks, so
+  there are ratings within a second or two. Then again at 5 plies, as far as code-hard, and those
+  ratings replace the first ones one by one. Neither has the bots' randomness. The lead is shown
+  for Red, in soldiers.
+- **Every move is rated** by what it gave away against the best one, in soldiers: strong
+  (nothing), standard (less than 1), poor (1 to 2) or blunder (2 or more). Leads beyond 10
+  soldiers count as 10, so that nobody is blamed for winning more slowly. The graph marks the
+  three worst blunders of each side.
 - **Both moves must be seen equally far**, or a move would be blamed for harm that had
   already been done. So the played move is compared at one ply less, from the position after
-  it. If the lead drops only on a further look, all moves are searched again at 4 plies.
-  If time runs out for a position, the moves next to it are not judged.
+  it. If the lead drops only on a further look, all moves are searched again one ply deeper, at 4
+  or 6 plies. For the same reason, no move is judged by a score from each pass. If time runs out
+  for a position, the moves next to it keep their first rating.
 - **It is as good as the search**, no better: a deep plan can look like a mistake to it.
