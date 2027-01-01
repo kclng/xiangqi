@@ -71,7 +71,9 @@ From Milestone 2, PR 1:
 - **Known limits of learning mode:** at 320×454 the page scrolls by 26 px. The reason for a
   move is worked out on the board after the search, from fixed kinds. It is true, but need not be
   the main point of a deep plan. An exchange is only followed on its own square. On the phone,
-  look at the battery: the bar also takes a short search while the bot thinks.
+  look at the battery: the bar also takes a short search while the bot thinks. A hint does not
+  mention that a position has come up before. If time ran out for the bar, it stays pale until
+  the next move.
 - **Known limits of the analysis:** resigning a won game is not pointed out. At 320×454
   (the smallest iPhone, with Safari's bars) the page scrolls by 34 px during an analysis. A failure, the
   "not saved" warning and a long verdict together may scroll a small screen, and at 320 px
@@ -117,6 +119,13 @@ From Milestone 2, PR 1:
 - **Transforming whole games.** The engine has no `mirrorGame`/`colorSwapGame`; the
   game fixture tests do it move by move (contract §2.4). Add them if data
   augmentation needs whole games rather than positions.
+- **Runs on the development server** have 4 cores and no GPU, and the server is thrown away after
+  a while. Checkpoints have to be saved elsewhere before that, and not in git beyond the limits
+  of spec §3.4. Decide where before the first run worth keeping. Proposed: the Releases of a
+  separate private repository, if the server can upload there.
+- **Stopping and resuming a run** has to bring back more than the weights: the optimizer, the
+  learning rate schedule, the random numbers and the place in the data. Test it by comparing a
+  run that was stopped with one that was not.
 - **Self-play speed: starting point for Milestone 3** (agreed with Kevin; the
   choice itself waits for the benchmark at the spec §3.1 decision gate).
   Simulation and inference are coupled, so design them together:

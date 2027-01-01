@@ -1,0 +1,31 @@
+[project]
+name = "xiangqi-training"
+version = "0.0.0"
+description = "Xiangqi bot: rules, training, self-play and evaluation"
+license = "MIT"
+requires-python = ">=3.12,<3.14" # what CI tests
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["mypy==2.5.0", "pytest==9.2.0", "ruff==0.17.8"]
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["xiangqi"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+packages = ["xiangqi"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"] # Chinese punctuation is meant as written

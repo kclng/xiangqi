@@ -174,6 +174,22 @@ describe('explain', () => {
       'Think about your soldiers.',
       'One can step sideways.',
     ],
+    [
+      'a check, and not what it puts off',
+      at('3k5/9/9/9/r8/9/9/N8/9/4K3R w - - 0 40'),
+      'i0i9',
+      0,
+      'Look for a check.',
+      'Moving your chariot gives one.',
+    ],
+    [
+      'no attack on what could be taken already',
+      at('3k5/9/9/R5n2/9/9/9/9/9/4K4 w - - 0 40'),
+      'a6b6',
+      0,
+      'Find a better place for a piece.',
+      'Your chariot has a good move.',
+    ],
     ['a soldier', at(), 'c3c4', 0, 'Think about your soldiers.', 'One can step forward.'],
     ['the defense', at(), 'g0e2', 0, 'Look around your general.', 'Your elephant has a good move.'],
     [

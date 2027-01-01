@@ -18,7 +18,7 @@ default to "TBD — do not publish".
 
 ## Dependencies
 
-Packages installed through npm (and, from Milestone 3, Python packages) are
+Packages installed through npm and pip are
 not vendored into this repository; each is distributed under its own license.
 
 | Package                        | Use                                  | License    |
@@ -33,6 +33,10 @@ not vendored into this repository; each is distributed under its own license.
 | prettier                       | dev: formatting                      | MIT        |
 | playwright-core                | dev: browser test                    | Apache-2.0 |
 | @types/node                    | dev: Node type definitions for tests | MIT        |
+| pytest (Python)                | dev: tests                           | MIT        |
+| ruff (Python)                  | dev: lint and formatting             | MIT        |
+| mypy (Python)                  | dev: type checks                     | MIT        |
+| setuptools (Python)            | dev: installs `training/`            | MIT        |
 
 This table lists direct dependencies only and is updated in the same PR that
 adds or removes one.

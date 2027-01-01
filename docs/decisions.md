@@ -270,3 +270,35 @@ Learning mode, asked for by Kevin. Proposed:
    The same goes for the words about a selected cannon or horse: the board still shows the last
    move. Where there is no room, the list of moves is hidden during the game, but not for screen
    readers.
+
+## Milestone 3, plan (Kevin, 2027-01-01)
+
+1. **The network bot may think for up to 60 s a move**, the same limit as the other bots. This
+   replaces the limit of about 3 s in spec §3.3, and with it the 50 ms an evaluation that it was
+   based on. The limit on the size of the download stays. The PR with the iPhone benchmark says
+   what to aim for instead: how large the network can be for how much search, a level to start
+   with, and what it does to the battery.
+2. **No early draw for too few pieces.** The rules stay as they are (contract §4), unless
+   self-play needs it to be faster.
+3. **Hardware:** later Kevin's own GPU, an RTX 5070 (12 GB) or 5090 (32 GB), which can run all
+   the time. Until then perhaps a cloud service, where nothing is spent without Kevin's
+   go-ahead, and first runs on the CPU of the development server. So the training code has to
+   run on both, and stop and resume at any time.
+4. **The iPhone benchmark comes before the training loop**, since it decides how large the
+   network can be. The loop is built and tested with a tiny network, so it need not wait if the
+   benchmark takes longer.
+
+## Milestone 3, PR 1
+
+The rules in Python. Proposed:
+
+1. **Python 3.12 and 3.13**, both tested in CI. The rules need no packages. For development:
+   pytest, ruff and mypy, with fixed versions, which Dependabot keeps up to date.
+2. **Plain Python first**, as agreed (see the follow-ups). It is about a third as fast as the
+   TypeScript engine, so a faster version waits for the measurements at the end of the milestone.
+3. **Both languages play the same random games in CI**, and must agree after every move. The web
+   app is only deployed if they do, since either of them could be the one that is wrong.
+4. **A board is 90 bytes**, one for each square. That is quick to copy and compare, and the
+   encoding can read it as it is.
+5. **Records are checked when they are written**, too. Resigning and agreeing on a draw exist only
+   there, for games from elsewhere: `Game` has no such moves, as self-play does not use them.

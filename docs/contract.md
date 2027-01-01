@@ -229,8 +229,8 @@ status.
 A side with no legal moves loses: the reason is `checkmate` if it is in
 check, otherwise `stalemate`.
 
-Draws for insufficient attacking material are not part of contract v0. They
-are deferred to Milestone 3.
+There is no draw for too few pieces left to win: such games end by repetition, by
+the no-capture rule or by the ply cap (Kevin, 2027-01-01).
 
 ## 5. Ruleset `house-v1`
 

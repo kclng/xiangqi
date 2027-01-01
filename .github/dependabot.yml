@@ -18,6 +18,13 @@ updates:
       eslint:
         patterns: [eslint, '@eslint/*', typescript-eslint]
         update-types: [major]
+  - package-ecosystem: pip
+    directory: /training
+    schedule:
+      interval: monthly
+    groups:
+      pip:
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
