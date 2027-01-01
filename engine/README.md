@@ -184,6 +184,15 @@ can never decide a game.
 - `test/bots-match.test.ts`: seeded matches in which each bot must clearly beat the one
   below it.
 
+## Neural network
+
+What a network sees and answers, as in contract §7. The training code has its own version.
+
+- `encode(game)` gives the current position as a `Float32Array`. With an array and an offset, it
+  writes there, so that several positions can go to the network at once.
+- `policyIndex(move, side)` and `policyMove(index, side)` go from moves to policy numbers and back.
+- `valueIndex(result, side)` says which of win, draw and loss a result is for `side`.
+
 ## Error convention
 
 Functions that take untrusted input validate it and throw a built-in error.
