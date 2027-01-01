@@ -131,6 +131,9 @@ def _seeds(ours: list[float], theirs: list[float]) -> tuple[Difference | None, f
     """With other seeds: the difference with its range, and p."""
     if min(len(ours), len(theirs)) >= SEEDS_FOR_BOTH:
         return between_seeds(ours, theirs)
+    if len(set(ours if len(ours) > len(theirs) else theirs)) == 1:
+        # Without any spread, the smallest difference would look certain.
+        return None, None
     if len(ours) == 1 and len(theirs) >= SEEDS_FOR_ONE:
         return another_seed(ours[0], theirs), None
     if len(theirs) == 1 and len(ours) >= SEEDS_FOR_ONE:
@@ -305,8 +308,13 @@ def cards(ours: Side, theirs: Side, found: Compared) -> str:
     about = f"{ours.name} against {theirs.name}"
     about += ", averages (lowest to highest seed)" if several else ""
     about += ". Lines: 95% ranges with other games and seeds, right of 0 is better."
+    said = "".join(
+        f"<p><small>{escape(f'{side.name}: {side.about}')}</small></p>"
+        for side in (ours, theirs)
+        if side.about
+    )
     return (
-        f"<p><small>{escape(about)}</small></p>"
+        f"<p><small>{escape(about)}</small></p>{said}"
         f'<section class="charts">{"".join(shown)}</section>{notes}'
     )
 

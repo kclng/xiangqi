@@ -20,7 +20,7 @@ const folder = new URL(`../${BENCHMARK}/`, import.meta.url);
 
 /**
  * The bot whose rating is fixed by definition. Only differences between ratings mean something,
- * so any bot and number would do. With this one, all bots of the app are above 0.
+ * so any bot and number would do. With this one, all bots of the app that search are above 0.
  */
 export const ANCHOR = 'code-beginner';
 export const ANCHOR_RATING = 100;

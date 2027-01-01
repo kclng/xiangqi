@@ -1,9 +1,10 @@
 /** Small helpers around browser APIs. */
 
 import type { Controller } from './controller.js';
+import type { Link } from './link.js';
 
 /**
- * Open the position link in the address bar, if there is one. Then drop it from
+ * Open the link to a game or position in the address bar, if there is one. Then drop it from
  * there, so that reloading does not open it again.
  */
 export function openAddress(controller: Controller): void {
@@ -14,7 +15,7 @@ export function openAddress(controller: Controller): void {
 }
 
 /** Offer a link through the share sheet, or copy it. Returns a message to show, or null. */
-export async function shareLink(url: string): Promise<string | null> {
+export async function shareLink({ url, to }: Link): Promise<string | null> {
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ url });
@@ -26,9 +27,9 @@ export async function shareLink(url: string): Promise<string | null> {
   }
   try {
     await navigator.clipboard.writeText(url);
-    return 'Link to this position copied.';
+    return `Link to this ${to} copied.`;
   } catch {
-    window.prompt('Copy this link to the position:', url);
+    window.prompt(`Copy this link to the ${to}:`, url);
     return null;
   }
 }

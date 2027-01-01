@@ -20,7 +20,7 @@ describe('shareLink', () => {
   it('uses the share sheet, and says nothing when it is closed', async () => {
     for (const share of [async () => undefined, fail('AbortError')]) {
       const { writeText } = setUp(vi.fn(share));
-      expect(await shareLink(URL)).toBe(null);
+      expect(await shareLink({ url: URL, to: 'game' })).toBe(null);
       expect(writeText).not.toHaveBeenCalled();
     }
   });
@@ -28,14 +28,14 @@ describe('shareLink', () => {
   it('copies the link when there is no share sheet or it fails', async () => {
     for (const share of [undefined, fail('NotAllowedError')]) {
       const { writeText } = setUp(share);
-      expect(await shareLink(URL)).toContain('copied');
+      expect(await shareLink({ url: URL, to: 'game' })).toBe('Link to this game copied.');
       expect(writeText).toHaveBeenCalledWith(URL);
     }
   });
 
   it('shows the link when it cannot be copied', async () => {
     const { prompt } = setUp(undefined, fail('NotAllowedError'));
-    expect(await shareLink(URL)).toBe(null);
+    expect(await shareLink({ url: URL, to: 'game' })).toBe(null);
     expect(prompt.mock.calls[0]).toContain(URL);
   });
 });

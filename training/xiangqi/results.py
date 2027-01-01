@@ -49,6 +49,8 @@ class Side:
     runs: list[Result]
     # On the way, they were measured with so many positions of the new games.
     sample: int
+    # What a baseline says about itself.
+    about: str = ""
 
     @property
     def learns_value(self) -> bool:
@@ -166,7 +168,8 @@ def read_baseline(path: Path) -> Side:
     if content["format"] != FORMAT:
         raise ResultError(f"{path}: {content['format']}, not {FORMAT}")
     runs = [Result(**run) for run in content["runs"]]
-    return Side(content["name"], content["settings"], content["data"], runs, content["sample"])
+    name, settings, data = (content[key] for key in ("name", "settings", "data"))
+    return Side(name, settings, data, runs, content["sample"], content["about"])
 
 
 def baseline_for(digest: str, folder: Path = BASELINES) -> Side | None:

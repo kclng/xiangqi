@@ -77,14 +77,12 @@ From Milestone 2, PR 1:
   a very long row of captured pieces is squeezed.
 - **Traditional Chinese notation** (炮二平五) for the last move and the move list, in place of or
   next to the coordinates.
-- **Ratings in the new game dialog** (Kevin, 2027-01-01): small, in italics and parentheses after each bot's name. The
-  next PR for the app. Random, code-beginner, code-easy, code-medium and code-hard have one.
-  Greedy and code-veryhard first have to be rated against the benchmark.
-- **Links with the whole game** (Kevin, 2027-01-01). Today a link only has the position. Written as the number of
-  each move among the legal ones, a game of 120 moves of both sides takes about 240 characters, which fits in
-  any link. Whoever opens it can go through the moves, undo, and analyze, which gives the same result on
-  every device, so the analysis itself need not be in it. Needed: a version in the link, a check of every
-  move, who played, and a question before it takes the place of a game that is going on. Old links keep working.
+- **A network as a bot** (Kevin, 2027-01-01): next, while the runs with fp16 and bf16 go on in the background. It would work today: the speed test already runs networks in the
+  browser. Our best ones so far have a rating of about −400, a little below Greedy. Needed: a worker of its own that
+  loads ONNX Runtime and the network only when somebody chooses this bot, what the player sees during the
+  download or without a connection, a little chance so that its games differ, a place in `models/` for the network, and
+  a name with a prefix of its own. The analysis stays with the search.
+- **Share a single position** of a game with moves. Since links have the whole game, that takes a second choice.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
 - **International chess as a second game** (Kevin, 2026-12-31): approved, and planned in `docs/chess-plan.md`. It starts

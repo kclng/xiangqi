@@ -38,6 +38,7 @@ import {
   moveText,
   playerName,
   playerText,
+  ratingText,
   selectionText,
   statusText,
 } from '../src/text.js';
@@ -385,6 +386,20 @@ describe('NewGame', () => {
       );
     }
     expect(dialog(session)).toContain('<em>Unpredictable.');
+  });
+
+  it('shows how strong each bot is, in tens', () => {
+    const html = dialog(newSession());
+    expect(html).toContain('code-easy<i class="rating"> (790)</i>');
+    expect(html).toContain('Random<i class="rating"> (−1160)</i>');
+    expect(html).not.toMatch(/Person[^/]*rating/);
+    const ratings = BOT_IDS.map((bot) => BOTS[bot].rating);
+    expect(ratings).toEqual([...ratings].sort((a, b) => a - b));
+  });
+
+  it('says so where a rating is only rough', () => {
+    expect(dialog(newSession())).toContain('code-veryhard<i class="rating"> (≈2100)</i>');
+    expect(ratingText({ rating: 2149, rough: true })).toBe('≈2100');
   });
 
   it('warns only when a game in progress would be lost', () => {

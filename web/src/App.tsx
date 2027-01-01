@@ -8,7 +8,7 @@ import { openAddress, shareLink } from './browser.js';
 import { type Coach, LAST_STEP } from './coach.js';
 import type { Controller } from './controller.js';
 import { LeadBar, LearningButton, Lessons } from './Learning.js';
-import { positionLink } from './link.js';
+import { linkTo } from './link.js';
 import { NewGame } from './NewGame.js';
 import { Player } from './Players.js';
 import { Review } from './Review.js';
@@ -63,7 +63,7 @@ export function App({ controller, bots, analyst, coach }: Props) {
   useEffect(() => {
     // Another tab saved. A phone freezes background tabs, so look again on coming back.
     const sync = (): void => void controller.sync();
-    // A position link opened while the app is already showing.
+    // A link opened while the app is already showing.
     const open = (): void => openAddress(controller);
     window.addEventListener('storage', sync);
     window.addEventListener('pageshow', sync);
@@ -131,8 +131,7 @@ export function App({ controller, bots, analyst, coach }: Props) {
   };
   const share = async (): Promise<void> => {
     const now = latest();
-    const link = positionLink(currentGame(now).position, window.location.href);
-    const message = await shareLink(link);
+    const message = await shareLink(linkTo(now, window.location.href));
     // Too late to mention if play has gone on in the meantime.
     if (message && controller.view().session === now) controller.notify(message);
   };

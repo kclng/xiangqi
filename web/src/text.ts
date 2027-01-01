@@ -362,3 +362,9 @@ export function moveRows(game: GameState): { first: number; rows: (string | null
   for (let i = 0; i < cells.length; i += 2) rows.push(cells.slice(i, i + 2));
   return { first: start.fullmove, rows };
 }
+
+/** In tens, as the last digit is never certain, or in hundreds if it is `rough`. */
+export function ratingText({ rating, rough }: { rating: number; rough?: boolean }): string {
+  const step = rough ? 100 : 10;
+  return (rough ? '≈' : '') + String(Math.round(rating / step) * step).replace('-', '−');
+}

@@ -19,7 +19,7 @@ const folder = new URL('../../data/', import.meta.url);
 mkdirSync(folder, { recursive: true });
 const path = new URL(`${name}.jsonl`, folder);
 // It only gets its name once it is complete and right.
-const unfinished = new URL(`${name}.jsonl.unfinished`, folder);
+const unfinished = new URL(`${name}.jsonl.${process.pid}.unfinished`, folder);
 const jobs = jobsOf(name, recipe);
 console.log(`${jobs.length} openings`);
 

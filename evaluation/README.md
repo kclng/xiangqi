@@ -8,6 +8,7 @@ machine. Needs `npm run build` first. Node runs the TypeScript files as they are
 node evaluation/src/rate.ts runs/first/network.onnx              # its rating: 400 games
 node evaluation/src/versus.ts code-easy "depth 2" 50 games.jsonl # two players, 50 openings
 node evaluation/src/make-dataset.ts practice-1                   # games to data/practice-1.jsonl
+node evaluation/src/rate-app.ts                                  # bots of the app that are not in it
 node evaluation/src/calibrate.ts                                 # does the benchmark still hold?
 ```
 
@@ -71,10 +72,12 @@ guess with a wide range. From about 2000 on, we need a new benchmark with strong
 
 **It never changes.** With other bots, openings or ratings, old results would mean something else. An
 improvement gets a new folder and number. The same goes for a change to the engine that makes the
-bots play differently: a test plays some of the games again, and fails then. Every result names the benchmark and its
+bots play differently: a test plays some of the games again, and fails then. It is a sample: of the
+strongest bots it only has moves in 12 positions, none of them from an endgame. `calibrate.ts` looks at whole games. Every result names the benchmark and its
 fingerprint, and results with different ones must not be compared. The fingerprint is also about how
 players are measured: the opponents, the seeds, and the encoding of the network's input. The version of ONNX
-Runtime is written down next to it, and a test shows that a new version still chooses the same moves.
+Runtime is written down next to it, and a test shows whether a small network still gets
+the same score in every opening.
 
 `calibrate.ts` made it. Now that it is finished, the command no longer writes anything: it plays the first
 openings of all 41 matches again, and compares.
@@ -107,4 +110,6 @@ way.
 - `src/ratings.ts` and `src/strength.ts`: from results to ratings. `src/measure.ts` does that with the benchmark.
 - `src/replay.ts`: what the tests play again.
 - `src/benchmark.ts` and `src/datasets.ts`: what is stored in this folder.
-- `src/calibrate.ts`, `src/rate.ts`, `src/versus.ts` and `src/make-dataset.ts`: the commands above.
+- `app-ratings.json`: Greedy and code-veryhard, which are in the app but not in the benchmark. code-veryhard
+  takes so long that it only plays 32 games, all against code-hard, and so its range is wide.
+- `src/calibrate.ts`, `src/rate.ts`, `src/rate-app.ts`, `src/versus.ts` and `src/make-dataset.ts`: the commands above.

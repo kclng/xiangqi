@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { type Color, opposite } from '@xiangqi/engine';
 import { BOTS, BOT_IDS, type BotId } from './bots.js';
 import { type Opponent, type Session, currentGame } from './session.js';
-import { colorName } from './text.js';
+import { colorName, ratingText } from './text.js';
 
 const PERSON = {
   name: 'Person',
@@ -48,12 +48,17 @@ export function NewGame({ session, onStart, onClose }: Props) {
         <h2 id="new-title">New game</h2>
         {played && !currentGame(session).isOver && <p>This ends the game you are playing.</p>}
         <fieldset>
-          <legend>Play against</legend>
+          <legend>
+            Play against <i className="rating">(rating: +100 wins 64%)</i>
+          </legend>
           <div className="bots">
             {[null, ...BOT_IDS].map((id) => (
               <label key={id}>
                 <input type="radio" name="bot" checked={bot === id} onChange={() => setBot(id)} />
-                <span>{(id ? BOTS[id] : PERSON).name}</span>
+                <span>
+                  {(id ? BOTS[id] : PERSON).name}
+                  {id && <i className="rating"> ({ratingText(BOTS[id])})</i>}
+                </span>
               </label>
             ))}
           </div>

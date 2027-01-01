@@ -13,42 +13,53 @@ import type { GameState, Move } from '@xiangqi/engine';
  *
  * The first half of a name says what kind of bot it is: `code-` for a search written by
  * hand. Bots with a neural network will get a prefix of their own.
+ *
+ * `rating` is from `evaluation/`, where code-beginner is fixed at 100. A test compares them.
  */
 export const BOTS = {
   random: {
     name: 'Random',
+    rating: -1163,
     about: 'Picks any legal move by chance, without looking at the board.',
     quip: 'Has read the rules. Has not read anything else.',
   },
   greedy: {
     name: 'Greedy',
+    rating: -269,
     about: 'Wins if it can, or else takes the most valuable piece it can. Ignores your reply.',
     quip: 'Never turns down a free lunch. Never asks why it is free.',
   },
   beginner: {
     name: 'code-beginner',
+    rating: 100,
     about: 'Plays like code-easy, but makes 2 of 5 moves in a hurry, as Greedy would.',
     quip: 'Still has the rules open in another tab.',
   },
   easy: {
     name: 'code-easy',
+    rating: 791,
     about: 'A hand-written search. Looks 2 moves ahead, and sometimes plays a weaker one.',
     quip: 'Thinks before it moves. Briefly.',
   },
   medium: {
     name: 'code-medium',
+    rating: 1256,
     about: 'A hand-written search. Looks 3 moves ahead, and varies its play a little.',
     quip: 'Saw that coming. Did not see what came after.',
   },
   hard: {
     name: 'code-hard',
+    rating: 1801,
     about: 'Like code-medium, but looks 5 moves ahead, so it takes longer to think.',
     quip: 'Knows what you are about to do, and is a little disappointed.',
   },
   veryhard: {
     name: 'code-veryhard',
+    rating: 2100,
+    // From few games, as they take so long. And there it had all the time it wanted.
+    rough: true,
     about:
-      'Looks 7 moves ahead. A move can take 10 seconds or more, up to a minute on a slow phone.',
+      'Looks 7 moves ahead. A move can take 10 seconds or more. After a minute it has to play, and may be weaker.',
     quip: 'Has already finished this game. Is waiting for you to catch up.',
   },
 } as const;

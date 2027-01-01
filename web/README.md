@@ -59,7 +59,8 @@ shows whole milliseconds. They are for the network alone: the work of a search c
   good, and what stands in the way of a cannon or a horse. `src/Learning.tsx` shows the bar and
   the buttons.
 - `src/NewGame.tsx`: the dialog that chooses the opponent.
-- `src/link.ts`: links to a position, `#fen=` and the FEN with `_` for spaces.
+- `src/link.ts`: links to a game, `#game=` with every move, and to a position, `#fen=` and the FEN with `_`
+  for spaces.
   `src/browser.ts`: the share sheet and the address bar.
 - `src/App.tsx`: puts the screen together, with controls, what just happened, and the
   move list. `src/text.ts`: all wording.

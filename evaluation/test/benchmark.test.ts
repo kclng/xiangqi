@@ -1,10 +1,14 @@
-import { RULESET, parseFen, readGameRecord } from '@xiangqi/engine';
+import app from '../app-ratings.json' with { type: 'json' };
+import { BOTS } from '../../web/src/bots.js';
+import { think } from '../../web/src/brain.js';
+import { GameState, RULESET, formatIccsMove, parseFen, readGameRecord } from '@xiangqi/engine';
 import { readdirSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import { describe, expect, it } from 'vitest';
 import {
   ANCHOR,
   ANCHOR_RATING,
+  fingerprint,
   readMatches,
   readOpenings,
   readRatings,
@@ -69,10 +73,58 @@ describe('many games at once', () => {
     await expect(playAll(jobs)).rejects.toThrow('nothing.onnx');
   });
 
+  it('need at least one worker', async () => {
+    for (const workers of [0, NaN]) {
+      await expect(playAll([], undefined, workers)).rejects.toThrow(RangeError);
+    }
+  });
+
   it('do not wait for a worker that stops without a word', async () => {
     const worker = new Worker('setTimeout(() => process.exit(3), 50)', { eval: true });
     const job = { a: bots['random']!, b: bots['random']!, opening: '', number: 0 };
     await expect(answer(worker, job)).rejects.toThrow('code 3');
+  });
+});
+
+describe('the ratings in the app', () => {
+  const measured = { ...ratings, ...app.bots } as Record<string, { rating: number }>;
+
+  it('are the measured ones', () => {
+    expect(app.fingerprint).toBe(fingerprint());
+    for (const { name, rating } of Object.values(BOTS)) {
+      const other = name === 'Random' ? 'random' : name;
+      expect({ name, rating }).toEqual({ name, rating: measured[other]?.rating });
+    }
+  });
+
+  it('follow from the results of the games', () => {
+    for (const { halfPoints, rating, low, high } of Object.values(app.bots)) {
+      const played = Object.entries(halfPoints).map(([b, digits]) => ({
+        a: 'it',
+        b,
+        scores: Object.fromEntries(
+          [...digits].flatMap((digit, i) => (digit === '-' ? [] : [[i, Number(digit) / 2]])),
+        ),
+      }));
+      const fixed = Object.fromEntries(played.map(({ b }) => [b, ratings[b]!.rating]));
+      const again = rate(played, fixed)['it']!;
+      expect([rating, low, high]).toEqual([again.rating, again.low, again.high].map(Math.round));
+    }
+  });
+
+  it('are of the bots as they are in the app', async () => {
+    expect(app.bots['code-veryhard'].settings).toEqual(APP_BOTS['code-veryhard']);
+    // With a seed, it takes another one of moves that are as good. So compare all it can choose.
+    const greedy = searcher(app.bots.Greedy.settings);
+    for (const opening of openings.slice(0, 5)) {
+      const game = GameState.start(parseFen(opening).position);
+      const [here, there] = [new Set<string>(), new Set<string>()];
+      for (let seed = 0; seed < 400; seed++) {
+        here.add(formatIccsMove(await greedy(game, seed)));
+        there.add(formatIccsMove(think('greedy', game, seed, () => false).move));
+      }
+      expect([...here].sort()).toEqual([...there].sort());
+    }
   });
 });
 

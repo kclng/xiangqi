@@ -87,13 +87,27 @@ const sum = (scores: readonly number[]): number => scores.reduce((total, x) => t
 const before = readMatches();
 if (isFinished()) {
   console.log(`${BENCHMARK} is finished, and never changes. Playing some of it again:`);
+  const count = Number(process.argv[2] ?? 2);
+  if (!Number.isInteger(count) || count < 1) throw new RangeError('how many openings? 1 or more');
   const settings = JSON.stringify(before.bots) === JSON.stringify(BOTS);
   if (!settings) console.error('Not as before: the settings of the bots');
-  const games = await playsTheSame(before.matches, Number(process.argv[2] ?? 2));
+  const games = await playsTheSame(before.matches, count);
   process.exit(settings && games ? 0 : 1);
 }
 
+// It always plays all openings then, and somebody who gives a number expects something else.
+if (process.argv.length > 2)
+  throw new Error('the benchmark is not finished: no number of openings');
+if (before.ruleset !== RULESET || before.plyCap !== PLY_CAP) {
+  throw new Error('the matches have other rules: delete matches.json, and begin again');
+}
 const openings = makeOpenings(OPENINGS);
+if (
+  before.matches.length > 0 &&
+  JSON.stringify(openings) !== JSON.stringify(readOpenings().openings)
+) {
+  throw new Error('the matches have other openings: delete matches.json, and begin again');
+}
 write('openings', { made: OPENINGS, openings });
 const same = (name: string): boolean =>
   JSON.stringify(before.bots[name]) === JSON.stringify(BOTS[name]);

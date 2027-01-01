@@ -52,7 +52,7 @@ if ('network' in player) {
     benchmark: BENCHMARK,
     fingerprint: fingerprint(),
     network: before,
-    // Not in the fingerprint: another version should choose the same moves, and a test looks.
+    // Not in the fingerprint: another version should play alike, and a test looks.
     runtime: RUNTIME,
     rating: Math.round(rating),
     low: Math.round(low),

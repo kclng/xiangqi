@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import numpy as np
 import pytest
 
 from xiangqi import results
-from xiangqi.compare import BEST, POLICY, RATING, VALUE, compare, rating_of, verdict
+from xiangqi.compare import BEST, POLICY, RATING, VALUE, cards, compare, rating_of, verdict
 from xiangqi.compare import main as compare_command
 from xiangqi.compare import page as comparison_page
 from xiangqi.pages import TERMS, decimals, percent, signed
@@ -301,7 +302,9 @@ def test_a_baseline_says_the_same_as_the_runs_it_is_made_of(tmp_path, monkeypatc
     monkeypatch.setattr(results, "BASELINES", tmp_path)
     runs = [a_run(tmp_path / f"simple-{seed}", seed) for seed in range(4)]
     path = write_baseline(read_side(runs), "made up", tmp_path)
-    assert read_baseline(path) == read_side(runs)
+    baseline = read_baseline(path)
+    assert baseline == replace(read_side(runs), about="made up")
+    assert "simple: made up" in cards(baseline, baseline, compare(baseline, baseline))
     with pytest.raises(ResultError, match="never changes"):
         write_baseline(read_side(runs), "made up", tmp_path)
 
@@ -371,6 +374,16 @@ def test_curves_only_compare_if_they_are_from_the_same_positions(tmp_path):
 def test_numbers_have_a_sign_but_never_a_lonely_one():
     assert [signed(x, decimals) for x in (0.1, -0.1, -0.0001)] == ["+0.100", "−0.100", "0.000"]
     assert signed(-0.0004, percent) == "0.0%" and signed(float("inf"), percent) == "no end"
+
+
+def test_seeds_without_any_spread_say_nothing_about_one_more(tmp_path):
+    same = [a_run(tmp_path / f"same-{i}", 1) for i in range(3)]
+    for i, run in enumerate(same):
+        change(run / "run.json", "settings", "seed", to=i)
+    one = read_side([a_run(tmp_path / "one", 9, 0.3)])
+    found = compare(one, read_side(same))
+    assert all(each.other_seeds is None for each in found.measures)
+    assert "too few seeds" in verdict(one, read_side(same), found)
 
 
 def test_there_is_one_baseline_for_each_dataset():
