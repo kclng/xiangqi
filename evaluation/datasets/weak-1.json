@@ -1,0 +1,65 @@
+{
+  "recipe": {
+    "about": "code-medium against weak players, whose mistakes lead to positions that games of code-medium against itself never reach. Only code-medium's moves are to be learned (xiangqi.dataset --learn-from code-medium). The weak players are like the weakest bots of benchmark-1, but none plays exactly like one of them.",
+    "license": "MIT",
+    "benchmark": "benchmark-1",
+    "openings": {
+      "count": 10450,
+      "plies": 8,
+      "firstSeed": 3000001,
+      "limit": 50,
+      "depth": 4
+    },
+    "players": [
+      [
+        "code-medium",
+        "weak: depth 1, 35% random"
+      ],
+      [
+        "code-medium",
+        "weak: depth 1, 65% random"
+      ],
+      [
+        "code-medium",
+        "weak: depth 1, 85% random"
+      ],
+      [
+        "code-medium",
+        "weak: depth 2, 50% random, 20% greedy"
+      ]
+    ],
+    "others": {
+      "weak: depth 1, 35% random": {
+        "depth": 1,
+        "temperature": 5,
+        "random": 0.35,
+        "greedy": 0
+      },
+      "weak: depth 1, 65% random": {
+        "depth": 1,
+        "temperature": 5,
+        "random": 0.65,
+        "greedy": 0
+      },
+      "weak: depth 1, 85% random": {
+        "depth": 1,
+        "temperature": 5,
+        "random": 0.85,
+        "greedy": 0
+      },
+      "weak: depth 2, 50% random, 20% greedy": {
+        "depth": 2,
+        "temperature": 25,
+        "random": 0.5,
+        "greedy": 0.2
+      }
+    }
+  },
+  "made": {
+    "games": 20900,
+    "moves": 736883,
+    "bytes": 11956049,
+    "sha256": "885e14ee365b07967008eb55256d914f51914307e7f5561cea6ab77bdb349dff",
+    "firstTwo": "4ca83bf745e5fee08799ecfe8791a879318ac62bbd270253686e6bb78d4e5e05"
+  }
+}

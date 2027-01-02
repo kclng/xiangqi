@@ -555,3 +555,16 @@ def test_the_board_bias_starts_as_nothing_and_is_not_decayed(positions):
     assert id(biased.network.move_bias) not in decayed
     # Left out while off, so that older runs still have the same settings.
     assert "board_bias" not in saved(TINY) and saved(replace(TINY, board_bias=True))["board_bias"]
+
+
+def test_positions_with_nothing_to_learn_are_not_trained_with():
+    games = [play(seed) for seed in range(8)]
+    data = from_games([GameRecord(g, g.status, {"red": "a", "black": "b"}) for g in games], "a")
+    run = Run(TINY, data, CPU)
+    rows = run.training.numpy()
+    assert ((data.flags[rows] & 8) == 0).all()
+    # Random games end at the cap, without a result. As if they all had one:
+    value = np.zeros_like(data.value)
+    value[:, 1] = 1
+    with_value = Run(replace(TINY, value_weight=1.0), replace(data, value=value), CPU)
+    assert len(with_value.training) > len(rows)

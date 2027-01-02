@@ -182,7 +182,12 @@ class Run:
         self._keys = positions.keys
         self.data = Data(positions, device)
         held_back = positions.held_back()
-        self.training = torch.from_numpy(np.flatnonzero(~held_back)).to(device)
+        # Positions with nothing to learn would only make batches smaller: a move no one learns
+        # from, and no value or one that does not count.
+        has_move = np.add.reduceat(positions.chances.astype(np.float32), positions.first[:-1]) > 0
+        has_value = (positions.value.sum(1) > 0) & (settings.value_weight > 0)
+        self.training = torch.from_numpy(np.flatnonzero(~held_back & (has_move | has_value)))
+        self.training = self.training.to(device)
         self.held_back = torch.from_numpy(np.flatnonzero(held_back)).to(device)
         self._batches = len(self.training) // settings.batch
         if self._batches == 0:
