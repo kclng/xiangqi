@@ -22,6 +22,10 @@ import {
   QUEEN,
   ROOK,
   WHITE,
+  WHITE_LONG,
+  WHITE_SHORT,
+  BLACK_LONG,
+  BLACK_SHORT,
   sideIndex,
 } from './codes.js';
 import {
@@ -103,9 +107,12 @@ export class Board {
     }
   }
 
-  /** A copy with an empty undo stack. */
-  clone(): Board {
-    return new Board(
+  /**
+   * A copy. With `withUndo`, it can also take back the moves played before the copy, as a game's
+   * Track needs; without, its undo stack starts empty, so that positions stay small.
+   */
+  clone(withUndo = false): Board {
+    const copy = new Board(
       new Int8Array(this.squares),
       this.side,
       this.castling,
@@ -113,6 +120,8 @@ export class Board {
       this.halfmove,
       this.fullmove,
     );
+    if (withUndo) copy.#undo.push(...this.#undo);
+    return copy;
   }
 
   /** Play a move without any legality check. `unmake` takes it back. */
@@ -294,7 +303,7 @@ export class Board {
     if (from !== home || this.castling === 0 || this.inCheck(s)) return;
     const b = this.squares;
     const them = -s as Side;
-    const [short, long] = s === WHITE ? [1, 2] : [4, 8];
+    const [short, long] = s === WHITE ? [WHITE_SHORT, WHITE_LONG] : [BLACK_SHORT, BLACK_LONG];
     const free = (...squares: number[]): boolean => squares.every((sq) => b[sq] === 0);
     const safe = (...squares: number[]): boolean =>
       squares.every((sq) => !this.isAttacked(sq, them));

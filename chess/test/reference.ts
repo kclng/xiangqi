@@ -186,3 +186,83 @@ export function legal(ref: Ref): string[] {
     a.slice(0, 4) < b.slice(0, 4) ? -1 : a.slice(0, 4) > b.slice(0, 4) ? 1 : rank(a) - rank(b),
   );
 }
+
+/**
+ * The slow referee of a game (contract §5), from the initial FEN and the moves alone: it keeps its
+ * own castling rights, en passant square, counter and keys, with no code of `src/`. Returns
+ * `result reason` before the first move and after each one; throws at a move that is not legal.
+ */
+export function referee(
+  initialFen: string,
+  moves: readonly string[],
+  plyCap: number | null,
+): string[] {
+  let ref = refFromFen(initialFen);
+  let halfmove = Number(initialFen.split(' ')[4]);
+  const keys = [keyOf(ref)];
+  const out = [judge(ref, halfmove, keys, 0, plyCap)];
+  moves.forEach((text, i) => {
+    if (!legal(ref).includes(text))
+      throw new Error(`referee: move ${i + 1} (${text}) is not legal`);
+    const [f, r, tf, tr] = [0, 1, 2, 3].map((k) =>
+      k % 2 === 0 ? NAMES.indexOf(text[k]!) : Number(text[k]) - 1,
+    ) as [number, number, number, number];
+    const piece = ref.grid[f]![r]!;
+    const pawn = piece.toLowerCase() === 'p';
+    const taken = ref.grid[tf]![tr] !== null || (pawn && f !== tf);
+    const next = apply(ref, [f, r, tf, tr, text[4] ?? '']);
+    // A right goes when its king or rook leaves home, or something lands on that rook's corner.
+    const lost: Record<string, string> = { e1: 'KQ', h1: 'K', a1: 'Q', e8: 'kq', h8: 'k', a8: 'q' };
+    const gone = (lost[name(f, r)] ?? '') + (lost[name(tf, tr)] ?? '');
+    const castling = [...ref.castling].filter((c) => !gone.includes(c)).join('');
+    const ep = pawn && Math.abs(tr - r) === 2 ? ([f, (r + tr) / 2] as const) : null;
+    ref = { ...next, castling, ep };
+    halfmove = pawn || taken ? 0 : halfmove + 1;
+    keys.push(keyOf(ref));
+    out.push(judge(ref, halfmove, keys, i + 1, plyCap));
+    if (!out.at(-1)!.startsWith('ongoing') && i + 1 < moves.length) {
+      throw new Error(`referee: move ${i + 2} follows the end of the game`);
+    }
+  });
+  return out;
+}
+
+/** Board, side, castling, and en passant only where a capture there is legal. */
+function keyOf(ref: Ref): string {
+  const board = ref.grid.map((col) => col.map((p) => p ?? '.').join('')).join('/');
+  const ep = ref.ep;
+  const canTake =
+    ep !== null &&
+    legal(ref).some(
+      (m) =>
+        m.slice(2, 4) === name(ep[0], ep[1]) &&
+        ref.grid[NAMES.indexOf(m[0]!)]![Number(m[1]) - 1]!.toLowerCase() === 'p',
+    );
+  return `${board} ${ref.white ? 'w' : 'b'} ${ref.castling} ${canTake ? name(ep[0], ep[1]) : '-'}`;
+}
+
+function judge(
+  ref: Ref,
+  halfmove: number,
+  keys: string[],
+  ply: number,
+  plyCap: number | null,
+): string {
+  if (legal(ref).length === 0) {
+    if (!inCheck(ref)) return 'draw stalemate';
+    return `${ref.white ? 'black' : 'white'}_win checkmate`;
+  }
+  const pieces = ref.grid.flatMap((col, f) =>
+    col.flatMap((p, r) =>
+      p === null || p.toLowerCase() === 'k' ? [] : [{ p: p.toLowerCase(), light: (f + r) % 2 }],
+    ),
+  );
+  const minor = pieces.every((x) => x.p === 'n' || x.p === 'b');
+  const bishopsOneColor =
+    pieces.every((x) => x.p === 'b') && new Set(pieces.map((x) => x.light)).size <= 1;
+  if (minor && (pieces.length <= 1 || bishopsOneColor)) return 'draw insufficient_material';
+  if (keys.filter((k) => k === keys.at(-1)).length >= 3) return 'draw repetition';
+  if (halfmove >= 100) return 'draw fifty_moves';
+  if (plyCap !== null && ply >= plyCap) return 'draw ply_cap';
+  return 'ongoing null';
+}

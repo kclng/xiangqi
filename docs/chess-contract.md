@@ -1,16 +1,17 @@
 # Chess rules contract
 
-**Chess contract version: 1** (chess PR 1)
+**Chess contract version: 1** (chess PRs 1 and 2)
 
 This is the agreement that every implementation of the chess rules must follow: today the TypeScript package in `chess/`. Where this
 document and an implementation disagree, the implementation has a bug. It is separate from `docs/contract.md`, which is Xiangqi's,
 and the two versions count on their own.
 
 **Versioning.** Version 1 is frozen when chess PR 1 merges. After that, any change here that changes what can be observed bumps the
-version, in the same PR as the code. PR 2 adds the game state and records as new sections, without changing what is here.
+version, in the same PR as the code. PR 2 added sections 5 to 7 before any record was written, and changed nothing before them.
 
-**Scope.** Sides and pieces, squares, moves, the order of legal moves, FEN, and which positions may stand. The package's API is an
-implementation matter, as in Xiangqi, but it must behave exactly as written here.
+**Scope.** Sides and pieces, squares, moves, the order of legal moves, FEN, which positions may stand, how a game ends (ruleset
+`chess-v1`), the game-record format and the names of moves. The package's API is an implementation matter, as in Xiangqi, but it
+must behave exactly as written here.
 
 ## 1. Sides and pieces
 
@@ -93,6 +94,95 @@ and the rules of play are defined for all of these. `chess/test/cases/fen.json` 
 For repetition, two positions are the same when the first four fields of their FEN are: the board, the side to move, the castling
 rights, and the en passant square where a capture is legal. The counters do not count.
 
-## 5. Change log
+## 5. How a game ends: ruleset `chess-v1`
 
-- **Version 1** (chess PR 1): squares, moves, the order of legal moves, FEN and which positions may stand.
+### 5.1 Results and reasons
+
+A game's `result` is one of `ongoing`, `white_win`, `black_win` or `draw`. A finished game also has a `reason`, and the pairings are
+fixed:
+
+| Reason                  | Allowed result             | When                                                        |
+| ----------------------- | -------------------------- | ----------------------------------------------------------- |
+| `checkmate`             | `white_win` or `black_win` | the side to move is in check and has no legal move; it lost |
+| `resignation`           | `white_win` or `black_win` | the side that did not resign wins                           |
+| `stalemate`             | `draw`                     | the side to move is not in check and has no legal move      |
+| `insufficient_material` | `draw`                     | too few pieces (§5.2)                                       |
+| `repetition`            | `draw`                     | the third occurrence of a position (§4.4)                   |
+| `fifty_moves`           | `draw`                     | the halfmove counter reaches 100                            |
+| `ply_cap`               | `draw`                     | the ply cap is reached (§5.3)                               |
+| `agreement`             | `draw`                     | both sides agree                                            |
+
+`ongoing` always has `reason: null`; a finished game never does. Any other pairing is invalid, such as a win by `stalemate`, which
+Xiangqi has. Whether the side to move is in check is a separate boolean, not a status.
+
+### 5.2 The rules, in order
+
+After every move, and for the starting position of a game, the first of these that holds ends the game:
+
+1. **Checkmate** or **stalemate:** the side to move has no legal move.
+2. **Too few pieces:** no pawns, rooks or queens, and at most one knight or bishop on the board; or only bishops besides the kings,
+   all on squares of one color. Two knights play on. A blocked wall of pawns is not noticed, a deliberate difference to the FIDE
+   rules.
+3. **Repetition:** the position (§4.4) occurs for the third time. The starting position of a game is its first occurrence, also
+   when it was loaded from a FEN. Perpetual check is an ordinary repetition.
+4. **Fifty moves:** the halfmove counter is 100. So a move that reaches 100 and gives mate is mate.
+5. **The ply cap** (§5.3).
+
+Draws are automatic; nobody needs to claim them. Too few pieces and repetition never apply together, as a game with too few pieces
+ends when they first occur.
+
+### 5.3 The ply cap (training and evaluation games only)
+
+A game may have a ply cap: a number of plies, moves of both sides together, counted from the starting position of this game and
+not from the FEN's move number. When the count reaches the cap, the game is a draw by `ply_cap`, unless a rule of §5.2 that comes
+first ends it. Games in the app have none.
+
+## 6. Game records
+
+A finished or unfinished game is stored as JSON, with exactly these nine fields:
+
+```json
+{
+  "game": "chess",
+  "contract_version": 1,
+  "ruleset": "chess-v1",
+  "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "moves_uci": ["e2e4", "e7e5"],
+  "ply_cap": null,
+  "result": "ongoing",
+  "reason": null,
+  "provenance": { "source": "web-app" }
+}
+```
+
+- `game`: always `"chess"`, so that no record is read as a game of Xiangqi, or the other way.
+- `contract_version`: this contract's version, `1`.
+- `ruleset`: `"chess-v1"`.
+- `initial_fen`: the starting position, in the form of §4.1, also for the usual start.
+- `moves_uci`: the moves, in the form of §2.2. Every move must be legal where it is played, and no move may follow the end of the
+  game. A promotion always names its piece: `e7e8` is refused, and no queen is filled in. `e2e4q` and castling as `e1h1` are
+  refused too.
+- `ply_cap`: `null`, or an integer of at least 1 and at most 2^53 − 1 (§5.3). A JSON number with an integral value is an integer
+  however it is written: `300`, `300.0` and `3e2` are the same. `true`, `false`, strings and other numbers are invalid.
+- `result` and `reason`: a pairing of §5.1. For the reasons the rules decide, playing the moves again must give exactly this result
+  and reason. `resignation` and `agreement` may only appear where that gives `ongoing`, and `ongoing` must match a game that is
+  still going.
+- `provenance`: an object saying where the game came from. Required, but may be `{}`, and free-form.
+
+A record with a missing field or any other field is invalid; adding a field means a new contract version.
+
+## 7. Names of moves
+
+Names such as `Nf3` are only shown, never stored or read: records keep UCI moves (§6). A name needs the position before the move.
+
+- A piece's letter, `K`, `Q`, `R`, `B` or `N`, then `x` if it takes, then the target square: `Nf3`, `Bxe5`. Pawns have no letter:
+  `e4`, and when they take, always their file: `exd5`. En passant is written the same way.
+- If another piece of the same kind and color could also legally go to the same square, the file it comes from is added; if that
+  is not enough, the rank; if neither is, both: `Nbd2`, `R1a3`, `Qh4e1`. A pinned piece, which may not go there, does not count.
+- A promotion adds `=` and the new piece: `e8=Q`, `exd8=N`. Castling is `O-O` or `O-O-O`.
+- At the end, `#` for mate, else `+` for check. Nothing for a draw, as after a move that gives stalemate.
+
+## 8. Change log
+
+- **Version 1** (chess PRs 1 and 2): squares, moves, the order of legal moves, FEN and which positions may stand (PR 1); how a game
+  ends, records and the names of moves (PR 2), added before any record was written, with nothing of PR 1 changed.

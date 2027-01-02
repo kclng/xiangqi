@@ -18,3 +18,10 @@ export {
 export type { FenErrorCode, FenParseResult } from './fen.js';
 export { FenError, INITIAL_FEN, formatFen, initialPosition, parseFen } from './fen.js';
 export { perft, perftDivide } from './perft.js';
+export type { DrawReason, GameReason, GameResult, GameStatus, WinReason } from './status.js';
+export { RULESET } from './status.js';
+export type { GameOptions } from './game.js';
+export { GameState } from './game.js';
+export type { GameRecord } from './record.js';
+export { CONTRACT_VERSION, GAME, GameRecordError, readGameRecord, toGameRecord } from './record.js';
+export { moveName } from './notation.js';

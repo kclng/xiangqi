@@ -41,6 +41,8 @@ function hashes(root) {
   };
   walk(dist);
   for (const name of out.keys()) if (name.startsWith('chess/')) out.delete(name);
+  // Two builds with no files would look the same.
+  if (out.size === 0) throw new Error(`${dist} has no files to compare`);
   return out;
 }
 
@@ -61,9 +63,11 @@ function build(label, commit) {
   try {
     console.log(`building ${label} (${commit.slice(0, 12)}) in ${worktree}`);
     git('worktree', 'add', '--detach', worktree, commit);
+    // As committed: read before npm runs, in case anything there writes it.
+    const lock = lockWithoutChess(worktree);
     npm(worktree, 'ci', '--no-audit', '--no-fund');
     npm(worktree, 'run', 'build', '--silent');
-    return { files: hashes(worktree), lock: lockWithoutChess(worktree) };
+    return { files: hashes(worktree), lock };
   } finally {
     git('worktree', 'remove', '--force', worktree);
     rmSync(worktree, { recursive: true, force: true });
@@ -71,7 +75,12 @@ function build(label, commit) {
 }
 
 console.log(`Node ${process.version}`);
-if (git('status', '--porcelain')) console.log('note: changes that are not committed are left out');
+const dirty = git('status', '--porcelain');
+if (dirty) console.log('note: changes that are not committed are left out');
+// The script that runs is the one here, not the committed one.
+if (/ scripts\/same-page\.mjs$/m.test(dirty)) {
+  console.log('note: this script itself has changes that are not committed');
+}
 const before = build(`the base ${base}`, git('rev-parse', '--verify', `${base}^{commit}`));
 const after = build('this branch', git('rev-parse', '--verify', 'HEAD^{commit}'));
 

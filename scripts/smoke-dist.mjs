@@ -35,12 +35,23 @@ const promoted = chess.playMove(
   chess.parseUciMove('a7a8q'),
 );
 const chessFen = chess.formatFen(promoted);
+// The shortest mate, through a record and back.
+const mate = ['f2f3', 'e7e5', 'g2g4', 'd8h4'].map(chess.parseUciMove);
+const beforeMate = mate.slice(0, 3).reduce((g, m) => g.applyMove(m), chess.GameState.start());
+const mated = beforeMate.applyMove(mate[3]);
+const chessRecord = JSON.parse(JSON.stringify(chess.toGameRecord(mated, {})));
+const chessGame = chess.readGameRecord(chessRecord);
+const lastName = chess.moveName(beforeMate.position, mate[3]);
+const chessOutcome = `${chessGame.result} ${chessGame.reason} ${lastName}`;
 if (
   chess.formatFen(chessStart) !== chess.INITIAL_FEN ||
   chessNodes !== 400 ||
-  chessFen !== 'Q3k3/8/8/8/8/8/8/4K3 b - - 0 1'
+  chessFen !== 'Q3k3/8/8/8/8/8/8/4K3 b - - 0 1' ||
+  chessOutcome !== 'black_win checkmate Qh4#'
 ) {
-  console.error(`chess dist smoke test failed: perft(2)=${chessNodes} after a7a8q=${chessFen}`);
+  console.error(
+    `chess dist smoke test failed: perft(2)=${chessNodes} after a7a8q=${chessFen} game=${chessOutcome}`,
+  );
   process.exit(1);
 }
 console.log('dist smoke test passed: @xiangqi/chess imports and runs');

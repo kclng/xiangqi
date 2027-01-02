@@ -63,7 +63,9 @@ Decided by Kevin, 2027-01-02, during PR 1:
    `web/dist/chess/`. It fails if one differs; with `--list` it only lists them, for PRs 5 and 6. `scripts/browser-test.mjs` stays
    Xiangqi's until PR 4, as the plan says.
 
-## Proposed: from Muse's review of PR 1, 2027-01-02
+## From Muse's review of PR 1, 2027-01-02
+
+Ratified by Kevin in chat on 2027-01-02, as Muse's re-review of PR 1 reports:
 
 1. **The refusals of a FEN are a complete list** (`docs/chess-contract.md` §4.2): every other FEN in the right form is accepted, also
    when no game could reach it, such as a triple check or two bishops on one color with all 8 pawns. That is how Xiangqi's

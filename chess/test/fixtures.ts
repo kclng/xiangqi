@@ -41,12 +41,15 @@ export interface FenCase extends Case {
 
 type Check = (c: Record<string, unknown>) => boolean;
 
-const text = (v: unknown): boolean => typeof v === 'string';
+const text = (v: unknown): boolean => typeof v === 'string' && v.length > 0;
+// A FEN input may be empty on purpose: refusing the empty text is one of the cases.
+const input = (v: unknown): boolean => typeof v === 'string';
 const SHAPES: Readonly<Record<string, Check>> = {
   perft: (c) =>
     text(c.fen) &&
     typeof c.depths === 'object' &&
     c.depths !== null &&
+    Object.keys(c.depths).length > 0 &&
     Object.entries(c.depths).every(([d, n]) => /^[1-9]$/.test(d) && Number.isInteger(n)),
   movegen: (c) =>
     text(c.fen) &&
@@ -55,7 +58,7 @@ const SHAPES: Readonly<Record<string, Check>> = {
     Array.isArray(c.legal_moves) &&
     c.legal_moves.every(text),
   fen: (c) =>
-    text(c.input) &&
+    input(c.input) &&
     text(c.note) &&
     (c.expect === 'accept' ? c.code === undefined : c.expect === 'reject' && text(c.code)),
 };
