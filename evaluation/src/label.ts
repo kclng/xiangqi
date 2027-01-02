@@ -1,6 +1,8 @@
 /**
  * The teacher's score of every legal move, in every position of a dataset's games:
  * `node evaluation/src/label.ts data/practice-1.jsonl data/practice-1-scores.jsonl [games]`.
+ * With `--only code-medium`, only the positions in which that player is to move get scores, and the
+ * others an empty `{}`: those that `xiangqi.dataset --learn-from code-medium` leaves out anyway.
  *
  * A move's score is what a search two plies deep gives the position after it, for the side that
  * played it, in hundredths of a soldier. That is about what code-medium, three plies deep, knows of
@@ -31,6 +33,7 @@ interface Line {
   readonly initial_fen: string;
   readonly moves_iccs: readonly string[];
   readonly ply_cap: number | null;
+  readonly provenance?: { readonly red?: string; readonly black?: string };
 }
 
 /** For the side that played the move. */
@@ -48,14 +51,21 @@ export function scoreOf(after: GameState): number {
   return Math.sign(ours) * (FORCED_SCORE - plies);
 }
 
-/** For each position of the game in which a move was played. */
-export function labelGame(line: Line): Record<string, number>[] {
+/**
+ * For each position of the game in which a move was played. With `only`, the positions in which
+ * another player is to move get no scores.
+ */
+export function labelGame(line: Line, only?: string): Record<string, number>[] {
+  if (only !== undefined && line.provenance?.red !== only && line.provenance?.black !== only)
+    throw new Error(`${only} does not play in this game`);
   let game = GameState.start(parseFen(line.initial_fen).position, { plyCap: line.ply_cap });
   const positions: Record<string, number>[] = [];
   for (const text of line.moves_iccs) {
     const scores: Record<string, number> = {};
-    for (const move of game.legalMoves())
-      scores[formatIccsMove(move)] = scoreOf(game.applyMove(move));
+    const player = line.provenance?.[game.position.sideToMove];
+    if (only === undefined || player === only)
+      for (const move of game.legalMoves())
+        scores[formatIccsMove(move)] = scoreOf(game.applyMove(move));
     positions.push(scores);
     game = game.applyMove(parseIccsMove(text));
   }
@@ -63,8 +73,12 @@ export function labelGame(line: Line): Record<string, number>[] {
 }
 
 if (isMainThread) {
-  const [from, to, count] = process.argv.slice(2);
-  if (!from || !to) throw new Error('usage: label.ts <games.jsonl> <scores.jsonl> [games]');
+  const options = process.argv.slice(2);
+  const at = options.indexOf('--only');
+  const only = at >= 0 ? options.splice(at, 2)[1] : undefined;
+  const [from, to, count] = options;
+  if (!from || !to || (at >= 0 && !only))
+    throw new Error('usage: label.ts <games.jsonl> <scores.jsonl> [games] [--only <player>]');
   const lines = readFileSync(from, 'utf8')
     .split('\n')
     .filter((line) => line.length > 0);
@@ -75,12 +89,15 @@ if (isMainThread) {
   const unfinished = `${to}.${process.pid}.unfinished`;
   const file = openSync(unfinished, 'w');
   const one = async (): Promise<void> => {
-    const worker = new Worker(new URL(import.meta.url), { workerData: null });
+    const worker = new Worker(new URL(import.meta.url), { workerData: only ?? null });
     try {
       while (next < games.length) {
         const index = next++;
         const answer = await new Promise<string>((resolve, reject) => {
-          worker.once('message', resolve);
+          worker.once('message', (text: string) => {
+            worker.off('error', reject);
+            resolve(text);
+          });
           worker.once('error', reject);
           worker.postMessage(games[index]);
         });
@@ -105,8 +122,8 @@ if (isMainThread) {
   const seconds = (performance.now() - start) / 1000;
   console.log(`${games.length} games, ${positions} positions in ${seconds.toFixed(1)} s: ${to}`);
 } else {
-  void workerData;
+  const only = (workerData as string | null) ?? undefined;
   parentPort!.on('message', (text: string) => {
-    parentPort!.postMessage(JSON.stringify(labelGame(JSON.parse(text) as Line)));
+    parentPort!.postMessage(JSON.stringify(labelGame(JSON.parse(text) as Line, only)));
   });
 }

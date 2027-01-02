@@ -51,6 +51,8 @@ for name in "$@"; do
     a3) arm a3 data/practice-1.npz data/weak-1.npz -- ;;
     # The teacher's scores of all moves, half and half with the move it played.
     a2) arm a2 data/practice-1-soft.npz -- ;;
+    # A2 and A3 together, the teacher's scores on practice-1 only: weak-1 needs none to try this.
+    a2a3p) arm a2a3p data/practice-1-soft.npz data/weak-1.npz -- ;;
     *) echo "no such arm: $name" >&2; exit 1 ;;
   esac
 done > "runs/.arm-jobs.$$"

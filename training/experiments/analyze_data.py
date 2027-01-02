@@ -102,6 +102,8 @@ def teacher(scores_path: Path, games_path: Path | None) -> dict[str, object]:
         positions = json.loads(line)
         moves = json.loads(games[number])["moves_iccs"] if games else [None] * len(positions)
         for scores, move in zip(positions, moves, strict=True):
+            if not scores:  # labelled with `--only`, for another player
+                continue
             values = np.array(sorted(scores.values(), reverse=True), np.float64)
             top = values[0]
             ties.append(int((values >= top - 10).sum()))
@@ -116,6 +118,8 @@ def teacher(scores_path: Path, games_path: Path | None) -> dict[str, object]:
         entropy = []
         for line in scores_path.read_text("utf-8").splitlines()[:200]:
             for scores in json.loads(line):
+                if not scores:
+                    continue
                 x = np.array(list(scores.values()), np.float64) / temperature
                 p = np.exp(x - x.max())
                 p /= p.sum()
