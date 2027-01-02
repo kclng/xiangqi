@@ -76,7 +76,7 @@ publishes the app to <https://kclng.github.io/xiangqi/>.
   - [x] PR 5: ratings for networks, a frozen benchmark, and comparisons with a baseline
   - [x] PR 6: ratings in the app, and links with the whole game
   - [x] PR 7: a network as a bot, and training in fp16
-  - [ ] PR 8: one report for runs and experiments, and the number format chosen for the device
+  - [x] PR 8: one report for runs and experiments, and the number format chosen for the device
 - [ ] **4. Supervised / distillation pretraining**: first real checkpoint,
       playable in the web app
 - [ ] **5. Self-play RL** (only if the throughput benchmark shows it is worth

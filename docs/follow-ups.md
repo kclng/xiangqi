@@ -4,6 +4,22 @@ Review notes and deferred items, by the PR or milestone that should pick them
 up. Each is either folded into that PR or deferred again there, with the
 reason. Remove an item once it is done.
 
+## Muse's last notes on Milestone 3, PR 8 (#21), for the next training PR
+
+Muse's re-review at `bb75c5c` found nothing blocking, and Kevin merged it. All five are small, in `training/`:
+
+1. **A rating's one reason hides the others:** `rating_problem` gives only the first that applies, so "baseline not
+   rated" can hide that the arm is on mixed benchmarks too. Name all that apply, or say there are more.
+2. **"not rated" also means not fully rated:** an arm with some seeds rated says the same as one with none. Say "2 of 3
+   rated", for example.
+3. **`training/experiments/README.md` is stale on `-again`:** the command now goes into the first free folder of
+   `<run>-again`, `<run>-again-2`, and so on.
+4. **`EXPERIMENTS` in `experiment.py` is not used anywhere.** Remove it, or use it as the default folder for experiment
+   files.
+5. **The name `PRECISIONS`:** it holds the number formats `32`, `bf16` and `fp16`, and is also used to leave the
+   `bf16` and `fp16` settings out of the command line, where `32` is no setting. Name it for what it is, such as
+   `FORMATS`, and keep the settings it leaves out in a separate list.
+
 ## Muse's last notes on Milestone 3, PR 7 (#19), for the next PR
 
 Muse's re-review at `8ede275` found nothing blocking. Kevin confirmed the account of the license (decision 2). Items 1
