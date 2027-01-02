@@ -515,7 +515,7 @@ Proposed:
    Random and Greedy in the dialog, with its rating, and a picture of its own. `net-` is the prefix of bots with a network.
 2. **Its license is MIT, as the code's.** The spec says "TBD — do not publish" until the data has been looked at. Its data
    is `practice-1`: games of code-medium against itself, made by our own code, with nothing from anybody else. So it can be
-   published, once Kevin agrees. It is only for trying out; Milestone 4's data still needs its decision record.
+   published. Kevin agreed (2027-01-02). It is only for trying out; Milestone 4's data still needs its decision record.
 3. **A little chance, so that its games differ:** a move by the network's chances at temperature 0.5. That costs it about 100
    points, as this network is unsure between many moves. Its rating in the app, −469, is measured with the chance, by
    `rate-app.ts`: 400 games against the benchmark's bots, from its openings. Without chance it had −371, at 0.25 −506,
