@@ -505,3 +505,26 @@ Proposed:
    write for that game, and a checksum finds those that were cut short. Links are for ever, so version 1 also
    fixes the ruleset, the numbers of the squares, the ids of the bots, and the size of the seed. A seed does not promise
    the same replies for ever, as a bot can get better.
+
+## The next baseline: resnet_v1r1 (Kevin, 2027-01-02)
+
+Written before the runs that decide it. The arms are in [`pretraining-results.md`](pretraining-results.md).
+
+1. **Names are `resnet_v1r0`, `resnet_v1r1` and so on,** with an underscore so that they do not read like
+   the versions of a format (positions-v1, baseline-v1), and so that the seed stands apart in the
+   folder of a run: `runs/resnet_v1r1-3`.
+   - **v** goes up when the network changes: anything in `Shape` (blocks, channels, board bias) or
+     the input planes (planes-v1). **r** goes up when anything else of the training changes: data,
+     targets, settings. r goes back to 0 with a new v.
+   - `practice-baseline` is `resnet_v1r0`. Its file keeps its name, as reports name it.
+   - A rating only compares with ratings on the same benchmark, benchmark-1 so far.
+2. **resnet_v1r1 is A3 and A2 together** (games against weak players, and the teacher's scores), unless
+   the arm of both is clearly worse than A3 alone, or its mean rating is lower. Then it is A3 alone.
+   Five seeds each, as for every arm. A2 was clearly better on its own, and labelling costs about 1½
+   hours per dataset. So a gain too small for five seeds to show is still taken.
+3. **The teacher's scores are only for the player that is learned,** `label.ts --only code-medium`.
+   Where the teacher's best move is 10 soldiers up or more, the move played is the only target: in
+   those positions most moves are about as good to a search two plies deep, and the chances would
+   say that any move will do. Half of weak-1's positions are like that, and 7% of practice-1's.
+4. **Its data uses the bots of the benchmark, or their kind:** weak-1's opponents are depth 1 with 35, 65
+   and 85% random. No opening is shared. Still open: measuring it against players of another kind too.

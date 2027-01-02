@@ -534,6 +534,27 @@ def test_a_teacher_gives_chances_to_every_move():
         assert played >= 0.5 - 1e-3 and (chances > 0).sum() > 1
 
 
+def test_a_teacher_leaves_won_positions_to_the_move_played():
+    game = play(3)
+    moves = list(game.moves)
+    scores = []
+    replayed = Game(None, 60)
+    for ply, move in enumerate(moves):
+        top = 1500.0 if ply % 2 == 0 else 0.0
+        scores.append({format_move(each): top - i for i, each in enumerate(replayed.legal_moves)})
+        replayed.push(move)
+    soft = from_games([GameRecord(game, game.status, {})], teacher=Teacher([scores]))
+    game = play(3)
+    won = from_games([GameRecord(game, game.status, {})], teacher=Teacher([scores], won=1000.0))
+    for i in range(len(won)):
+        part = slice(won.first[i], won.first[i + 1])
+        chances = won.chances[part].astype(np.float64)
+        if i % 2 == 0:
+            assert chances.max() == 1 and chances[won.moves[part] == won.played[i]][0] == 1
+        else:
+            assert np.array_equal(won.chances[part], soft.chances[part])
+
+
 def test_a_teacher_of_other_moves_is_refused():
     game = play(3)
     teacher = Teacher([[{"a0a1": 0.0}] * len(game.moves)])

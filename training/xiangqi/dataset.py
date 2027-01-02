@@ -135,12 +135,15 @@ class Teacher:
     """Scores of every move, from `evaluation/src/label.ts`: one list for each game, in order.
 
     The chances to learn are then `share` for the move that was played, and the rest as
-    softmax(score / temperature) over all legal moves.
+    softmax(score / temperature) over all legal moves. With `won`, only the move that was played
+    where the best score is that much or more: there most moves keep a won game won, as far as a
+    shallow search can see, and its chances would say that any of them will do.
     """
 
     games: Iterable[list[dict[str, float]]]
     temperature: float = 20.0
     share: float = 0.5
+    won: float | None = None
 
 
 def _taught(
@@ -150,10 +153,12 @@ def _taught(
     indices = sorted(legal)
     if set(scores) != set(legal.values()):
         raise DatasetError("the teacher scored other moves than the legal ones")
-    found = np.array([scores[legal[i]] for i in indices], np.float64) / teacher.temperature
-    soft = np.exp(found - found.max())
-    soft /= soft.sum()
     one = np.array([float(i == played) for i in indices])
+    found = np.array([scores[legal[i]] for i in indices], np.float64)
+    if teacher.won is not None and found.max() >= teacher.won:
+        return list(one)
+    soft = np.exp((found - found.max()) / teacher.temperature)
+    soft /= soft.sum()
     return list(teacher.share * one + (1 - teacher.share) * soft)
 
 
@@ -409,6 +414,9 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("--teacher", type=Path, help="scores from evaluation/src/label.ts")
     parser.add_argument("--temperature", type=float, default=20.0, help="of the teacher's scores")
     parser.add_argument("--share", type=float, default=0.5, help="of the move that was played")
+    parser.add_argument(
+        "--won", type=float, help="only the move played where the best score is this or more"
+    )
     options = parser.parse_args(arguments)
     out, games = options.out, options.games
     teacher = None
@@ -417,7 +425,10 @@ def main(arguments: list[str] | None = None) -> None:
             raise SystemExit("a teacher's scores are for one file of games")
         with options.teacher.open(encoding="utf-8") as lines:
             teacher = Teacher(
-                [json.loads(line) for line in lines], options.temperature, options.share
+                [json.loads(line) for line in lines],
+                options.temperature,
+                options.share,
+                options.won,
             )
     given = 0
 
