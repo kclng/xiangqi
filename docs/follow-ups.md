@@ -263,6 +263,12 @@ From Milestone 2, PR 1:
   - Evaluation apart from that: the files for the phone already have their weights in 16 bits. Check that a network
     chooses the same moves when it also calculates in fp16.
   - Here on the server we can test that it is correct and stable, in small. Speed needs a T4. Cloud costs need Kevin's go-ahead.
+  - Done in small (Milestone 3, PR 7): `--fp16` exists, and its scale and skipped steps are in the checkpoint and the
+    log. Five runs of 200 steps (6x64, batch 512, `practice-1`), loss on unseen positions at step 200:
+    32 bits 2.804 and 2.772 (seeds 1, 2), bf16 2.803 and 2.777, fp16 2.798 (seed 1). Per seed the formats differ by
+    at most 0.006, much less than the 0.03 between the seeds. fp16 skipped 1 step (the first, as the scale starts too
+    high) and ended at scale 32768. Still open: five seeds each, longer runs, ratings, and speed on a T4. This
+    processor has no 16-bit hardware, so here bf16 is 2–3 times and fp16 about 25 times slower than 32 bits.
 - **Several seeds at once** (Kevin's question). They share nothing but the data, so each can run by itself. On the
   server, one run already uses all four cores: one at a time made 880 to 1,450 positions a second, two
   about 1,120 to 1,210 together, and four 1,310 to 1,620 (measured twice, batches of 1,024). On a graphics
