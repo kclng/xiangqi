@@ -1,0 +1,314 @@
+{
+  "schema": "chess-fixtures/movegen",
+  "fixture_schema_version": 1,
+  "contract_version": 1,
+  "cases": [
+    {
+      "id": "castling-both-ways",
+      "fen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+      "note": "Both sides may castle either way.",
+      "in_check": false,
+      "legal_moves": [
+        "a1a2",
+        "a1a3",
+        "a1a4",
+        "a1a5",
+        "a1a6",
+        "a1a7",
+        "a1a8",
+        "a1b1",
+        "a1c1",
+        "a1d1",
+        "e1c1",
+        "e1d1",
+        "e1d2",
+        "e1e2",
+        "e1f1",
+        "e1f2",
+        "e1g1",
+        "h1f1",
+        "h1g1",
+        "h1h2",
+        "h1h3",
+        "h1h4",
+        "h1h5",
+        "h1h6",
+        "h1h7",
+        "h1h8"
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "black-castling-both-ways",
+      "fen": "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1",
+      "note": "Black may castle either way too.",
+      "in_check": false,
+      "legal_moves": [
+        "a8a1",
+        "a8a2",
+        "a8a3",
+        "a8a4",
+        "a8a5",
+        "a8a6",
+        "a8a7",
+        "a8b8",
+        "a8c8",
+        "a8d8",
+        "e8c8",
+        "e8d7",
+        "e8d8",
+        "e8e7",
+        "e8f7",
+        "e8f8",
+        "e8g8",
+        "h8f8",
+        "h8g8",
+        "h8h1",
+        "h8h2",
+        "h8h3",
+        "h8h4",
+        "h8h5",
+        "h8h6",
+        "h8h7"
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "no-castling-in-check",
+      "fen": "r3k2r/8/8/8/8/8/8/R2rK2R w KQkq - 0 1",
+      "note": "The king is in check from d1: no castling.",
+      "in_check": true,
+      "legal_moves": ["a1d1", "e1d1", "e1e2", "e1f2"],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "no-castling-through-check",
+      "fen": "r3k2r/8/8/8/8/8/5r2/R3K2R w KQkq - 0 1",
+      "note": "f1 is attacked: no short castling; long is fine.",
+      "in_check": false,
+      "legal_moves": [
+        "a1a2",
+        "a1a3",
+        "a1a4",
+        "a1a5",
+        "a1a6",
+        "a1a7",
+        "a1a8",
+        "a1b1",
+        "a1c1",
+        "a1d1",
+        "e1c1",
+        "e1d1",
+        "e1f2",
+        "h1f1",
+        "h1g1",
+        "h1h2",
+        "h1h3",
+        "h1h4",
+        "h1h5",
+        "h1h6",
+        "h1h7",
+        "h1h8"
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "no-castling-into-check",
+      "fen": "r3k2r/8/8/8/8/8/6r1/R3K2R w KQkq - 0 1",
+      "note": "g1 is attacked: no short castling.",
+      "in_check": false,
+      "legal_moves": [
+        "a1a2",
+        "a1a3",
+        "a1a4",
+        "a1a5",
+        "a1a6",
+        "a1a7",
+        "a1a8",
+        "a1b1",
+        "a1c1",
+        "a1d1",
+        "e1c1",
+        "e1d1",
+        "e1f1",
+        "h1f1",
+        "h1g1",
+        "h1h2",
+        "h1h3",
+        "h1h4",
+        "h1h5",
+        "h1h6",
+        "h1h7",
+        "h1h8"
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "castling-with-b1-attacked",
+      "fen": "r3k2r/8/8/8/8/8/1r6/R3K2R w KQkq - 0 1",
+      "note": "b1 is attacked, but the king does not pass it: long castling is legal.",
+      "in_check": false,
+      "legal_moves": [
+        "a1a2",
+        "a1a3",
+        "a1a4",
+        "a1a5",
+        "a1a6",
+        "a1a7",
+        "a1a8",
+        "a1b1",
+        "a1c1",
+        "a1d1",
+        "e1c1",
+        "e1d1",
+        "e1f1",
+        "e1g1",
+        "h1f1",
+        "h1g1",
+        "h1h2",
+        "h1h3",
+        "h1h4",
+        "h1h5",
+        "h1h6",
+        "h1h7",
+        "h1h8"
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "no-castling-with-b1-occupied",
+      "fen": "r3k2r/8/8/8/8/8/8/RN2K2R w KQkq - 0 1",
+      "note": "b1 is occupied: no long castling.",
+      "in_check": false,
+      "legal_moves": [
+        "a1a2",
+        "a1a3",
+        "a1a4",
+        "a1a5",
+        "a1a6",
+        "a1a7",
+        "a1a8",
+        "b1a3",
+        "b1c3",
+        "b1d2",
+        "e1d1",
+        "e1d2",
+        "e1e2",
+        "e1f1",
+        "e1f2",
+        "e1g1",
+        "h1f1",
+        "h1g1",
+        "h1h2",
+        "h1h3",
+        "h1h4",
+        "h1h5",
+        "h1h6",
+        "h1h7",
+        "h1h8"
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "en-passant-pinned-on-the-rank",
+      "fen": "4k3/8/8/K2pP2r/8/8/8/8 w - - 0 2",
+      "note": "After d7d5: e5d6 would leave the rank open to the rook, so it is not legal, and the FEN has no en passant square.",
+      "in_check": false,
+      "legal_moves": ["a5a4", "a5a6", "a5b4", "a5b5", "a5b6", "e5e6"],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "en-passant-takes-the-checking-pawn",
+      "fen": "4k3/8/8/3pP3/4K3/8/8/8 w - d6 0 2",
+      "note": "After d7d5, which gives check: e5d6 takes the checking pawn.",
+      "in_check": true,
+      "legal_moves": ["e4d3", "e4d4", "e4d5", "e4e3", "e4f3", "e4f4", "e4f5", "e5d6"],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "en-passant-one-pawn-pinned",
+      "fen": "2r4k/8/8/2PpP3/8/8/8/2K5 w - d6 0 2",
+      "note": "After d7d5: c5d6 is pinned by the rook on c8, e5d6 is legal.",
+      "in_check": false,
+      "legal_moves": ["c1b1", "c1b2", "c1c2", "c1d1", "c1d2", "c5c6", "e5d6", "e5e6"],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "promotions-with-and-without-capture",
+      "fen": "1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1",
+      "note": "a7a8 and a7b8, each to four pieces, in the order queen, rook, bishop, knight.",
+      "in_check": false,
+      "legal_moves": [
+        "a7a8q",
+        "a7a8r",
+        "a7a8b",
+        "a7a8n",
+        "a7b8q",
+        "a7b8r",
+        "a7b8b",
+        "a7b8n",
+        "e1d1",
+        "e1d2",
+        "e1e2",
+        "e1f1",
+        "e1f2"
+      ],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "checkmate",
+      "fen": "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1",
+      "note": "No legal move, in check.",
+      "in_check": true,
+      "legal_moves": [],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    },
+    {
+      "id": "stalemate",
+      "fen": "k7/8/1Q6/2K5/8/8/8/8 b - - 0 1",
+      "note": "No legal move, not in check.",
+      "in_check": false,
+      "legal_moves": [],
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project; the moves checked with the python-chess library outside the repository"
+      }
+    }
+  ]
+}

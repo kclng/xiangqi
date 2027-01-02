@@ -1,0 +1,253 @@
+{
+  "schema": "chess-fixtures/fen",
+  "fixture_schema_version": 1,
+  "contract_version": 1,
+  "note": "`code` is the package's reason, a convenience: the contract fixes only accept or refuse.",
+  "accept": [
+    {
+      "id": "initial",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "note": "The start."
+    },
+    {
+      "id": "kiwipete",
+      "fen": "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+      "note": "All four castling rights."
+    },
+    {
+      "id": "some-castling",
+      "fen": "r3k2r/8/8/8/8/8/8/R3K2R b Kq - 17 30",
+      "note": "Castling rights in the order KQkq, with gaps."
+    },
+    {
+      "id": "en-passant-legal",
+      "fen": "4k3/8/8/3pP3/4K3/8/8/8 w - d6 0 2",
+      "note": "A capture en passant is legal, so the square is named."
+    },
+    {
+      "id": "en-passant-for-black",
+      "fen": "4k3/8/8/8/3Pp3/8/8/4K3 b - d3 0 1",
+      "note": "The same for Black."
+    },
+    {
+      "id": "counter-100",
+      "fen": "4k3/8/8/8/8/8/8/R3K3 w - - 100 80",
+      "note": "The highest counter: the game is drawn, but the position stands."
+    },
+    {
+      "id": "promoted-piece",
+      "fen": "4k3/8/8/8/8/8/1PPPPPPP/QQRNBBNK w - - 0 40",
+      "note": "One pawn missing and one extra queen: a pawn became it."
+    }
+  ],
+  "refuse": [
+    {
+      "id": "empty",
+      "fen": "",
+      "code": "empty",
+      "note": "Nothing."
+    },
+    {
+      "id": "leading-space",
+      "fen": " rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "code": "whitespace",
+      "note": "A space before."
+    },
+    {
+      "id": "double-space",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR  w KQkq - 0 1",
+      "code": "whitespace",
+      "note": "Two spaces."
+    },
+    {
+      "id": "tab",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR\tw KQkq - 0 1",
+      "code": "whitespace",
+      "note": "A tab."
+    },
+    {
+      "id": "four-fields",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+      "code": "field_count",
+      "note": "Counters left out: nothing is filled in."
+    },
+    {
+      "id": "seven-ranks",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "code": "board",
+      "note": "Seven ranks."
+    },
+    {
+      "id": "nine-files",
+      "fen": "rnbqkbnr/pppppppp/9/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "code": "piece",
+      "note": "9 is not a digit of the board."
+    },
+    {
+      "id": "adjacent-digits",
+      "fen": "rnbqkbnr/pppppppp/44/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "code": "board",
+      "note": "44 for 8."
+    },
+    {
+      "id": "short-rank",
+      "fen": "rnbqkbnr/pppppppp/7/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "code": "board",
+      "note": "Seven files."
+    },
+    {
+      "id": "bad-letter",
+      "fen": "rnbqkbnr/ppppxppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "code": "piece",
+      "note": "x is no piece."
+    },
+    {
+      "id": "side",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR r KQkq - 0 1",
+      "code": "side",
+      "note": "r is no side."
+    },
+    {
+      "id": "castling-order",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w QK - 0 1",
+      "code": "castling_field",
+      "note": "Castling in the wrong order."
+    },
+    {
+      "id": "castling-empty",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w  - 0 1",
+      "code": "whitespace",
+      "note": "An empty castling field reads as two spaces."
+    },
+    {
+      "id": "castling-twice",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KK - 0 1",
+      "code": "castling_field",
+      "note": "K twice."
+    },
+    {
+      "id": "en-passant-field",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq e9 0 1",
+      "code": "en_passant_field",
+      "note": "No such square."
+    },
+    {
+      "id": "halfmove-leading-zero",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 01 1",
+      "code": "counter",
+      "note": "A leading zero."
+    },
+    {
+      "id": "halfmove-101",
+      "fen": "4k3/8/8/8/8/8/8/R3K3 w - - 101 80",
+      "code": "counter",
+      "note": "Above 100."
+    },
+    {
+      "id": "fullmove-0",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 0",
+      "code": "counter",
+      "note": "Moves start at 1."
+    },
+    {
+      "id": "fullmove-7-digits",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1000000",
+      "code": "counter",
+      "note": "At most 6 digits."
+    },
+    {
+      "id": "two-white-kings",
+      "fen": "4k3/8/8/8/8/8/8/3KK3 w - - 0 1",
+      "code": "kings",
+      "note": "Two White kings."
+    },
+    {
+      "id": "no-black-king",
+      "fen": "8/8/8/8/8/8/8/4K3 w - - 0 1",
+      "code": "kings",
+      "note": "No Black king."
+    },
+    {
+      "id": "other-side-in-check",
+      "fen": "4k3/8/8/8/8/8/8/4RK2 w - - 0 1",
+      "code": "check",
+      "note": "Black is in check, but White is to move."
+    },
+    {
+      "id": "pawn-on-rank-1",
+      "fen": "4k3/8/8/8/8/8/8/P3K3 w - - 0 1",
+      "code": "pawn_rank",
+      "note": "A pawn on rank 1."
+    },
+    {
+      "id": "pawn-on-rank-8",
+      "fen": "P3k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "code": "pawn_rank",
+      "note": "A pawn on rank 8."
+    },
+    {
+      "id": "nine-pawns",
+      "fen": "4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1",
+      "code": "piece_count",
+      "note": "Nine White pawns."
+    },
+    {
+      "id": "too-many-promoted",
+      "fen": "4k3/8/8/8/8/8/1PPPPPPP/QQNNNBBK w - - 0 40",
+      "code": "piece_count",
+      "note": "Two extra pieces, one pawn missing."
+    },
+    {
+      "id": "castling-without-rook",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w K - 0 1",
+      "code": "castling",
+      "note": "K without a rook on h1."
+    },
+    {
+      "id": "castling-after-king-moved",
+      "fen": "r3k2r/8/8/8/8/8/8/R4K1R w Q - 0 1",
+      "code": "castling",
+      "note": "Q without the king on e1."
+    },
+    {
+      "id": "en-passant-no-capture",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq e6 0 2",
+      "code": "en_passant",
+      "note": "After e7e5 with no White pawn beside it: the square is not named."
+    },
+    {
+      "id": "en-passant-pinned",
+      "fen": "4k3/8/8/K2pP2r/8/8/8/8 w - d6 0 2",
+      "code": "en_passant",
+      "note": "The capture would open the rank to the rook."
+    },
+    {
+      "id": "en-passant-counter",
+      "fen": "4k3/8/8/3pP3/4K3/8/8/8 w - d6 1 2",
+      "code": "en_passant",
+      "note": "A pawn just moved, so the counter is 0."
+    },
+    {
+      "id": "en-passant-wrong-rank",
+      "fen": "4k3/8/8/8/3pP3/8/8/4K3 w - d3 0 2",
+      "code": "en_passant",
+      "note": "For White to move, the square is on rank 6."
+    },
+    {
+      "id": "en-passant-no-pawn",
+      "fen": "4k3/8/8/4P3/8/8/8/4K3 w - d6 0 2",
+      "code": "en_passant",
+      "note": "No Black pawn on d5."
+    },
+    {
+      "id": "en-passant-pawn-came-back",
+      "fen": "4k3/3p4/8/3pP3/8/8/8/4K3 w - d6 0 2",
+      "code": "en_passant",
+      "note": "d7 is not empty, so no pawn came from there."
+    }
+  ],
+  "provenance": {
+    "kind": "handcrafted",
+    "source": "written for this project"
+  }
+}

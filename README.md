@@ -19,6 +19,7 @@ The rules contract shared by all implementations is
 | Folder             | What it holds                                       | Status         |
 | ------------------ | --------------------------------------------------- | -------------- |
 | `engine/`          | TypeScript rules core (npm workspace package)       | rules complete |
+| `chess/`           | Chess rules core (npm workspace package)            | rules          |
 | `web/`             | Vite + React static app for GitHub Pages            | playable       |
 | `training/`        | Python + PyTorch training, self-play and evaluation | rules, network |
 | `evaluation/`      | Matches, ratings of bots and networks, datasets     | bots rated     |
