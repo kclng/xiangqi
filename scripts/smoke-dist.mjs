@@ -1,7 +1,7 @@
-// Checks both build outputs. Run after `npm run build`.
+// Checks the build outputs. Run after `npm run build`.
 //
-// 1. Imports the built engine package the way a consumer (the web app) will, and
-// checks that it works.
+// 1. Imports the built engine and chess packages the way a consumer (the web app) will,
+// and checks that they work.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import {
@@ -13,6 +13,7 @@ import {
   readGameRecord,
   toGameRecord,
 } from '@xiangqi/engine';
+import * as chess from '@xiangqi/chess';
 
 const fen = formatFen(initialPosition());
 const nodes = perft(initialPosition(), 2);
@@ -25,6 +26,24 @@ if (fen !== INITIAL_FEN || nodes !== 1920 || outcome !== 'red_win resignation 1'
   process.exit(1);
 }
 console.log('dist smoke test passed: @xiangqi/engine imports and runs');
+
+// A promotion, as that is where a chess move differs from a Xiangqi one.
+const chessStart = chess.initialPosition();
+const chessNodes = chess.perft(chessStart, 2);
+const promoted = chess.playMove(
+  chess.parseFen('4k3/P7/8/8/8/8/8/4K3 w - - 0 1').position,
+  chess.parseUciMove('a7a8q'),
+);
+const chessFen = chess.formatFen(promoted);
+if (
+  chess.formatFen(chessStart) !== chess.INITIAL_FEN ||
+  chessNodes !== 400 ||
+  chessFen !== 'Q3k3/8/8/8/8/8/8/4K3 b - - 0 1'
+) {
+  console.error(`chess dist smoke test failed: perft(2)=${chessNodes} after a7a8q=${chessFen}`);
+  process.exit(1);
+}
+console.log('dist smoke test passed: @xiangqi/chess imports and runs');
 
 // 2. The web build must ship the licenses of what it bundles (NOTICE.md). The page
 // must load only its own files, by relative URL, since GitHub Pages serves it from
