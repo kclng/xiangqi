@@ -527,6 +527,24 @@ def _describe(entry: dict[str, Any]) -> str:
     )
 
 
+class _OneFormat(argparse.Action):
+    """`--precision`, `--bf16` or `--fp16`, and only once: also `--precision 32 --precision bf16`
+    or `--fp16 --fp16`, which the group alone lets through, would otherwise be decided by their
+    order."""
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: Any,
+        option_string: str | None = None,
+    ) -> None:
+        if getattr(namespace, "_format_given", False):
+            parser.error("only one number format: --precision, --bf16 or --fp16, once")
+        namespace._format_given = True
+        namespace.precision = self.const if self.const is not None else values
+
+
 def main(arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="for the checkpoint, the log and the network")
@@ -544,6 +562,7 @@ def main(arguments: list[str] | None = None) -> None:
     formats = parser.add_mutually_exclusive_group()
     formats.add_argument(
         "--precision",
+        action=_OneFormat,
         choices=("auto", *PRECISIONS),
         default="auto",
         help="what to calculate in. auto: 32 bits on a processor, bf16 on a graphics card that "
@@ -553,7 +572,8 @@ def main(arguments: list[str] | None = None) -> None:
         formats.add_argument(
             f"--{short}",
             dest="precision",
-            action="store_const",
+            action=_OneFormat,
+            nargs=0,
             const=short,
             help=f"--precision {short}",
         )
@@ -561,6 +581,7 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("--every", type=int, default=200, help="steps between checkpoints")
     parser.add_argument("--sample", type=int, default=16384, help="positions to measure with")
     options = vars(parser.parse_args(arguments))
+    options.pop("_format_given", None)
     folder: Path = options["folder"]
     device = torch.device(options["device"])
     precision = options["precision"]

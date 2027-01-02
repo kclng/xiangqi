@@ -188,7 +188,16 @@ def read_baseline(path: Path) -> Side:
         if not isinstance(data["digest"], str):
             raise TypeError("the digest is no text")
         return side
-    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
+    except (
+        KeyError,
+        TypeError,
+        ValueError,
+        AttributeError,
+        IndexError,
+        # A file that cannot be read, or JSON nested too deep.
+        OSError,
+        RecursionError,
+    ) as error:
         # ResultError is a ValueError, and stays as it is.
         if isinstance(error, ResultError):
             raise
@@ -202,7 +211,11 @@ def baseline_for(digest: str, folder: Path = BASELINES) -> Side | None:
     broken, that one might have been it: that is an error, and not "there is none".
     """
     broken = []
-    for path in sorted(folder.glob("*.json")):
+    try:
+        paths = sorted(folder.glob("*.json"))
+    except OSError as error:
+        raise ResultError(f"{folder}: {error}") from error
+    for path in paths:
         try:
             side = read_baseline(path)
         except ResultError as error:

@@ -66,8 +66,9 @@ python -m xiangqi.report training/experiments/formats.json
 writes `runs/formats.html`: every arm in one table against the baseline, a chart of all of them, and
 the full details of each, one at a time. What counts is the rating, and the losses help to
 understand it. One network against another only says which of these two is better: the next seed
-can turn it round. To choose between two ideas takes four or five seeds of each; with fewer, the
-page says "too few seeds". Arms with different data are refused.
+can turn it round. To choose between two ideas takes four seeds of each, or up to three against a
+baseline of three or more (`xiangqi/terms.md`, "With other seeds"); with fewer, the page says "too
+few seeds". Arms with different data are refused.
 
 [`xiangqi/terms.md`](xiangqi/terms.md) defines every word and loss in the reports, and how each
 range is calculated.

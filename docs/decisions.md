@@ -572,8 +572,8 @@ Proposed:
 2. **An experiment is a file in the repository** (`training/experiments/`, format 1): its question, data files, digest,
    baseline and arms, each with its runs. How each run was trained is read from the run, so that it cannot differ from
    what was done; its command trains it again into a new folder. A file that is wrong in any way is refused with what is
-   wrong: other data, a run in two arms, more than 7 arms, names that are not unique, and data files that are here but
-   are not the digest's. The baseline is one of the arms, or the saved one.
+   wrong: JSON that cannot be read, other data, a run in two arms, more than 7 arms, names that are not unique, and
+   data files that are here but cannot be read or are not the digest's. A command never goes into a folder that exists. The baseline is one of the arms, or the saved one.
 3. **The page:** a sentence on what the rating says of each arm; a table with a row for the baseline and each arm, in the
    file's order and never by how good; a chart of all arms' policy loss; and the details of one arm at a time, opened
    from its name in the table. Each arm has a color of its own everywhere, the baseline is gray and dashed. It works on a
@@ -589,8 +589,9 @@ Proposed:
    seeds for a verdict, at most K in 20 that one of them is. That bound holds whatever the shared baseline does. Arms
    without the seeds or the rating for a verdict are not counted.
 6. **Losses at the end** are on all of the new games in every table, as in the comparisons. A run that is not finished
-   only has its last checkpoint's sample, and the table says "unfinished: sample". Ratings from another benchmark than
-   the baseline's are not shown as numbers. Other devices or code than the baseline's are named in the arm's details.
+   only has its last checkpoint's sample, and the table says "unfinished: sample". The table shows ratings only next to a
+   baseline whose seeds are all rated, on one benchmark, and only for arms on that same one; otherwise it says why
+   ("baseline not rated", "mixed benchmarks", "other benchmark"). Each seed's own rating stays in its details. Other devices or code than the baseline's are named in the arm's details.
 7. **The number format is chosen for the device** (Kevin), with `--precision auto` as the default: 32 bits on a
    processor, bf16 on graphics cards with compute capability 8 and up, and fp16 below that, such as the T4. On the
    server, 32 bits is the fastest: bf16 took 2 to 3 times and fp16 about 25 times as long, as it has no instructions for

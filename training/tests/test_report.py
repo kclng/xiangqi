@@ -642,5 +642,85 @@ def test_the_table_says_what_does_not_compare(tmp_path):
     found = compare_all(experiment)
     text = experiment_page(experiment, NOW, found)
     assert "other benchmark" in text and "unfinished: sample" in text
+    # Not "not rated": it is, on another benchmark.
+    assert "other: other benchmark" in text and "other: not rated" not in text
     # The rating of "other" cannot be called clear, and "unfinished" is compared on it alone.
     assert "1 arms" not in text and "up to 1 time in 20" in text
+
+
+def test_ratings_are_only_shown_next_to_a_rated_baseline(tmp_path):
+    base = [a_run(tmp_path / f"base-{seed}", seed) for seed in (1, 2, 3)]
+    mixed = [a_run(tmp_path / f"mixed-{seed}", seed) for seed in (4, 5)]
+    change(mixed[1] / "strength.json", "fingerprint", to="another")
+    arms = {"base": base, "mixed": mixed, "new": [a_run(tmp_path / "new", 6)]}
+    path = an_experiment(tmp_path, arms, "base")
+    text = experiment_page(read_experiment(path, tmp_path), NOW)
+    # Seeds on two benchmarks are not one number.
+    assert "mixed: mixed benchmarks" in text and "new: " in text
+    (base[0] / "strength.json").unlink()
+    text = experiment_page(read_experiment(path, tmp_path), NOW)
+    # Next to nothing, no rating in the table says anything: not even the arms' own. Each seed's
+    # own is still in its details, as what it had.
+    table = text.split('<div class="wide summary">')[1].split("</table>")[0]
+    assert "new: baseline not rated" in text and "−50" not in table and "Baseline seeds" not in text
+
+
+def test_a_baseline_that_cannot_be_read_is_only_an_error(tmp_path):
+    folder = tmp_path / "baselines"
+    (folder / "a-folder.json").mkdir(parents=True)
+    with pytest.raises(ResultError, match="a-folder"):
+        baseline_for("0" * 64, folder)
+    (folder / "a-folder.json").rmdir()
+    # Too deep for the JSON reader.
+    (folder / "deep.json").write_text("[" * 100_000 + "]" * 100_000, "utf-8")
+    with pytest.raises(ResultError, match="deep"):
+        baseline_for("0" * 64, folder)
+
+
+def test_the_command_compares_a_run_once_and_is_never_stopped_by_its_baseline(
+    tmp_path, monkeypatch, capsys
+):
+    import xiangqi.report as report
+
+    run = a_run(tmp_path / "run", 1)
+    others = read_side([a_run(tmp_path / f"base-{seed}", seed) for seed in (2, 3, 4)], "base")
+    monkeypatch.setattr(report, "baseline_for", lambda digest: others)
+    calls = []
+
+    def counted(ours, theirs):
+        calls.append(1)
+        return compare(ours, theirs)
+
+    monkeypatch.setattr(report, "compare", counted)
+    report.main([str(run)])
+    assert len(calls) == 1 and "Rating:" in capsys.readouterr().out
+
+    def broken(ours, theirs):
+        raise RecursionError("too deep")
+
+    monkeypatch.setattr(report, "compare", broken)
+    report.main([str(run)])
+    assert "could not be compared with" in capsys.readouterr().out
+    assert "could not be compared with" in (run / "report.html").read_text("utf-8")
+
+
+def test_an_experiment_that_cannot_be_read_says_so(tmp_path):
+    base = [a_run(tmp_path / f"base-{seed}", seed) for seed in (1, 2)]
+    path = an_experiment(tmp_path, {"base": base, "new": [a_run(tmp_path / "new", 3)]}, "base")
+    good = path.read_text("utf-8")
+    path.write_text(good[:-5], "utf-8")
+    with pytest.raises(ResultError, match="not JSON"):
+        read_experiment(path, tmp_path)
+    path.write_text(good, "utf-8")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "made-up.npz").write_bytes(b"not a dataset")
+    with pytest.raises(ResultError, match="not readable"):
+        read_experiment(path, tmp_path)
+
+
+def test_training_again_never_goes_into_a_folder_with_a_run(tmp_path):
+    (tmp_path / "runs").mkdir()
+    run = a_run(tmp_path / "runs" / "first", 1)
+    (tmp_path / "runs" / "first-again").mkdir()
+    command = train_command(run, ["data/x.npz"], tmp_path)
+    assert command.startswith("python -m xiangqi.train runs/first-again-2 ")

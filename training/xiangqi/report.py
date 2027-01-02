@@ -46,6 +46,7 @@ from .experiment import (
     different_settings,
     final,
     mean_curve,
+    rating_problem,
     read_experiment,
     title,
     train_command,
@@ -294,8 +295,16 @@ def _tiles(run: RunLog, baseline: Side | None) -> str:
     return f'<section class="tiles">{"".join(tiles)}</section>'
 
 
+def _is_part_of(side: Side, baseline: Side) -> bool:
+    return any(each.games == side.runs[0].games for each in baseline.runs)
+
+
 def _with_baseline(
-    run: RunLog, side: Side | None, baseline: Side | None, problem: str | None = None
+    run: RunLog,
+    side: Side | None,
+    baseline: Side | None,
+    problem: str | None = None,
+    found: Compared | None = None,
 ) -> str:
     if problem:
         return f"<p>{escape(problem)}</p>"
@@ -310,9 +319,9 @@ def _with_baseline(
     )
     if side is None:
         return f"{_on_the_way(run, baseline)}{different}"
-    if any(each.games == side.runs[0].games for each in baseline.runs):
+    if _is_part_of(side, baseline):
         return f"<p>It is one of the {len(baseline.runs)} runs of {escape(baseline.name)}.</p>"
-    found = compare(side, baseline)
+    found = compare(side, baseline) if found is None else found
     text = escape(verdict(side, baseline, found))
     return f'<p class="verdict">{text}</p>{cards(side, baseline, found)}{different}'
 
@@ -455,15 +464,16 @@ def page(
     side: Side | None,
     baseline: Side | None,
     problem: str | None = None,
+    found: Compared | None = None,
 ) -> str:
     """`side` is the same run for the comparison, once it is finished. `problem`: why there is no
-    baseline, when there should be one."""
+    baseline, when there should be one. `found`: the comparison, if it was made already."""
     curves = baseline if baseline and _as_side(run).compares_on_the_way(baseline) else None
     return whole_page(
         f"Training: {run.name}",
         f"<h1>Training run: {escape(run.name)}</h1><p>{escape(status(run, now))}</p>"
         f"{_tiles(run, curves)}"
-        f"<h2>Compared with the baseline</h2>{_with_baseline(run, side, baseline, problem)}"
+        f"<h2>Compared with the baseline</h2>{_with_baseline(run, side, baseline, problem, found)}"
         f"<h2>Checks</h2>{_checks(run)}"
         f"<h2>Progress</h2>{_charts(run, curves)}"
         f"<details><summary>Measured with</summary>{table([], _measured_with(run, baseline))}"
@@ -596,24 +606,37 @@ def _sides(folder: Path, run: RunLog) -> tuple[Side | None, Side | None, str | N
     finished = read_unseen(folder, digest) is not None
     try:
         baseline, problem = baseline_for(digest), None
-    except ResultError as error:
+    except (ResultError, OSError) as error:
         baseline, problem = None, f"The baselines could not be read: {error}"
     return read_side([folder]) if finished else None, baseline, problem
 
 
-def write_report(folder: Path) -> Path:
+def _report(folder: Path) -> tuple[str, str | None]:
+    """A run's page, and its comparison as text, if there is one: from one comparison."""
     run = read_run(folder)
-    path = folder / "report.html"
     side, baseline, problem = _sides(folder, run)
     now = datetime.now(UTC)
     try:
-        text = page(run, now, side, baseline, problem)
+        found = (
+            compare(side, baseline)
+            if side and baseline and not _is_part_of(side, baseline)
+            else None
+        )
+        text = page(run, now, side, baseline, problem, found)
+        said = comparison_text(side, baseline, found) if side and baseline and found else problem
     except Exception as error:
         # A baseline that was read, but does not fit: whatever it breaks, the run goes on.
         if baseline is None:
             raise
         said = f"The baseline {baseline.name} could not be compared with: {error!r}"
         text = page(run, now, side, None, said)
+    return text, said
+
+
+def write_report(folder: Path) -> Path:
+    """At every checkpoint, too: nothing about the baseline stops a run."""
+    text, _ = _report(folder)
+    path = folder / "report.html"
     replace_text(path, text)
     return path
 
@@ -653,11 +676,11 @@ def _rating(found: Compared) -> Comparison | None:
     return next((each for each in found.measures if each.measure is RATING), None)
 
 
-def _short(found: Compared) -> str:
-    """What the rating says, in a few words."""
+def _short(found: Compared, problem: str | None = None) -> str:
+    """What the rating says, in a few words. `problem`: why it has none."""
     main = _rating(found)
     if main is None:
-        return "not rated"
+        return problem or "not rated"
     points = f"{signed(main.other_games.value, whole)} points"
     return {
         "unclear": "no clear difference",
@@ -668,7 +691,9 @@ def _short(found: Compared) -> str:
 
 
 def headline(experiment: Experiment, found: dict[str, Compared]) -> str:
-    said = "; ".join(f"{name}: {_short(each)}" for name, each in found.items())
+    baseline = experiment.baseline.side
+    problems = {arm.side.name: rating_problem(arm.side, baseline) for arm in experiment.arms}
+    said = "; ".join(f"{name}: {_short(each, problems[name])}" for name, each in found.items())
     return f"Against {experiment.baseline.side.name}: {said}."
 
 
@@ -694,10 +719,6 @@ def _final(side: Side, key: str) -> tuple[list[float], bool]:
     found = [final(run, key) for run in side.runs]
     values = [] if None in found else [x for x in found if x is not None]
     return values, all(run.games for run in side.runs)
-
-
-def _benchmarks(side: Side) -> set[str]:
-    return {str(run.strength["fingerprint"]) for run in side.runs if run.strength}
 
 
 def _ratings_of(side: Side, found: Compared | None, theirs: bool = False) -> list[float]:
@@ -730,23 +751,21 @@ def _row(
         f'<td><a href="#{anchor}"><i class="c{color}"></i>{escape(side.name)}</a>'
         f"<small>{escape(note)}</small></td>"
     )
+    problem = rating_problem(side, baseline)
     if found is None:
         versus = _cell("baseline", "", "soft")
     elif (main := _rating(found)) is None:
-        versus = _cell("–", "not rated")
+        versus = _cell("–", problem or "not rated")
     else:
         games = main.other_games
         ranges = f"{signed(games.low, whole)} to {signed(games.high, whole)}"
         kind = ("better" if main.is_better else "worse") if main.state == "clear" else ""
         versus = _cell(signed(games.value, whole), f"{ranges}\n{kind or _WORDS[main.state]}", kind)
-    ours, theirs = _benchmarks(side), _benchmarks(baseline)
     ratings = _ratings_of(side, found or any_, theirs=found is None)
-    if ours and theirs and ours != theirs:
-        rating_ = _cell("–", "other benchmark")
-    elif len(ratings) == len(side.runs):
+    if problem is None and len(ratings) == len(side.runs):
         rating_ = _cell(whole(_mean(ratings)), _spread(ratings, whole))
     else:
-        rating_ = _cell("–", "not rated")
+        rating_ = _cell("–", problem or "not rated")
     cells = [name, versus, rating_]
     for key, form in (("policy", decimals), ("best", percent)):
         values, on_all = _final(side, key)
@@ -798,7 +817,8 @@ def chance_note(found: dict[str, Compared]) -> str:
 
 def _about_table(experiment: Experiment, found: dict[str, Compared]) -> str:
     baseline = experiment.baseline.side
-    ratings = [float(run.strength["rating"]) for run in baseline.runs if run.strength]
+    rated = rating_problem(baseline, baseline) is None
+    ratings = [float(run.strength["rating"]) for run in baseline.runs if run.strength and rated]
     spread = f", spread {whole(float(np.std(ratings, ddof=1)))}" if len(ratings) > 1 else ""
     seeds = f" Baseline seeds: {', '.join(whole(x) for x in ratings)}{spread}." if ratings else ""
     text = (
@@ -1028,14 +1048,12 @@ def main(arguments: list[str] | None = None) -> None:
                 print(experiment_text(experiment, found))
                 print(write_experiment(experiment, found=found))
                 continue
-            run = read_run(what)
-            print(as_text(run, datetime.now(UTC)))
-            side, baseline, problem = _sides(what, run)
-            if problem:
-                print(problem)
-            if side and baseline:
-                print(comparison_text(side, baseline))
-            print(write_report(what))
+            print(as_text(read_run(what), datetime.now(UTC)))
+            text, said = _report(what)
+            if said:
+                print(said)
+            replace_text(what / "report.html", text)
+            print(what / "report.html")
     except ResultError as error:
         raise SystemExit(str(error)) from error
 

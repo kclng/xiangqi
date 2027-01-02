@@ -137,6 +137,29 @@ def compare(ours: Side, theirs: Side) -> Compared:
     return Compared([each for each in measures if each is not None], notes)
 
 
+def benchmarks(side: Side) -> set[str]:
+    return {str(run.strength["fingerprint"]) for run in side.runs if run.strength}
+
+
+def rating_problem(side: Side, baseline: Side) -> str | None:
+    """Why the ratings of a side say nothing next to its baseline, in a few words, or None.
+
+    Every value on an experiment's page is next to the baseline: with its ratings missing, or
+    from several benchmarks, no rating has anything to be next to. For the baseline itself, the
+    side is the baseline."""
+    if any(run.strength is None for run in baseline.runs):
+        return "not rated" if side is baseline else "baseline not rated"
+    if len(benchmarks(baseline)) > 1:
+        return "mixed benchmarks" if side is baseline else "baseline: mixed benchmarks"
+    if any(run.strength is None for run in side.runs):
+        return "not rated"
+    if len(benchmarks(side)) > 1:
+        return "mixed benchmarks"
+    if benchmarks(side) != benchmarks(baseline):
+        return "other benchmark"
+    return None
+
+
 def _seeds(ours: list[float], theirs: list[float]) -> tuple[Difference | None, float | None]:
     """With other seeds: the difference with its range, and p.
 
@@ -353,12 +376,19 @@ def _data_digest(paths: list[Path]) -> str | None:
     """Of the data as training joins it, if all of it is here."""
     if not all(path.exists() for path in paths):
         return None
-    return join([load(path) for path in paths]).digest()
+    try:
+        return join([load(path) for path in paths]).digest()
+    except Exception as error:
+        # Whatever is wrong with a file that should be data, it is not this experiment's.
+        raise ResultError(f"data {', '.join(map(str, paths))}: not readable ({error!r})") from error
 
 
 def read_experiment(path: Path, root: Path = REPOSITORY) -> Experiment:
     """From its file. Run folders and data are from the root of the repository."""
-    content = read_json(path)
+    try:
+        content = read_json(path)
+    except (ValueError, OSError, RecursionError) as error:
+        raise ResultError(f"{path}: not JSON that can be read ({error})") from error
     _check_fields(path, content)
     digest = content["digest"]
     found = _data_digest([root / name for name in content["data"]])
@@ -419,10 +449,14 @@ def train_command(folder: Path, data: list[str], root: Path = REPOSITORY) -> str
     """How to train a run again, with every setting, from the root of the repository: from what
     the run itself says, so that it cannot differ from what was done.
 
-    Into a new folder next to it: in its own, the command would only go on from its checkpoint.
+    Into a new folder next to it: in its own, or in one that has a run, the command would only go
+    on from that checkpoint. So the first name that is not taken yet, when the page was made.
     """
     about: dict[str, Any] = json.loads((folder / "run.json").read_text("utf-8"))
-    again = folder.parent / f"{folder.name}-again"
+    again, number = folder.parent / f"{folder.name}-again", 1
+    while again.exists():
+        number += 1
+        again = folder.parent / f"{folder.name}-again-{number}"
     words = ["python", "-m", "xiangqi.train", str(again.relative_to(root)), *data]
     settings = about["settings"]
     for name, value in settings.items():

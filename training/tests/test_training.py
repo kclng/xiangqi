@@ -592,3 +592,6 @@ def test_only_one_number_format_can_be_asked_for(tmp_path):
         main([str(tmp_path / "run"), "data.npz", "--bf16", "--fp16"])
     with pytest.raises(SystemExit):
         main([str(tmp_path / "run"), "data.npz", "--precision", "32", "--fp16"])
+    for twice in (["--precision", "32", "--precision", "bf16"], ["--fp16", "--fp16"]):
+        with pytest.raises(SystemExit):
+            main([str(tmp_path / "run"), "data.npz", *twice])
