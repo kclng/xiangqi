@@ -6,8 +6,9 @@ This is the agreement that every implementation of the chess rules must follow: 
 document and an implementation disagree, the implementation has a bug. It is separate from `docs/contract.md`, which is Xiangqi's,
 and the two versions count on their own.
 
-**Versioning.** Version 1 is frozen when chess PR 1 merges. After that, any change here that changes what can be observed bumps the
-version, in the same PR as the code. PR 2 added sections 5 to 7 before any record was written, and changed nothing before them.
+**Versioning.** Any change here that changes what can be observed bumps the version, in the same PR as the code. There was one
+exception, on purpose: PR 2 added sections 5 to 7 to version 1, as no chess record had been written yet and nothing before them
+changed. From then on, version 1 is frozen as it is.
 
 **Scope.** Sides and pieces, squares, moves, the order of legal moves, FEN, which positions may stand, how a game ends (ruleset
 `chess-v1`), the game-record format and the names of moves. The package's API is an implementation matter, as in Xiangqi, but it
@@ -84,8 +85,9 @@ and the rules of play are defined for all of these. `chess/test/cases/fen.json` 
 - Castling needs the right, the squares between king and rook empty, and a king that is not in check, does not pass an attacked
   square and does not end on one. The square `b1` or `b8` must be empty for long castling, but may be attacked.
 - A right is lost when the king moves, or when the rook moves or is taken on its corner.
-- At a counter of 100 the game is drawn: no move may be played, but the legal moves are still those of the board, so that mate
-  and stalemate can be seen. No move may be played that would need move number 1,000,000.
+- At a counter of 100 the game is over, by the first rule of §5.2 that holds: usually a draw by fifty moves, but mate if the side
+  to move is mated. No move may be played there, but the legal moves are still those of the board, so that mate and stalemate can be
+  seen. No move may be played that would need move number 1,000,000.
 - The moves of the side that is not to move, where they are shown, are those it would have if it were its turn, without en passant
   and castling, which depend on whose turn it is. They never take the king.
 
@@ -180,7 +182,8 @@ Names such as `Nf3` are only shown, never stored or read: records keep UCI moves
 - If another piece of the same kind and color could also legally go to the same square, the file it comes from is added; if that
   is not enough, the rank; if neither is, both: `Nbd2`, `R1a3`, `Qh4e1`. A pinned piece, which may not go there, does not count.
 - A promotion adds `=` and the new piece: `e8=Q`, `exd8=N`. Castling is `O-O` or `O-O-O`.
-- At the end, `#` for mate, else `+` for check. Nothing for a draw, as after a move that gives stalemate.
+- At the end, `#` for mate, else `+` for check, by the board alone. A draw adds nothing and takes nothing away: a move that gives
+  stalemate has no sign, and a move that gives check and also draws, by repetition say, keeps its `+`.
 
 ## 8. Change log
 

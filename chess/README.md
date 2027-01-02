@@ -27,32 +27,34 @@ Chess does not import the Xiangqi engine: the two differ in their innermost part
 ratings or fixtures (see `docs/chess-decisions.md`). So whoever fixes a bug in one file looks at the matching one here, and says in
 the PR "also there" or "not there, because …".
 
-| `chess/`                             | `engine/`                            | Meant to differ                                                              |
-| ------------------------------------ | ------------------------------------ | ---------------------------------------------------------------------------- |
-| `src/index.ts`                       | `src/index.ts`                       | only the rules so far                                                        |
-| `src/coords.ts`                      | `src/coords.ts`                      | 8 by 8, a1 = 0; UCI moves with a promotion in place of ICCS                  |
-| `src/pieces.ts`                      | `src/pieces.ts`                      | white and black, six kinds; no `pieceName` yet                               |
-| `src/internal/codes.ts`              | `src/internal/codes.ts`              | also the codes of promotions and the castling bits, each in one place        |
-| `src/internal/geometry.ts`           | `src/internal/geometry.ts`           | rays, knight, king and pawn captures; no palace or river                     |
-| `src/internal/board.ts`              | `src/internal/board.ts`              | 15-bit moves; its own undo stack; piece counts; castling, en passant         |
-| `src/internal/validate.ts`           | `src/internal/validate.ts`           | one level, not strict and permissive                                         |
-| `src/internal/placement.ts`          | `src/internal/placement.ts`          | castling and en passant fields                                               |
-| `src/fen.ts`                         | `src/fen.ts`                         | one strict form: nothing filled in, no report of changes                     |
-| `src/position.ts`                    | `src/position.ts`                    | `kingSquare`, `castling`, `enPassant`, `capturedBy`; the order of §3         |
-| `src/perft.ts`                       | `src/perft.ts`                       | `perftDivide` in the order of legal moves, not of the texts (promotions)     |
-| `src/status.ts`                      | `src/status.ts`                      | the reasons of chess: stalemate is a draw; no perpetual check                |
-| `src/internal/track.ts`              | `src/internal/track.ts`              | too few pieces and fifty moves; no perpetual check; the board keeps its undo |
-| `src/game.ts`                        | `src/game.ts`                        | the moves keep their promotion                                               |
-| `src/record.ts`                      | `src/record.ts`                      | a `game` field and `moves_uci`; only version 1, and one form of FEN          |
-| `src/notation.ts`                    | none: Xiangqi's names are in the app | new                                                                          |
-| `test/reference.ts`                  | `test/reference.ts`                  | the chess rules; shares no code with `src/`, as there                        |
-| `test/cases/*.json`                  | `shared/fixtures/*.json`             | the same header and provenance; FEN cases without `mode` or `canonical`      |
-| `test/fixtures.ts`                   | `test/fixtures.ts`                   | reads `test/cases/`, not `shared/fixtures/`, and checks each case            |
-| `test/random-playout.test.ts`        | same name                            | six starts; make and unmake of every legal move; special moves counted       |
-| the other `test/*.test.ts`           | same names                           | chess cases                                                                  |
-| `test/rng.ts`                        | `test/rng.ts`                        | none: same text                                                              |
-| `tsconfig*.json`, `vitest.config.ts` | same names                           | none: same text                                                              |
-| `package.json`                       | `package.json`                       | the name and the description                                                 |
+| `chess/`                             | `engine/`                            | Meant to differ                                                                                       |
+| ------------------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `src/index.ts`                       | `src/index.ts`                       | only the rules so far                                                                                 |
+| `src/coords.ts`                      | `src/coords.ts`                      | 8 by 8, a1 = 0; UCI moves with a promotion in place of ICCS                                           |
+| `src/pieces.ts`                      | `src/pieces.ts`                      | white and black, six kinds; no `pieceName` yet                                                        |
+| `src/internal/codes.ts`              | `src/internal/codes.ts`              | also the codes of promotions and the castling bits, each in one place                                 |
+| `src/internal/geometry.ts`           | `src/internal/geometry.ts`           | rays, knight, king and pawn captures; no palace or river                                              |
+| `src/internal/board.ts`              | `src/internal/board.ts`              | 15-bit moves; its own undo stack; piece counts; castling, en passant                                  |
+| `src/internal/validate.ts`           | `src/internal/validate.ts`           | one level, not strict and permissive                                                                  |
+| `src/internal/placement.ts`          | `src/internal/placement.ts`          | castling and en passant fields                                                                        |
+| `src/fen.ts`                         | `src/fen.ts`                         | one strict form: nothing filled in, no report of changes                                              |
+| `src/position.ts`                    | `src/position.ts`                    | `kingSquare`, `castling`, `enPassant`, `capturedBy`; the order of §3                                  |
+| `src/perft.ts`                       | `src/perft.ts`                       | `perftDivide` in the order of legal moves, not of the texts (promotions)                              |
+| `src/status.ts`                      | `src/status.ts`                      | the reasons of chess: stalemate is a draw; no perpetual check                                         |
+| `src/internal/track.ts`              | `src/internal/track.ts`              | too few pieces and fifty moves; no perpetual check, so no history of checks; the board keeps its undo |
+| `src/game.ts`                        | `src/game.ts`                        | the moves keep their promotion                                                                        |
+| `src/record.ts`                      | `src/record.ts`                      | a `game` field and `moves_uci`; only version 1, and one form of FEN                                   |
+| `src/notation.ts`                    | none: Xiangqi's names are in the app | new                                                                                                   |
+| `test/reference.ts`                  | `test/reference.ts`                  | the chess rules; shares no code with `src/`, as there                                                 |
+| `test/cases/*.json`                  | `shared/fixtures/*.json`             | the same header and provenance; FEN cases without `mode` or `canonical`                               |
+| `test/fixtures.ts`                   | `test/fixtures.ts`                   | reads `test/cases/`, not `shared/fixtures/`, and checks each case                                     |
+| `test/random-playout.test.ts`        | same name                            | six starts; make and unmake of every legal move; special moves counted                                |
+| `test/game-playout.test.ts`          | same name                            | a referee that keeps its own castling, en passant and counter; every ending must come up              |
+| `test/notation.test.ts`              | none                                 | the names of moves                                                                                    |
+| the other `test/*.test.ts`           | same names                           | chess cases                                                                                           |
+| `test/rng.ts`                        | `test/rng.ts`                        | none: same text                                                                                       |
+| `tsconfig*.json`, `vitest.config.ts` | same names                           | none: same text                                                                                       |
+| `package.json`                       | `package.json`                       | the name and the description                                                                          |
 
 Not here: mirror and color swap (`transforms.ts`, `transforms.test.ts`), as a mirror is wrong while castling is possible, and the
 network encoding. Search and bots, and their tests, come with PR 3.

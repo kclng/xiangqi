@@ -112,17 +112,21 @@ describe('random games against the slow referee', () => {
         GameRecordError,
       );
 
-      // A Track played through the game and taken back comes back to each earlier state.
+      // A Track played through the game, copied and taken back comes back to each earlier state.
       const track = Track.start(boardOf(parseFen(fen).position), plyCap);
       const before: string[] = [];
       for (const move of played) {
         before.push(snapshot(track));
         track.make(packMove(move.from, move.to, codeOf(move)));
       }
+      // A copy can take back the moves played before it, and leaves the original as it was.
+      const copy = track.clone();
+      const end = snapshot(track);
       for (let i = played.length - 1; i >= 0; i--) {
-        track.unmake();
-        expect(snapshot(track), `${where}, back to ply ${i}`).toBe(before[i]);
+        copy.unmake();
+        expect(snapshot(copy), `${where}, back to ply ${i}`).toBe(before[i]);
       }
+      expect(snapshot(track), where).toBe(end);
     }
     // Every ending the rules give must have come up.
     for (const reason of [

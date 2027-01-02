@@ -32,8 +32,6 @@ export class Track {
   readonly moves: number[];
   /** keys[i]: identity of the position after i plies (contract §4.4). */
   private readonly keys: string[];
-  /** checks[i]: whether the side to move after i plies is in check. */
-  private readonly checks: boolean[];
   #status: GameStatus;
 
   private constructor(board: Board, plyCap: number | null, from?: Track) {
@@ -42,12 +40,10 @@ export class Track {
     if (from) {
       this.moves = [...from.moves];
       this.keys = [...from.keys];
-      this.checks = [...from.checks];
       this.#status = from.#status;
     } else {
       this.moves = [];
       this.keys = [placementKey(board)];
-      this.checks = [board.inCheck(board.side)];
       this.#status = this.judge();
     }
   }
@@ -69,7 +65,8 @@ export class Track {
 
   /** Whether the side to move is in check. */
   get inCheck(): boolean {
-    return this.checks[this.moves.length]!;
+    // Chess has no perpetual check, so no history of checks is kept: only the position counts.
+    return this.board.inCheck(this.board.side);
   }
 
   /**
@@ -84,9 +81,12 @@ export class Track {
 
   /**
    * For search: play a pseudo-legal move without judging the result. Returns false, changing
-   * nothing, if it would leave the mover's own king in check. `status` stays "ongoing".
+   * nothing, if it would leave the mover's own king in check. `status` stays "ongoing", so the
+   * caller judges: first whether the side to move has a legal move (mate or stalemate), and only
+   * then `judgeHistory`. The game must not be over.
    */
   tryMake(m: number): boolean {
+    if (this.#status.result !== 'ongoing') throw new Error('tryMake: the game is over');
     const { board } = this;
     board.make(m);
     if (board.inCheck(-board.side as Side)) {
@@ -95,7 +95,6 @@ export class Track {
     }
     this.moves.push(m);
     this.keys.push(placementKey(board));
-    this.checks.push(board.inCheck(board.side));
     return true;
   }
 
@@ -105,7 +104,6 @@ export class Track {
     if (m === undefined) throw new Error('unmake: no move to take back');
     this.board.unmake(m);
     this.keys.pop();
-    this.checks.pop();
     // make() and tryMake() only ever play from an ongoing game.
     this.#status = ONGOING;
   }
@@ -133,7 +131,10 @@ export class Track {
     return this.judgeHistory();
   }
 
-  /** The rules after mate and stalemate, which need a legal move to be known first. */
+  /**
+   * The rules after mate and stalemate (contract §5.2, 2 to 5). Only for a side to move that has
+   * a legal move: without one, the game is mate or stalemate whatever this says, as in `judge`.
+   */
   judgeHistory(): GameStatus {
     const { board, moves } = this;
     if (insufficientMaterial(board)) return drawBy('insufficient_material');

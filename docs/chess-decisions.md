@@ -71,3 +71,16 @@ Ratified by Kevin in chat on 2027-01-02, as Muse's re-review of PR 1 reports:
    when no game could reach it, such as a triple check or two bishops on one color with all 8 pawns. That is how Xiangqi's
    contract does it (§3.2). Stricter checks could refuse such positions, but whether a position can be reached has no simple rules,
    and the rules of play are defined for all of them. Test cases show such positions accepted.
+
+## Muse's review of PR 2, 2027-01-02
+
+Merge go, no blocking findings (Muse, at `500bc4b`). The minor notes, folded into the first commit of PR 3:
+
+1. **`tryMake` and `judgeHistory` before search:** `tryMake` now refuses once the game is over, and `judgeHistory` says that it
+   is only for a side with a legal move, so that search judges mate and stalemate first.
+2. **Tests that were missing:** a Track copied and then taken back past the copy; a stalemate that also has too few pieces (it is
+   a stalemate); each rule of the game against the ply cap on the same move.
+3. **Contract wording:** the exception to versioning is said once and closed; at a counter of 100 the first rule of §5.2 decides,
+   so a mate there is a mate; `+` and `#` go by the board alone, and a draw adds or removes nothing.
+4. **Smaller:** no history of checks in the Track, as there is no perpetual check; README rows for the new tests; ESLint refuses
+   a dynamic import of `chess/dist` too; move names take the promotion letters from the one table in `codes.ts`.

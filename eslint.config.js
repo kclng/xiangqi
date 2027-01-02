@@ -41,11 +41,11 @@ export default tseslint.config(
           message: "Import from '@xiangqi/engine'.",
         },
         {
-          selector: 'ImportExpression Literal[value=/chess.src/]',
+          selector: 'ImportExpression Literal[value=/chess.(src|dist)/]',
           message: "Import from '@xiangqi/chess'.",
         },
         {
-          selector: 'ImportExpression TemplateElement[value.raw=/chess.src/]',
+          selector: 'ImportExpression TemplateElement[value.raw=/chess.(src|dist)/]',
           message: "Import from '@xiangqi/chess'.",
         },
       ],

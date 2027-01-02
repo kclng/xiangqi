@@ -117,6 +117,27 @@ describe('the endings', () => {
     );
   });
 
+  it('calls a stalemate with too few pieces a stalemate, as no legal move comes first', () => {
+    expect(status(at('k7/8/1K1B4/8/8/8/8/8 b - - 0 1'))).toBe('draw stalemate');
+  });
+
+  it('puts every rule of the game before the ply cap, on the same move', () => {
+    expect(status(play(at('k7/2K5/8/8/8/8/8/1Q6 w - - 0 1', 1), 'b1a1'))).toBe(
+      'white_win checkmate',
+    );
+    expect(status(play(at('k7/2K5/8/8/8/8/8/1Q6 w - - 0 1', 1), 'b1b6'))).toBe('draw stalemate');
+    expect(status(play(at('4k3/8/8/8/8/8/3r4/2B1K3 w - - 0 1', 1), 'e1d2'))).toBe(
+      'draw insufficient_material',
+    );
+    const shuffle = 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8';
+    expect(status(play(GameState.start(initialPosition(), { plyCap: 8 }), shuffle))).toBe(
+      'draw repetition',
+    );
+    expect(status(play(at('4k3/8/8/8/8/8/8/R3K3 w - - 99 80', 1), 'a1a2'))).toBe(
+      'draw fifty_moves',
+    );
+  });
+
   it('ends at the ply cap, after the rules of the game', () => {
     const game = at('4k3/8/8/8/8/8/8/R3K3 w - - 0 1', 2);
     expect(status(play(game, 'a1a2'))).toBe('ongoing null');
