@@ -14,7 +14,8 @@ provenance metadata (for checkpoints, the `license` and `provenance` fields of
 
 No third-party data, engine code, weights, fonts or artwork are committed
 until a licensing review has been completed. Until then, checkpoint licenses
-default to "TBD — do not publish".
+default to "TBD — do not publish". Once their data has been looked at, they are
+published with all rights reserved, unless Kevin decides otherwise for one.
 
 ## Networks
 

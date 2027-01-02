@@ -524,6 +524,8 @@ Proposed:
      here on. Only a new network, which is a new file, would avoid that, and this one is weak and for trying out.
    - The build refuses a manifest whose license is empty or "TBD", and one without the provenance that §3.4 asks for:
      the data, its license, the teacher and its node budget.
+   - Kevin confirmed this account, the MIT copies included (2027-01-02). **Networks are published with all rights
+     reserved from now on**, once their data has been looked at, unless Kevin decides otherwise for one.
    - Milestone 4's data still needs its decision record.
 3. **A little chance, so that its games differ:** a move by the network's chances at temperature 0.5. That costs it about 100
    points, as this network is unsure between many moves. Its rating in the app, −469, is measured with the chance, by

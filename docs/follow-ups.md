@@ -6,8 +6,8 @@ reason. Remove an item once it is done.
 
 ## Muse's last notes on Milestone 3, PR 7 (#19), for the next PR
 
-Muse's re-review at `8ede275` found nothing blocking. Kevin is to confirm the account of the license in decision 2: MIT
-was agreed, then all rights reserved chosen the same day, and copies from the 6 hours with MIT may keep its terms.
+Muse's re-review at `8ede275` found nothing blocking. Kevin confirmed the account of the license (decision 2). Items 1
+to 3 change the app, so they wait until chess PR 6 is merged; item 4 can go into the next training PR.
 
 1. **The network worker, loose ends:**
    - The worker's own script is downloaded before it can send signs of life. So that download counts towards the 10 s of
