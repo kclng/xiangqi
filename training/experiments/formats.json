@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "name": "formats",
+  "question": "Does training in bf16 or fp16 learn as well as in 32 bits? 200 short steps each, on the same data, on a processor.",
+  "data": ["data/practice-1.npz"],
+  "digest": "60f5ad378c517279b4fc814c1fa8e57d830ef3685f5da398b6c5ffc3022a30ee",
+  "baseline": "32 bits",
+  "arms": [
+    {
+      "name": "32 bits",
+      "runs": ["runs/format-32bit-1", "runs/format-32bit-2"]
+    },
+    {
+      "name": "bf16",
+      "runs": ["runs/format-bf16-1", "runs/format-bf16-2"]
+    },
+    {
+      "name": "fp16",
+      "runs": ["runs/format-fp16-1"]
+    }
+  ]
+}

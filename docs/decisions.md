@@ -524,6 +524,8 @@ Proposed:
      here on. Only a new network, which is a new file, would avoid that, and this one is weak and for trying out.
    - The build refuses a manifest whose license is empty or "TBD", and one without the provenance that §3.4 asks for:
      the data, its license, the teacher and its node budget.
+   - Kevin confirmed this account, the MIT copies included (2027-01-02). **Networks are published with all rights
+     reserved from now on**, once their data has been looked at, unless Kevin decides otherwise for one.
    - Milestone 4's data still needs its decision record.
 3. **A little chance, so that its games differ:** a move by the network's chances at temperature 0.5. That costs it about 100
    points, as this network is unsure between many moves. Its rating in the app, −469, is measured with the chance, by
@@ -558,3 +560,43 @@ From Muse's last notes on PR 6:
   on, is asked, and the game from the link replaces it without its notes. A finished one is replaced without a question, as
   before. The app writes no notes today.
 - A link whose moves are empty is now refused as the other broken ones, and the ids of all bots are pinned in the test.
+
+## Milestone 3, PR 8: one report for runs and experiments
+
+Proposed:
+
+1. **One report** (Kevin): a comparison is a part of a run's report, not a report of its own. `compare.py` is gone. A
+   run's page is as before, and compares it with the baseline for its data. An experiment is several arms against one
+   baseline: `python -m xiangqi.report training/experiments/<name>.json` makes `runs/<name>.html`. Saving a baseline
+   moved to `python -m xiangqi.report <runs> --save-baseline`.
+2. **An experiment is a file in the repository** (`training/experiments/`, format 1): its question, data files, digest,
+   baseline and arms, each with its runs. How each run was trained is read from the run, so that it cannot differ from
+   what was done; its command trains it again into a new folder. A file that is wrong in any way is refused with what is
+   wrong: JSON that cannot be read, other data, a run in two arms, more than 7 arms, names that are not unique, and
+   data files that are here but cannot be read or are not the digest's. A command never goes into a folder that exists. The baseline is one of the arms, or the saved one.
+3. **The page:** a sentence on what the rating says of each arm; a table with a row for the baseline and each arm, in the
+   file's order and never by how good; a chart of all arms' policy loss; and the details of one arm at a time, opened
+   from its name in the table. Each arm has a color of its own everywhere, the baseline is gray and dashed. It works on a
+   phone. Without a script, every arm's details are still there, the first one open, and the others open from their
+   heading; the names in the table then only go there.
+4. **Seeds:** every value is the mean over an arm's seeds, with the lowest and highest seed under it, or "1 seed"
+   (Kevin). Proposed here: a verdict with other seeds needs 4 or more on both sides, as before, or now also up to 3
+   against 3 or more: the mean of the side with fewer against the spread of the other, taking it that both vary alike.
+   Whichever side has fewer is measured, baseline or not. Only the rating gets a verdict, on the page and in the text;
+   losses show their difference and its ranges.
+5. **Many arms:** the ranges are not widened for their number yet (follow-ups). The page says instead how likely a false
+   "clear" is: each arm that does not differ can be called clear at most 1 time in 20, so with K arms that have the
+   seeds for a verdict, at most K in 20 that one of them is. That bound holds whatever the shared baseline does. Arms
+   without the seeds or the rating for a verdict are not counted.
+6. **Losses at the end** are on all of the new games in every table, as in the comparisons. A run that is not finished
+   only has its last checkpoint's sample, and the table says "unfinished: sample". The table shows ratings only next to a
+   baseline whose seeds are all rated, on one benchmark, and only for arms on that same one; otherwise it says why
+   ("baseline not rated", "mixed benchmarks", "other benchmark"). Each seed's own rating stays in its details. Other devices or code than the baseline's are named in the arm's details.
+7. **The number format is chosen for the device** (Kevin), with `--precision auto` as the default: 32 bits on a
+   processor, bf16 on graphics cards with compute capability 8 and up, and fp16 below that, such as the T4. On the
+   server, 32 bits is the fastest: bf16 took 2 to 3 times and fp16 about 25 times as long, as it has no instructions for
+   16 bits. On cards, 16 bits is expected to be faster, but is not measured yet. The small test
+   (`training/experiments/formats.json`, 200 steps, 1 or 2 seeds) found no clear difference in the rating, which with so
+   few seeds says little; fp16's policy loss was 0.009 higher, with a range that does not reach 0. Only one format can be
+   asked for at a time. A run that goes on keeps what its checkpoint began with, and a run's train command names what it
+   used, not `auto`.

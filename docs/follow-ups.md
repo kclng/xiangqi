@@ -4,6 +4,23 @@ Review notes and deferred items, by the PR or milestone that should pick them
 up. Each is either folded into that PR or deferred again there, with the
 reason. Remove an item once it is done.
 
+## Muse's last notes on Milestone 3, PR 7 (#19), for the next PR
+
+Muse's re-review at `8ede275` found nothing blocking. Kevin confirmed the account of the license (decision 2). Items 1
+to 3 change the app, so they wait until chess PR 6 is merged. Item 4, on fp16, was done in Milestone 3, PR 8.
+
+1. **The network worker, loose ends:**
+   - The worker's own script is downloaded before it can send signs of life. So that download counts towards the 10 s of
+     silence, and when it fails, the page gets a worker error, not "Are you online?".
+   - A download that trickles in never stalls, so it has no limit at all. Give it a total one.
+   - A runtime or network that loaded but is broken stays cached in the worker, so Try again fails until the page is
+     reloaded. Forget it after a failure, or start a new worker.
+2. **The manifest:** `data`, `dataLicense`, `teacher` and `nodeBudget` accept "TBD", as the license no longer does.
+   The wording of `teacher` could be more exact: the moves are code-medium's, so it is a teacher of a kind. `NOTICE.md`
+   should say plainly that playing net-first in the app is allowed.
+3. **Tests:** only the 0.5 row of `evaluation/temperatures.json` is tied to another file; the others are not. The
+   worker's heartbeat is a literal 1000 rather than `TICK_MS`.
+
 ## Milestone 2 (web app)
 
 From PR 2b:
@@ -222,8 +239,14 @@ From Milestone 2, PR 1:
     after a look at its license. code-veryhard is too slow for hundreds of games.
   - A rating with a search will need the same time for each move, and not only the same settings.
   - Ratings of people would take rated games against people, where a bot is allowed.
-- **Comparing runs** is in `training/xiangqi/compare.py`, and how in `docs/decisions.md` and `terms.md`. Left:
+- **Comparing runs** is in `training/xiangqi/experiment.py` and `report.py`, and how in `docs/decisions.md` and `terms.md`. Left:
   - A match between the two networks themselves, as a second opinion next to the ratings.
+  - Experiment pages, later: names at the ends of the lines in the chart, once they do not overlap; a way to keep an
+    experiment's results in git, as baselines are, since its runs are not; correcting the ranges for many arms, which
+    needs Student's t for other levels than 95% (no SciPy here) and a seed test that can reach them. Until then, the
+    page says how many arms can look clear by chance.
+  - The first experiment, `formats`, has 2 seeds of its baseline: too few for a verdict with other seeds. More seeds
+    of 32 bits take about 3 minutes each here.
   - **Only the policy, or also the value?** First answer, on `practice-1` with five seeds each (6×64, 1,000 steps). Learning the value
     as well made the moves worse: policy loss +0.031 (95%: +0.024 to +0.037), and 0.8 points fewer moves found. The rating was lower
     by 60 points (−124 to +4, p = 0.087), which is not clear. So only the policy stays the baseline. This is one small dataset,

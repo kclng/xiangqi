@@ -2,7 +2,6 @@
 
 import json
 import random
-import re
 from dataclasses import replace
 from itertools import pairwise
 
@@ -31,6 +30,7 @@ from xiangqi.train import (
     Losses,
     Run,
     Settings,
+    choose_precision,
     learning_rate,
     losses,
     main,
@@ -418,9 +418,10 @@ def test_a_step_whose_gradients_do_not_fit_into_fp16_is_left_out(positions, tmp_
     entries = [
         json.loads(line) for line in (tmp_path / "log.jsonl").read_text("utf-8").splitlines()
     ]
-    assert entries[-1]["fp16"]["skipped"] >= 1
-    report = (tmp_path / "report.html").read_text("utf-8")
-    assert "Left out in fp16" in report and re.search(r"of [\d,]+ steps \(\d+\.\d%\)", report)
+    skipped, steps = entries[-1]["fp16"]["skipped"], entries[-1]["step"]
+    assert skipped >= 1
+    share = f"{skipped:,} of {steps:,} steps ({100 * skipped / steps:.1f}%)"
+    assert f"<td>Left out in fp16</td><td>{share}</td>" in (tmp_path / "report.html").read_text()
     # Without fp16, nothing is scaled, and the log is as before.
     plain = Run(TINY, positions, CPU)
     plain.train_step()
@@ -553,3 +554,44 @@ def test_the_dataset_command_says_what_it_left_out(tmp_path, monkeypatch, capsys
     said = capsys.readouterr().out
     assert "1 games: source here" in said
     assert "left out 1 games" in said
+
+
+def test_auto_calculates_in_the_fastest_format_for_the_device(monkeypatch):
+    assert choose_precision(CPU) == "32"
+    for capability, chosen in (
+        ((7, 5), "fp16"),
+        ((7, 0), "fp16"),
+        ((8, 6), "bf16"),
+        ((12, 0), "bf16"),
+    ):
+        monkeypatch.setattr(torch.cuda, "get_device_capability", lambda device, at=capability: at)
+        assert choose_precision(torch.device("cuda")) == chosen
+
+
+def test_a_run_goes_on_in_the_format_it_began_with(tmp_path, capsys):
+    games = [json.dumps(to_record(play(seed), {})) for seed in range(20)]
+    (tmp_path / "games.jsonl").write_text("\n".join(games) + "\n", "utf-8")
+    data, folder = tmp_path / "games.npz", tmp_path / "run"
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("sys.argv", ["dataset", str(data), str(tmp_path / "games.jsonl")])
+        make_dataset()
+    command = [str(folder), str(data), "--steps=2", "--every=2", "--batch=16", "--sample=500"]
+    command += ["--blocks=1", "--channels=8", "--device=cpu"]
+    main([*command, "--fp16"])
+    settings = json.loads((folder / "run.json").read_text("utf-8"))["settings"]
+    assert (settings["bf16"], settings["fp16"]) == (False, True)
+    # Here, auto would be 32 bits, and the checkpoint would not fit.
+    main(command)
+    assert "calculates in fp16" in capsys.readouterr().out
+    main([str(tmp_path / "other"), *command[1:]])
+    assert "calculates in 32 bits" in capsys.readouterr().out
+
+
+def test_only_one_number_format_can_be_asked_for(tmp_path):
+    with pytest.raises(SystemExit):
+        main([str(tmp_path / "run"), "data.npz", "--bf16", "--fp16"])
+    with pytest.raises(SystemExit):
+        main([str(tmp_path / "run"), "data.npz", "--precision", "32", "--fp16"])
+    for twice in (["--precision", "32", "--precision", "bf16"], ["--fp16", "--fp16"]):
+        with pytest.raises(SystemExit):
+            main([str(tmp_path / "run"), "data.npz", *twice])

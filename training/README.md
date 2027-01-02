@@ -35,10 +35,13 @@ python -m xiangqi.report runs/first                  # the report, now with the 
 Ctrl+C saves and stops. The same command goes on from there, and the weights at the end are
 exactly those of a run that never stopped. `data/` and `runs/` are not in git.
 
-On a graphics card, `--bf16` or `--fp16` calculate in 16 bits, and the weights stay in 32. fp16
-is for cards without bf16, such as the T4. It scales the loss up, so that small gradients stay,
-and leaves out a step whose gradients do not fit. The log and the report say how many. On a
-processor without instructions for them, both are much slower than 32 bits.
+**What it calculates in** is chosen for the device (`--precision auto`, the default): 32 bits on
+a processor, bf16 on graphics cards that have it (compute capability 8 and up, such as the RTX 30
+to 50 series), and fp16 on older ones, such as the T4. The weights always stay in 32 bits.
+`--precision 32`, `bf16` or `fp16` (or `--bf16`, `--fp16`) choose by hand, and a run that goes on
+keeps what it began with. fp16 scales the loss up, so that small gradients stay, and leaves out a
+step whose gradients do not fit; the log and the report say how many. On a processor without
+instructions for 16 bits, as the server's, both are much slower than 32 bits.
 
 A run has in its folder:
 
@@ -52,16 +55,20 @@ A run has in its folder:
 
 ## Comparing
 
+A run's report compares it with the baseline for its data. To compare several ways to train, write
+an experiment: a file in [`experiments/`](experiments), with one arm for each way, each of runs that
+only differ in the seed, and which of them is the baseline. Then
+
 ```sh
-python -m xiangqi.compare runs/new-1 --with runs/old-1                         # two networks
-python -m xiangqi.compare runs/new-{1,2,3,4,5} --with runs/old-{1,2,3,4,5}     # two ways to train
-python -m xiangqi.compare runs/new-{1,2,3,4,5}                                 # with the baseline
+python -m xiangqi.report training/experiments/formats.json
 ```
 
-It writes `comparison.html` into the folder of the first run. What counts is the rating, and the
-losses help to understand it. One network against another only says which of these two is better:
-the next seed can turn it round. To choose between two ideas takes five seeds of each. Runs with
-different data or benchmarks are not compared.
+writes `runs/formats.html`: every arm in one table against the baseline, a chart of all of them, and
+the full details of each, one at a time. What counts is the rating, and the losses help to
+understand it. One network against another only says which of these two is better: the next seed
+can turn it round. To choose between two ideas takes four seeds of each, or up to three against a
+baseline of three or more (`xiangqi/terms.md`, "With other seeds"); with fewer, the page says "too
+few seeds". Arms with different data are refused.
 
 [`xiangqi/terms.md`](xiangqi/terms.md) defines every word and loss in the reports, and how each
 range is calculated.
@@ -85,8 +92,8 @@ them by heart and not how to play. They show whether training works, and not how
 - `xiangqi/files.py`: writing files so that there is never half of one.
 - `xiangqi/batches.py`: from training data to what the network sees.
 - `xiangqi/train.py`: the training loop.
-- `xiangqi/report.py`: the page about a run.
-- `xiangqi/compare.py`: the page that compares two runs, or two groups of them.
+- `xiangqi/report.py`: the pages: of a run, and of an experiment. Also makes baselines.
+- `xiangqi/experiment.py`: what comparisons find, and reading experiments.
 - `xiangqi/significance.py`: how sure a difference is.
 - `xiangqi/results.py`: reading what came out of runs, and baselines.
 - `xiangqi/pages.py`, `report.css` and `report.js`: charts, tables and the style of both pages.

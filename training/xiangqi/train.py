@@ -36,7 +36,7 @@ from .export import halve, to_onnx
 from .files import replace_file, replace_text
 from .model import Network, Shape
 from .report import write_report
-from .results import MEASURED, sha256, with_added
+from .results import MEASURED, precision_of, sha256, with_added
 
 CHECKPOINT = "checkpoint-v1"
 
@@ -79,6 +79,25 @@ class Settings:
                 raise ValueError(f"{name}: not below 0, and a number")
         if self.bf16 and self.fp16:
             raise ValueError("bf16 and fp16: only one of them")
+
+
+PRECISIONS = ("32", "bf16", "fp16")
+
+
+def choose_precision(device: torch.device) -> str:
+    """For `--precision auto`, never below 16 bits (Kevin).
+
+    A processor without instructions for 16 bits, as the server's, is fastest in 32: there, bf16
+    took 2 to 3 times and fp16 25 times as long. On graphics cards, 16 bits is expected to be
+    faster, but that is not measured here yet. From the A100 and RTX 30 on (compute capability 8)
+    they have bf16; older ones, such as the T4 (7.5), only fp16, which needs a scaled loss. In a
+    small test (`training/experiments/formats.json`, 200 steps and 1 or 2 seeds) neither was found
+    to learn differently from 32 bits, which with so few seeds says little.
+    """
+    if device.type != "cuda":
+        return "32"
+    major, _ = torch.cuda.get_device_capability(device)
+    return "bf16" if major >= 8 else "fp16"
 
 
 class Losses(NamedTuple):
@@ -185,11 +204,11 @@ class Run:
         self.network = network.to(device).to(memory_format=torch.channels_last)
         # Does nothing without fp16.
         self._scaler = torch.amp.GradScaler(device.type, enabled=settings.fp16)
-        # Steps whose gradients did not fit into fp16. They count as steps all the same, as in
-        # PyTorch's own way: their batch is used up, the learning rate moves on, and batch
-        # normalization has taken in their positions, as their forward pass was done. Only the
-        # weights stay. With a few in thousands, that makes no difference worth the cost of
-        # doing them again.
+        # Steps whose gradients did not fit into fp16, so that the optimizer left out: the
+        # weights, its averages and the weight decay stay as they were. They count as steps all
+        # the same, as PyTorch has it: their batch is used up, the learning rate moves on, and the
+        # running means of batch normalization have taken in their positions in the forward
+        # pass. With a few in thousands, that is not worth doing them again.
         self.skipped = 0
         # Weight decay is for what multiplies, and not for normalization and biases.
         parameters = list(self.network.parameters())
@@ -508,24 +527,83 @@ def _describe(entry: dict[str, Any]) -> str:
     )
 
 
+class _OneFormat(argparse.Action):
+    """`--precision`, `--bf16` or `--fp16`, and only once: also `--precision 32 --precision bf16`
+    or `--fp16 --fp16`, which the group alone lets through, would otherwise be decided by their
+    order."""
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: Any,
+        option_string: str | None = None,
+    ) -> None:
+        if getattr(namespace, "_format_given", False):
+            parser.error("only one number format: --precision, --bf16 or --fp16, once")
+        namespace._format_given = True
+        namespace.precision = self.const if self.const is not None else values
+
+
 def main(arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="for the checkpoint, the log and the network")
     parser.add_argument("data", type=Path, nargs="+", help="from `python -m xiangqi.dataset`")
     for field in fields(Settings):
+        if field.name in PRECISIONS:
+            continue
         name = f"--{field.name.replace('_', '-')}"
         if isinstance(field.default, bool):
+            # A flag: with type=bool, `--x False` would be true.
             parser.add_argument(name, action="store_true")
         else:
             parser.add_argument(name, type=type(field.default), default=field.default)
+    # Only one of them: two would otherwise be decided by the order they are in.
+    formats = parser.add_mutually_exclusive_group()
+    formats.add_argument(
+        "--precision",
+        action=_OneFormat,
+        choices=("auto", *PRECISIONS),
+        default="auto",
+        help="what to calculate in. auto: 32 bits on a processor, bf16 on a graphics card that "
+        "has it, fp16 on one that does not",
+    )
+    for short in ("bf16", "fp16"):
+        formats.add_argument(
+            f"--{short}",
+            dest="precision",
+            action=_OneFormat,
+            nargs=0,
+            const=short,
+            help=f"--precision {short}",
+        )
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--every", type=int, default=200, help="steps between checkpoints")
     parser.add_argument("--sample", type=int, default=16384, help="positions to measure with")
     options = vars(parser.parse_args(arguments))
-    settings = Settings(**{field.name: options[field.name] for field in fields(Settings)})
+    options.pop("_format_given", None)
+    folder: Path = options["folder"]
+    device = torch.device(options["device"])
+    precision = options["precision"]
+    if precision == "auto":
+        checkpoint = folder / "checkpoint.pt"
+        # A run that goes on keeps what it began with, on whatever it goes on.
+        if checkpoint.exists():
+            saved = torch.load(checkpoint, map_location="cpu", weights_only=True)["settings"]
+            precision = precision_of(saved)
+        else:
+            precision = choose_precision(device)
+        print(
+            f"calculates in {precision} bits" if precision == "32" else f"calculates in {precision}"
+        )
+    chosen = {
+        name: options[name]
+        for name in (field.name for field in fields(Settings))
+        if name not in PRECISIONS
+    }
+    settings = Settings(**chosen, bf16=precision == "bf16", fp16=precision == "fp16")
 
     make_repeatable()
-    folder: Path = options["folder"]
     folder.mkdir(parents=True, exist_ok=True)
     parts = [load(path) for path in options["data"]]
     positions = join(parts)
@@ -533,7 +611,7 @@ def main(arguments: list[str] | None = None) -> None:
     twice = sum(len(part.keys) for part in parts) - len(positions.keys)
     if twice:
         print(f"left out {twice:,} games that were there already")
-    run = Run(settings, positions, torch.device(options["device"]))
+    run = Run(settings, positions, device)
     # On a graphics card, they are there now and no longer needed here.
     del positions, parts
     if (folder / "checkpoint.pt").exists():

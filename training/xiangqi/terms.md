@@ -79,7 +79,7 @@ The range from the choice of games. We draw as many games again from those we ha
 
 ## With other seeds
 
-The range from the luck in training. The seed decides the first weights and the order of the positions. It is about the way of training, and so it is the one that counts for choosing between two ideas. For two groups of runs, it comes from a permutation test: if both were the same, every way to split the runs into two groups would be equally likely. For one run against a group, it is a prediction interval: how far one more run of the group could be from their average (Student's t). That asks for much more than comparing two groups, as one run can always be a lucky one. It takes four seeds on each side, or one run against at least three. With fewer, nobody can say. The same seed on both sides is not treated as a pair: with five pairs, an exact test that only changes signs could never be clear (p is at least 0.06). If all seeds of a group have the same number, their spread is unknown, and one run is not compared with it.
+The range from the luck in training. The seed decides the first weights and the order of the positions. It is about the way of training, and so it is the one that counts for choosing between two ideas. For two groups of runs, it comes from a permutation test: if both were the same, every way to split the runs into two groups would be equally likely. With fewer than four on one side, it is a prediction interval: how far the mean of that side's runs (up to three) could be from the average of the other side, if they were trained the same way (Student's t). It uses the spread of the other side alone, which needs at least three seeds, and takes it that both sides vary alike. Whichever side has fewer seeds is the one measured against the other, baseline or not. That asks for much more than comparing two groups, as one run can always be a lucky one. With fewer seeds, nobody can say, and the page says "too few seeds". The same seed on both sides is not treated as a pair: with five pairs, an exact test that only changes signs could never be clear (p is at least 0.06). If all seeds of the larger side have the same number, their spread is unknown, and nothing is compared with it.
 
 ## p
 
@@ -91,7 +91,11 @@ A second opinion about the new games, for one network against another: the p of 
 
 ## Baseline
 
-The runs that every other run is compared with: a simple network, trained with several seeds. Its settings and results are in training/baselines/ in the repository.
+The runs that every other run is compared with. For a single run, the saved one for its data: a simple network, trained with several seeds, whose settings and results are in training/baselines/ in the repository. In an experiment, one of its arms, or that saved one.
+
+## Experiment
+
+One question, with several arms against one baseline, on the same data. Its file is in training/experiments/ in the repository. An arm is runs that only differ in their seed, one way to train. Every value of an arm is the mean over its seeds, with the lowest and highest seed under it. In the table, "unclear: seeds" is clear with other games but not with other seeds, and Pos./s is positions a second in training.
 
 ## Data
 

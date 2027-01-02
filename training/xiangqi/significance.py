@@ -90,14 +90,15 @@ def between_seeds(ours: Sequence[float], theirs: Sequence[float]) -> SeedTest:
     return SeedTest(Difference(value, low, high), min(1.0, 2 * min(above, below) / splits))
 
 
-def another_seed(one: float, seeds: Sequence[float]) -> Difference:
-    """One run against several that differ only in the seed: is it further from their mean than
-    one more of them would be? This takes their spread as normal: one run alone has no spread."""
+def another_seed(one: float, seeds: Sequence[float], runs: int = 1) -> Difference:
+    """The mean of `runs` runs against several that differ only in the seed: is it further from
+    their mean than that of as many more of them would be? This takes their spread as that of the
+    others too: one or two runs alone have no spread to speak of."""
     count = len(seeds)
-    if not 2 <= count <= MAX_SEEDS:
+    if not 2 <= count <= MAX_SEEDS or runs < 1:
         raise ValueError(f"2 to {MAX_SEEDS} seeds")
     value = one - float(np.mean(seeds))
-    margin = _T[count - 2] * float(np.std(seeds, ddof=1)) * math.sqrt(1 + 1 / count)
+    margin = _T[count - 2] * float(np.std(seeds, ddof=1)) * math.sqrt(1 / runs + 1 / count)
     return Difference(value, value - margin, value + margin)
 
 

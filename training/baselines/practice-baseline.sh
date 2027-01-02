@@ -22,5 +22,5 @@ for seed in 1 2 3 4 5; do
   node evaluation/src/rate.ts "$run/network.onnx"
   runs+=("$run")
 done
-python -m xiangqi.compare "${runs[@]}" \
+python -m xiangqi.report "${runs[@]}" \
   --save-baseline "Only moves, 6x64, on 959 games of code-medium against itself. To try out the reports."
