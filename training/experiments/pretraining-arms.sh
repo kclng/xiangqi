@@ -53,6 +53,11 @@ for name in "$@"; do
     a2) arm a2 data/practice-1-soft.npz -- ;;
     # A2 and A3 together, the teacher's scores on practice-1 only: weak-1 needs none to try this.
     a2a3p) arm a2a3p data/practice-1-soft.npz data/weak-1.npz -- ;;
+    # A2 and A3 together, the teacher's scores on both, the move played alone in won positions:
+    #   python -m xiangqi.dataset data/weak-1-soft-won.npz data/weak-1.jsonl --learn-from code-medium \
+    #     --teacher data/weak-1-scores.jsonl --won 1000      (label.ts --only code-medium first)
+    # and practice-1-soft-won.npz the same way, from practice-1 and its scores, without --learn-from.
+    a2a3) arm a2a3 data/practice-1-soft-won.npz data/weak-1-soft-won.npz -- ;;
     *) echo "no such arm: $name" >&2; exit 1 ;;
   esac
 done > "runs/.arm-jobs.$$"
