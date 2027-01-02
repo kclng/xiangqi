@@ -2,15 +2,18 @@
 
     python -m xiangqi.dataset data/games.npz data/games.jsonl [more.jsonl ...]
 
-makes it from game records (contract §6), one on each line. A position takes about 250 bytes,
-where its planes would take 6,480. `batches.py` turns positions into planes again.
+makes it from game records (contract §6), one on each line. With `--learn-from code-medium`, only
+the moves of that player are there to learn. With `--teacher scores.jsonl`, from
+`evaluation/src/label.ts`, half of the chances are the teacher's over all legal moves. A position
+takes about 250 bytes, where its planes would take 6,480. `batches.py` turns positions into planes
+again.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
-import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, fields
@@ -20,7 +23,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from .board import BLACK, FILES, MAX_HALFMOVE, SQUARES
+from .board import BLACK, FILES, MAX_HALFMOVE, SQUARES, format_move
 from .encoding import (
     ENCODING,
     MIRRORED_POLICY,
@@ -127,17 +130,53 @@ class Positions:
         return [(json.loads(place), count) for place, count in found.most_common()]
 
 
-def from_games(records: Iterable[GameRecord]) -> Positions:
+@dataclass(frozen=True)
+class Teacher:
+    """Scores of every move, from `evaluation/src/label.ts`: one list for each game, in order.
+
+    The chances to learn are then `share` for the move that was played, and the rest as
+    softmax(score / temperature) over all legal moves.
+    """
+
+    games: Iterable[list[dict[str, float]]]
+    temperature: float = 20.0
+    share: float = 0.5
+
+
+def _taught(
+    teacher: Teacher, scores: dict[str, float], legal: dict[int, str], played: int
+) -> list[float]:
+    """In the order of the sorted policy indices of `legal`."""
+    indices = sorted(legal)
+    if set(scores) != set(legal.values()):
+        raise DatasetError("the teacher scored other moves than the legal ones")
+    found = np.array([scores[legal[i]] for i in indices], np.float64) / teacher.temperature
+    soft = np.exp(found - found.max())
+    soft /= soft.sum()
+    one = np.array([float(i == played) for i in indices])
+    return list(teacher.share * one + (1 - teacher.share) * soft)
+
+
+def from_games(
+    records: Iterable[GameRecord], learn_from: str | None = None, teacher: Teacher | None = None
+) -> Positions:
     """Every position in which a move was played, with that move as the one to learn.
 
-    A game that was there already is left out, or it would count twice. That is also one that is
-    only mirrored. Uses up the games: their moves are taken back.
+    With `learn_from`, only the moves of the player of that name, as the record's provenance
+    gives it for each side: the positions of the other one have no move to learn. With `teacher`,
+    its chances instead of only the move that was played. A game that was there already is left
+    out, or it would count twice. That is also one that is only mirrored. Uses up the games: their
+    moves are taken back.
     """
     sources: dict[str, int] = {}
     columns: dict[str, list[Any]] = {f.name: [] for f in fields(Positions)}
     columns["first"].append(0)
+    taught = iter(teacher.games) if teacher else None
     for number, (game, status, provenance) in enumerate(records):
         rows = []
+        scores = next(taught) if taught else None
+        if scores is not None and len(scores) != len(game.moves):
+            raise DatasetError(f"game {number + 1}: the teacher has another number of positions")
         while game.moves:
             # Backwards, since the game then still knows the legal moves of every position.
             move = game.pop()
@@ -153,12 +192,20 @@ def from_games(records: Iterable[GameRecord]) -> Positions:
             target = value_target(status, side)
             if target is not None:
                 value[target] = 1.0
-            legal = sorted(policy_index(each, side) for each in game.legal_moves)
+            names = {policy_index(each, side): format_move(each) for each in game.legal_moves}
+            legal = sorted(names)
             played = policy_index(move, side)
-            rows.append((seen_board(game.position), flags, value, played, legal))
+            player = provenance.get("black" if side == BLACK else "red")
+            if learn_from is not None and player != learn_from:
+                chances = [0.0] * len(legal)
+            elif teacher is not None and scores is not None:
+                chances = _taught(teacher, scores[len(game.moves)], names, played)
+            else:
+                chances = [float(index == played) for index in legal]
+            rows.append((seen_board(game.position), flags, value, played, legal, chances))
         rows.reverse()
         halfmove = game.position.halfmove
-        for ply, (board, flags, value, played, legal) in enumerate(rows):
+        for ply, (board, flags, value, played, legal, chances) in enumerate(rows):
             columns["board"].append(board)
             columns["flags"].append(flags)
             columns["halfmove"].append(halfmove)
@@ -168,7 +215,7 @@ def from_games(records: Iterable[GameRecord]) -> Positions:
             columns["ply"].append(ply)
             columns["first"].append(columns["first"][-1] + len(legal))
             columns["moves"].extend(legal)
-            columns["chances"].extend(float(index == played) for index in legal)
+            columns["chances"].extend(chances)
             taken = board[played // SQUARES] != 0
             halfmove = 0 if taken else halfmove + 1
         columns["keys"].append(_key([row[0] for row in rows[:1]], [row[3] for row in rows]))
@@ -352,10 +399,26 @@ def summary(data: Positions) -> str:
     )
 
 
-def main() -> None:
-    if len(sys.argv) < 3:
-        raise SystemExit(__doc__)
-    out, *games = map(Path, sys.argv[1:])
+def main(arguments: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("out", type=Path)
+    parser.add_argument("games", type=Path, nargs="+")
+    parser.add_argument("--learn-from", help="only the moves of this player")
+    parser.add_argument("--teacher", type=Path, help="scores from evaluation/src/label.ts")
+    parser.add_argument("--temperature", type=float, default=20.0, help="of the teacher's scores")
+    parser.add_argument("--share", type=float, default=0.5, help="of the move that was played")
+    options = parser.parse_args(arguments)
+    out, games = options.out, options.games
+    teacher = None
+    if options.teacher:
+        if len(games) != 1:
+            raise SystemExit("a teacher's scores are for one file of games")
+        with options.teacher.open(encoding="utf-8") as lines:
+            teacher = Teacher(
+                [json.loads(line) for line in lines], options.temperature, options.share
+            )
     given = 0
 
     def counted() -> Iterator[GameRecord]:
@@ -365,7 +428,7 @@ def main() -> None:
             given += 1
             yield record
 
-    data = from_games(counted())
+    data = from_games(counted(), options.learn_from, teacher)
     save(data, out)
     print(summary(data))
     if given > len(data.keys):

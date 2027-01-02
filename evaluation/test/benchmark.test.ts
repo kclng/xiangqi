@@ -139,6 +139,12 @@ describe('the datasets', () => {
     expect(() => jobsOf('any', other, 1)).toThrow('needs the bots of benchmark-2');
   });
 
+  it('cannot give a bot of the benchmark other settings', () => {
+    const { recipe } = readDataset(names[0]!);
+    const others = { 'code-medium': { depth: 1, temperature: 0, random: 0, greedy: 0 } };
+    expect(() => jobsOf('any', { ...recipe, others }, 1)).toThrow('a bot of benchmark-1 already');
+  });
+
   it.each(names)('%s comes out again, as far as its first two games say', async (name) => {
     const { recipe, made } = readDataset(name);
     const [job] = jobsOf(name, recipe, 1);

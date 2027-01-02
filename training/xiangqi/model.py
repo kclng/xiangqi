@@ -21,9 +21,12 @@ class Shape:
 
     blocks: int
     channels: int
+    # A learned number for every channel on every square, after the first layer, and one for
+    # every move in the policy. Both start at 0, so that the network starts as without them.
+    board_bias: bool = False
 
     def __str__(self) -> str:
-        return f"{self.blocks}x{self.channels}"
+        return f"{self.blocks}x{self.channels}" + (" with board bias" if self.board_bias else "")
 
 
 class _Block(nn.Module):
@@ -55,6 +58,11 @@ class Network(nn.Module):
         self.value_norm = nn.BatchNorm2d(_VALUE_CHANNELS)
         self.value_hidden = nn.Linear(_VALUE_CHANNELS * SQUARES + CONSTANT_PLANES, _VALUE_HIDDEN)
         self.value_out = nn.Linear(_VALUE_HIDDEN, len(Value))
+        self.square_bias: nn.Parameter | None = None
+        self.move_bias: nn.Parameter | None = None
+        if shape.board_bias:
+            self.square_bias = nn.Parameter(torch.zeros(1, channels, RANKS, FILES))
+            self.move_bias = nn.Parameter(torch.zeros(POLICY_SIZE))
 
     def forward(self, planes: Tensor) -> tuple[Tensor, Tensor]:
         """Logits for the 8,100 moves and for win, draw and loss, for every position.
@@ -62,8 +70,13 @@ class Network(nn.Module):
         The planes are in 32 bits. To calculate in bf16, use `torch.autocast` and leave the
         weights and the planes as they are.
         """
-        x = self.blocks(functional.relu(self.stem_norm(self.stem(planes))))
+        x = self.stem(planes)
+        if self.square_bias is not None:
+            x = x + self.square_bias
+        x = self.blocks(functional.relu(self.stem_norm(x)))
         policy = self.policy(x).reshape(-1, POLICY_SIZE)
+        if self.move_bias is not None:
+            policy = policy + self.move_bias
         value = functional.relu(self.value_norm(self.value(x))).flatten(1)
         # Once more without the tower, which has many other things to keep apart. Some of these
         # are rarely set, and then they decide the game.

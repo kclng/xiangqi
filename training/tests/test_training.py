@@ -10,11 +10,12 @@ import pytest
 import torch
 
 from xiangqi.batches import Batch, Data
-from xiangqi.board import mirror, mirror_move, parse_move
+from xiangqi.board import format_move, mirror, mirror_move, parse_move
 from xiangqi.dataset import (
     MAX_MOVES,
     DatasetError,
     Positions,
+    Teacher,
     from_games,
     join,
     load,
@@ -35,6 +36,7 @@ from xiangqi.train import (
     main,
     make_repeatable,
     means,
+    saved,
     train,
 )
 
@@ -501,3 +503,55 @@ def test_the_dataset_command_says_what_it_left_out(tmp_path, monkeypatch, capsys
     said = capsys.readouterr().out
     assert "1 games: source here" in said
     assert "left out 1 games" in said
+
+
+def test_only_the_moves_of_one_player_can_be_learned():
+    games = [play(seed) for seed in range(4)]
+    both = from_games([GameRecord(g, g.status, {"red": "a", "black": "b"}) for g in games])
+    games = [play(seed) for seed in range(4)]
+    only = from_games([GameRecord(g, g.status, {"red": "a", "black": "b"}) for g in games], "a")
+    learned = np.add.reduceat(only.chances.astype(np.float32), only.first[:-1]) > 0
+    red = (only.flags & 8) == 0
+    assert (learned == red).all()
+    assert np.array_equal(both.played, only.played)
+
+
+def test_a_teacher_gives_chances_to_every_move():
+    game = play(3)
+    moves = list(game.moves)
+    scores = []
+    replayed = Game(None, 60)
+    for move in moves:
+        scores.append({format_move(each): 10.0 * i for i, each in enumerate(replayed.legal_moves)})
+        replayed.push(move)
+    teacher = Teacher([scores], temperature=20.0, share=0.5)
+    data = from_games([GameRecord(game, game.status, {})], teacher=teacher)
+    sums = np.add.reduceat(data.chances.astype(np.float32), data.first[:-1])
+    assert np.allclose(sums, 1, atol=0.01)
+    for i in range(len(data)):
+        chances = data.chances[data.first[i] : data.first[i + 1]].astype(np.float64)
+        played = chances[data.moves[data.first[i] : data.first[i + 1]] == data.played[i]][0]
+        assert played >= 0.5 - 1e-3 and (chances > 0).sum() > 1
+
+
+def test_a_teacher_of_other_moves_is_refused():
+    game = play(3)
+    teacher = Teacher([[{"a0a1": 0.0}] * len(game.moves)])
+    with pytest.raises(DatasetError, match="other moves"):
+        from_games([GameRecord(game, game.status, {})], teacher=teacher)
+
+
+def test_the_board_bias_starts_as_nothing_and_is_not_decayed(positions):
+    plain = Run(TINY, positions, CPU)
+    biased = Run(replace(TINY, board_bias=True), positions, CPU)
+    rows = torch.arange(64)
+    batch = plain.data.batch(rows, torch.zeros(64, dtype=torch.bool))
+    plain.network.eval(), biased.network.eval()
+    for ours, theirs in zip(plain.network(batch.planes), biased.network(batch.planes), strict=True):
+        assert torch.equal(ours, theirs)
+    groups = biased._optimizer.param_groups
+    decayed = {id(p) for p in groups[0]["params"]}
+    assert id(biased.network.square_bias) not in decayed
+    assert id(biased.network.move_bias) not in decayed
+    # Left out while off, so that older runs still have the same settings.
+    assert "board_bias" not in saved(TINY) and saved(replace(TINY, board_bias=True))["board_bias"]

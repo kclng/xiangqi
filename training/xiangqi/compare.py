@@ -2,7 +2,9 @@
 
     python -m xiangqi.compare runs/new-1 runs/new-2 ... --with runs/old-1 runs/old-2 ...
 
-Without `--with`, it compares with the baseline for the same data. Writes `comparison.html` into
+Without `--with`, it compares with the baseline for the same data. `--with` also takes the file of a
+baseline, such as `training/baselines/practice-baseline.json`, for runs with other data: then only
+the ratings compare. Writes `comparison.html` into
 the folder of the first run. All runs have to be finished, and rated with
 `node evaluation/src/rate.ts`. `--save-baseline "what it is"` instead makes a baseline of them.
 """
@@ -27,6 +29,7 @@ from .results import (
     ResultError,
     Side,
     baseline_for,
+    read_baseline,
     read_side,
     write_baseline,
 )
@@ -415,7 +418,13 @@ def main(arguments: list[str] | None = None) -> None:
         if options.save_baseline:
             print(write_baseline(ours, options.save_baseline))
             return
-        theirs = read_side(options.others) if options.others else baseline_for(ours.data["digest"])
+        if len(options.others) == 1 and options.others[0].suffix == ".json":
+            # A baseline of other data: only the ratings then compare.
+            theirs: Side | None = read_baseline(options.others[0])
+        elif options.others:
+            theirs = read_side(options.others)
+        else:
+            theirs = baseline_for(ours.data["digest"])
         if theirs is None:
             raise ResultError("there is no baseline for this data")
         path = options.runs[0] / "comparison.html"

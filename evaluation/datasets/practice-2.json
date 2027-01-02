@@ -1,0 +1,27 @@
+{
+  "recipe": {
+    "about": "More games of code-medium against itself, from other openings than practice-1. With practice-1, to see whether more games of the same kind make a stronger network.",
+    "license": "MIT",
+    "benchmark": "benchmark-1",
+    "openings": {
+      "count": 1440,
+      "plies": 8,
+      "firstSeed": 2000001,
+      "limit": 50,
+      "depth": 4
+    },
+    "players": [
+      [
+        "code-medium",
+        "code-medium"
+      ]
+    ]
+  },
+  "made": {
+    "games": 2880,
+    "moves": 344753,
+    "bytes": 3308664,
+    "sha256": "2f92709a794609da973633f4382021d3fc32b9299dc91caad8e7ac53bf43e62a",
+    "firstTwo": "f3458d758b75cf31a36e7282cfa7f4543fe263526667863335e5c4023af07481"
+  }
+}

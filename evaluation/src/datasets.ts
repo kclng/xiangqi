@@ -17,6 +17,8 @@ export interface Recipe {
   readonly openings: OpeningOptions;
   /** Opening 0 is for the first two of them, opening 1 for the next two. */
   readonly players: readonly (readonly [string, string])[];
+  /** Players that are not bots of the benchmark, by the names that `players` gives them. */
+  readonly others?: Readonly<Record<string, Settings>>;
 }
 
 /** What came out, to see whether making it again gives the same. */
@@ -48,7 +50,11 @@ export function jobsOf(name: string, recipe: Recipe, count = recipe.openings.cou
   if (recipe.benchmark !== BENCHMARK) {
     throw new Error(`${name} needs the bots of ${recipe.benchmark}, not ${BENCHMARK}`);
   }
-  const bots = readMatches().bots;
+  const benchmarkBots = readMatches().bots;
+  for (const other of Object.keys(recipe.others ?? {})) {
+    if (other in benchmarkBots) throw new Error(`${other} is a bot of ${BENCHMARK} already`);
+  }
+  const bots = { ...benchmarkBots, ...recipe.others };
   const get = (bot: string): Settings => {
     const settings = bots[bot];
     if (!settings) throw new Error(`no such bot: ${bot}`);

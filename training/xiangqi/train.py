@@ -58,6 +58,9 @@ class Settings:
     # Calculates in bf16, which may be faster on a graphics card. The weights stay in 32 bits.
     bf16: bool = False
     seed: int = 1
+    # `Shape.board_bias`. Left out of what is saved while it is off, so that runs from before it
+    # still compare and go on.
+    board_bias: bool = False
 
     def __post_init__(self) -> None:
         for field in fields(self):
@@ -73,6 +76,18 @@ class Settings:
             # Written so that it also refuses what is not a number.
             if not 0 <= getattr(self, name) < math.inf:
                 raise ValueError(f"{name}: not below 0, and a number")
+
+
+def saved(settings: Settings) -> dict[str, Any]:
+    """The settings as a run saves them: new ones only when they are not at their default."""
+    found = asdict(settings)
+    for name in _NEWER:
+        if found[name] == Settings.__dataclass_fields__[name].default:
+            del found[name]
+    return found
+
+
+_NEWER = ("board_bias",)
 
 
 class Losses(NamedTuple):
@@ -175,17 +190,16 @@ class Run:
         self._epoch = -1
         self._order = self.training
         torch.manual_seed(_seed(settings.seed))
-        network = Network(Shape(settings.blocks, settings.channels))
+        network = Network(Shape(settings.blocks, settings.channels, settings.board_bias))
         self.network = network.to(device).to(memory_format=torch.channels_last)
         # Weight decay is for what multiplies, and not for normalization and biases.
-        parameters = list(self.network.parameters())
+        named = list(self.network.named_parameters())
+        decays = [p for name, p in named if p.dim() > 1 and not name.endswith("_bias")]
+        others = [p for name, p in named if p.dim() <= 1 or name.endswith("_bias")]
         self._optimizer = torch.optim.AdamW(
             [
-                {
-                    "params": [p for p in parameters if p.dim() > 1],
-                    "weight_decay": settings.weight_decay,
-                },
-                {"params": [p for p in parameters if p.dim() <= 1], "weight_decay": 0.0},
+                {"params": decays, "weight_decay": settings.weight_decay},
+                {"params": others, "weight_decay": 0.0},
             ],
             fused=True,
         )
@@ -193,7 +207,7 @@ class Run:
     def about(self) -> dict[str, Any]:
         """What a report says about a run, next to its measurements."""
         return {
-            "settings": asdict(self.settings),
+            "settings": saved(self.settings),
             "weights": sum(p.numel() for p in self.network.parameters()),
             "data": {
                 "games": self._games,
@@ -309,7 +323,7 @@ class Run:
         state = {
             "format": CHECKPOINT,
             "encoding": ENCODING,
-            "settings": asdict(self.settings),
+            "settings": saved(self.settings),
             "data": self._digest,
             "environment": environment(self.device),
             "step": self.step,
@@ -331,7 +345,7 @@ class Run:
         for name, ours in (
             ("format", CHECKPOINT),
             ("encoding", ENCODING),
-            ("settings", asdict(self.settings)),
+            ("settings", saved(self.settings)),
             ("data", self._digest),
         ):
             if saved[name] != ours:
