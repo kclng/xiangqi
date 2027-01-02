@@ -1,7 +1,7 @@
 # Plan: international chess as a second game
 
 Approved by Kevin on 2027-01-01. Reviewed afterwards by five agents and by Muse, whose points are in here. The trial passed on
-2027-01-01 (below). PR 1 is #20.
+2027-01-01 (below). PR 1 was merged as #20 on 2027-01-02.
 Sizes are estimates of added and changed lines, with tests. All example positions, and the move names of PR 2, were checked on
 2027-01-02 with python-chess, an independent library, outside the repository.
 

@@ -107,9 +107,12 @@ export class Board {
     }
   }
 
-  /** A copy with an empty undo stack. */
-  clone(): Board {
-    return new Board(
+  /**
+   * A copy. With `withUndo`, it can also take back the moves played before the copy, as a game's
+   * Track needs; without, its undo stack starts empty, so that positions stay small.
+   */
+  clone(withUndo = false): Board {
+    const copy = new Board(
       new Int8Array(this.squares),
       this.side,
       this.castling,
@@ -117,6 +120,8 @@ export class Board {
       this.halfmove,
       this.fullmove,
     );
+    if (withUndo) copy.#undo.push(...this.#undo);
+    return copy;
   }
 
   /** Play a move without any legality check. `unmake` takes it back. */
