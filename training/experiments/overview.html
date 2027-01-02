@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pretraining arms: ratings and training curves</title>
+    <style>
+      .viz-root {
+        color-scheme: light;
+        --page: #f9f9f9;
+        --surface-1: #ffffff;
+        --text-primary: #191919;
+        --text-secondary: #666666;
+        --grid: #e7e7e7;
+        --axis: #c2c2c2;
+        --border: rgba(11, 11, 11, 0.1);
+        --baseline: #8a8a8a;
+        --series-a3: #257de0;
+        --series-a2: #f47230;
+        --series-c2: #00b894;
+        --series-b2: #f2a600;
+        --series-a1: #ee7fac;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:where(:not([data-theme='light'])) .viz-root {
+          color-scheme: dark;
+          --page: #0b0b0b;
+          --surface-1: #191919;
+          --text-primary: #efefef;
+          --text-secondary: #9c9c9c;
+          --grid: #303030;
+          --axis: #474747;
+          --border: rgba(255, 255, 255, 0.1);
+          --baseline: #8c8c8c;
+          --series-a3: #338ced;
+          --series-a2: #e76624;
+          --series-c2: #00a888;
+          --series-b2: #d28e05;
+          --series-a1: #e24d8b;
+        }
+      }
+      :root[data-theme='dark'] .viz-root {
+        color-scheme: dark;
+        --page: #0b0b0b;
+        --surface-1: #191919;
+        --text-primary: #efefef;
+        --text-secondary: #9c9c9c;
+        --grid: #303030;
+        --axis: #474747;
+        --border: rgba(255, 255, 255, 0.1);
+        --baseline: #8c8c8c;
+        --series-a3: #338ced;
+        --series-a2: #e76624;
+        --series-c2: #00a888;
+        --series-b2: #d28e05;
+        --series-a1: #e24d8b;
+      }
+      body {
+        margin: 0;
+      }
+      .viz-root {
+        background: var(--page);
+        color: var(--text-primary);
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        font-size: 14px;
+        line-height: 1.45;
+        padding: 20px 16px 48px;
+        min-height: 100vh;
+        box-sizing: border-box;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0 0 2px;
+      }
+      h3 {
+        font-size: 14px;
+        margin: 18px 0 8px;
+        color: var(--text-secondary);
+        font-weight: 600;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      .sub,
+      .note {
+        color: var(--text-secondary);
+      }
+      .note {
+        font-size: 12.5px;
+      }
+      .card {
+        background: var(--surface-1);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 16px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      svg text {
+        font-family: inherit;
+        font-variant-numeric: tabular-nums;
+      }
+      .tick {
+        fill: var(--text-secondary);
+        font-size: 11px;
+      }
+      .label {
+        fill: var(--text-primary);
+        font-size: 13px;
+      }
+      .label-2 {
+        fill: var(--text-secondary);
+        font-size: 12px;
+      }
+      .gridline {
+        stroke: var(--grid);
+        stroke-width: 1;
+      }
+      .axisline {
+        stroke: var(--axis);
+        stroke-width: 1;
+      }
+      .panels {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      @media (max-width: 820px) {
+        .panels {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .panel {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 10px 4px;
+        position: relative;
+      }
+      .panel-title {
+        font-weight: 600;
+        font-size: 13.5px;
+      }
+      .panel-about {
+        color: var(--text-secondary);
+        font-size: 12px;
+        min-height: 4.4em;
+      }
+      .controls {
+        display: flex;
+        gap: 6px;
+        margin: 10px 0 4px;
+        flex-wrap: wrap;
+      }
+      .controls button {
+        font: inherit;
+        font-size: 13px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text-primary);
+        cursor: pointer;
+      }
+      .controls button[aria-pressed='true'] {
+        background: var(--text-primary);
+        color: var(--surface-1);
+        border-color: var(--text-primary);
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        color: var(--text-secondary);
+        font-size: 12px;
+        margin: 6px 0 10px;
+      }
+      .legend svg {
+        width: 28px;
+        height: 10px;
+        flex: none;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .tooltip {
+        position: fixed;
+        pointer-events: none;
+        background: var(--surface-1);
+        color: var(--text-primary);
+        border: 1px solid var(--border);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12.5px;
+        line-height: 1.4;
+        max-width: 340px;
+        z-index: 10;
+        display: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .tooltip .row {
+        white-space: nowrap;
+      }
+      .tooltip .swatch {
+        display: inline-block;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        flex: none;
+      }
+      details {
+        margin-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+      table {
+        border-collapse: collapse;
+        margin-top: 8px;
+        font-size: 12.5px;
+        font-variant-numeric: tabular-nums;
+        width: 100%;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 4px 8px;
+        border-bottom: 1px solid var(--grid);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        color: var(--text-secondary);
+        font-weight: 600;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      @media (forced-colors: active) {
+        .swatch {
+          forced-color-adjust: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viz-root">
+      <main>
+        <h1>Pretraining arms: ratings and training curves</h1>
+        <p class="sub">
+          Five seeds for each arm and the baseline, 6×64 networks. Ratings on benchmark-1: 400 games
+          each, the network's top move, no search. How they were chosen and what the numbers mean:
+          <code>docs/pretraining-results.md</code>.
+        </p>
+
+        <section class="card" aria-labelledby="ratings-title">
+          <h2 id="ratings-title">Ratings</h2>
+          <p class="note">
+            One dot for each seed, the line for the mean of five. A3 and A2 are clearly better than
+            the baseline; C2, B2 and A1 show no clear difference.
+          </p>
+          <svg id="ratings" role="img" aria-labelledby="ratings-title"></svg>
+          <details>
+            <summary>Table</summary>
+            <div class="table-wrap" id="ratings-table"></div>
+          </details>
+        </section>
+
+        <section class="card" aria-labelledby="captures-title">
+          <h2 id="captures-title">Captures found in new games against weak players</h2>
+          <p class="note">
+            How often the network's top move is code-medium's capture, in the held-back games of
+            weak-1. Over all 30 networks this follows the rating much better than the loss does.
+          </p>
+          <svg id="captures" role="img" aria-labelledby="captures-title"></svg>
+          <details>
+            <summary>Table</summary>
+            <div class="table-wrap" id="captures-table"></div>
+          </details>
+        </section>
+
+        <section class="card" aria-labelledby="curves-title">
+          <h2 id="curves-title">Training curves</h2>
+          <p class="note">
+            Measured every 50 steps, against the number of positions trained on, so that C2's
+            smaller batches line up. A run measures its new games from its own data, so only the
+            arms trained on practice-1 alone share the baseline's games.
+          </p>
+          <div class="controls" role="group" aria-label="Measure">
+            <button type="button" data-measure="policy" aria-pressed="true">Policy loss</button>
+            <button type="button" data-measure="best" aria-pressed="false">Finds the move</button>
+          </div>
+          <div class="legend" id="curve-legend"></div>
+          <h3>On the same new games as the baseline</h3>
+          <div class="panels" id="same-panels"></div>
+          <h3>
+            Each on its own new games: compare the two lines of a panel, not panels with each other
+          </h3>
+          <div class="panels" id="own-panels"></div>
+          <details>
+            <summary>Table: at the end of training, means of five seeds</summary>
+            <div class="table-wrap" id="curves-table"></div>
+          </details>
+        </section>
+      </main>
+      <div class="tooltip" id="tooltip" role="status"></div>
+    </div>
+    <script>
+      const DATA = /*DATA*/ null;
+      const NS = 'http://www.w3.org/2000/svg';
+      const tooltip = document.getElementById('tooltip');
+      const color = (side) => `var(--${side.id === 'baseline' ? 'baseline' : 'series-' + side.id})`;
+      const sign = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
+      const minus = (x) => String(x).replace('-', '−');
+      const pct = (x, digits = 1) => `${(100 * x).toFixed(digits)}%`;
+      const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+      function el(name, attrs = {}, parent) {
+        const node = document.createElementNS(NS, name);
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+      function text(parent, x, y, content, cls, anchor = 'start') {
+        const node = el('text', { x, y, class: cls, 'text-anchor': anchor }, parent);
+        node.textContent = content;
+        return node;
+      }
+      function show(html, event) {
+        tooltip.innerHTML = html;
+        tooltip.style.display = 'block';
+        const { innerWidth: w, innerHeight: h } = window;
+        const box = tooltip.getBoundingClientRect();
+        let x = event.clientX + 14;
+        let y = event.clientY + 14;
+        if (x + box.width > w - 8) x = event.clientX - box.width - 14;
+        if (y + box.height > h - 8) y = event.clientY - box.height - 14;
+        tooltip.style.left = `${Math.max(8, x)}px`;
+        tooltip.style.top = `${Math.max(8, y)}px`;
+      }
+      const hide = () => (tooltip.style.display = 'none');
+      const swatch = (side, dashed) =>
+        `<span class="swatch" style="background:${color(side)}${dashed ? ';opacity:.55' : ''}"></span>`;
+      function niceTicks(lo, hi, count) {
+        const raw = (hi - lo) / count;
+        const mag = 10 ** Math.floor(Math.log10(raw));
+        const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+        const ticks = [];
+        for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step)
+          ticks.push(+t.toFixed(10));
+        return ticks;
+      }
+
+      // A dot for each seed, a line for the mean, one row for each side, best on top.
+      function strip(svgId, tableId, value, format, domain, reference, extra) {
+        const svg = document.getElementById(svgId);
+        const sides = [...DATA].sort((a, b) => mean(value(b)) - mean(value(a)));
+        const left = 190;
+        const right = 150;
+        const width = 1000;
+        const row = 34;
+        const top = 24;
+        const height = top + row * sides.length + 30;
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        const x = (v) =>
+          left + ((v - domain[0]) / (domain[1] - domain[0])) * (width - left - right);
+        for (const t of niceTicks(domain[0], domain[1], 6)) {
+          el('line', { x1: x(t), x2: x(t), y1: top - 6, y2: height - 24, class: 'gridline' }, svg);
+          text(svg, x(t), height - 8, format(t), 'tick', 'middle');
+        }
+        const base = mean(value(DATA[0]));
+        el(
+          'line',
+          {
+            x1: x(base),
+            x2: x(base),
+            y1: top - 10,
+            y2: height - 24,
+            stroke: 'var(--baseline)',
+            'stroke-width': 1.5,
+            'stroke-dasharray': '4 3',
+          },
+          svg,
+        );
+        text(svg, x(base), top - 14, `baseline mean ${format(base)}`, 'label-2', 'middle');
+        sides.forEach((side, i) => {
+          const y = top + row * i + row / 2;
+          text(svg, 0, y + 4, side.name, 'label');
+          const values = value(side);
+          const m = mean(values);
+          el(
+            'line',
+            {
+              x1: x(Math.min(...values)),
+              x2: x(Math.max(...values)),
+              y1: y,
+              y2: y,
+              stroke: color(side),
+              'stroke-width': 2,
+              opacity: 0.35,
+            },
+            svg,
+          );
+          el(
+            'line',
+            {
+              x1: x(m),
+              x2: x(m),
+              y1: y - 10,
+              y2: y + 10,
+              stroke: 'var(--text-primary)',
+              'stroke-width': 2,
+              'stroke-linecap': 'round',
+            },
+            svg,
+          );
+          values.forEach((v, seed) => {
+            const dot = el(
+              'circle',
+              {
+                cx: x(v),
+                cy: y,
+                r: 5,
+                fill: color(side),
+                stroke: 'var(--surface-1)',
+                'stroke-width': 2,
+              },
+              svg,
+            );
+            const hit = el('circle', { cx: x(v), cy: y, r: 11, fill: 'transparent' }, svg);
+            const html = `<div class="row">${swatch(side)}<b>${side.name}</b></div>seed ${seed + 1}: <b>${format(v)}</b>${extra ? extra(side, seed) : ''}`;
+            hit.addEventListener('pointermove', (event) => {
+              dot.setAttribute('r', 6.5);
+              show(html, event);
+            });
+            hit.addEventListener('pointerleave', () => {
+              dot.setAttribute('r', 5);
+              hide();
+            });
+          });
+          const difference = side.id === 'baseline' ? '' : ` (${reference(m - base)})`;
+          text(svg, width - right + 14, y + 4, `${format(m)}${difference}`, 'label-2');
+        });
+        const rows = sides
+          .map(
+            (side) =>
+              `<tr><td>${side.name}</td>${value(side)
+                .map((v) => `<td>${format(v)}</td>`)
+                .join('')}<td><b>${format(mean(value(side)))}</b></td></tr>`,
+          )
+          .join('');
+        document.getElementById(tableId).innerHTML =
+          `<table><thead><tr><th></th>${[1, 2, 3, 4, 5].map((s) => `<th>Seed ${s}</th>`).join('')}<th>Mean</th></tr></thead><tbody>${rows}</tbody></table>`;
+      }
+
+      strip(
+        'ratings',
+        'ratings-table',
+        (side) => side.ratings.map((r) => r.rating),
+        (v) => minus(Math.round(v)),
+        [-700, -200],
+        (d) => sign(Math.round(d)),
+        (side, seed) => {
+          const r = side.ratings[seed];
+          return `<br><span style="color:var(--text-secondary)">95% over openings: ${minus(r.low)} to ${minus(r.high)}</span>`;
+        },
+      );
+      strip(
+        'captures',
+        'captures-table',
+        (side) => side.captures,
+        (v) => pct(v, 0),
+        [0.2, 0.65],
+        (d) => `${d > 0 ? '+' : '−'}${Math.abs(100 * d).toFixed(1)} points`,
+      );
+
+      // Training curves: small multiples, one for each arm.
+      const MEASURES = {
+        policy: {
+          name: 'Policy loss',
+          newIndex: 1,
+          seenIndex: 3,
+          format: (v) => v.toFixed(3),
+          tick: (v) => v.toFixed(2),
+        },
+        best: {
+          name: 'Finds the move',
+          newIndex: 2,
+          seenIndex: 4,
+          format: (v) => pct(v),
+          tick: (v) => pct(v, 0),
+        },
+      };
+      let measure = 'policy';
+      const baseline = DATA[0];
+      const arms = DATA.slice(1);
+
+      document.getElementById('curve-legend').innerHTML = `
+        <span><svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke="var(--text-secondary)" stroke-width="2"/></svg>new games, mean of 5 seeds</span>
+        <span><svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke="var(--text-secondary)" stroke-width="2" stroke-dasharray="5 4"/></svg>training games, measured as in play</span>
+        <span><svg width="28" height="10" viewBox="0 0 28 10"><line x1="0" y1="5" x2="28" y2="5" stroke="var(--text-secondary)" stroke-width="1" opacity=".5"/></svg>new games, single seeds</span>
+        <span><span class="swatch" style="background:var(--baseline)"></span>baseline</span>`;
+
+      function panel(container, side, withBaseline, domain) {
+        const spec = MEASURES[measure];
+        const box = document.createElement('div');
+        box.className = 'panel';
+        const note = withBaseline
+          ? 'Gray: the baseline, on the same games, mostly hidden under it.'
+          : `Not comparable with the baseline: ${side.own}.`;
+        box.innerHTML = `<div class="panel-title">${side.name}</div><div class="panel-about">${side.about}. ${note}</div>`;
+        container.appendChild(box);
+        const svg = el(
+          'svg',
+          { viewBox: '0 0 360 230', role: 'img', 'aria-label': `${side.name}: ${spec.name}` },
+          box,
+        );
+        const m = { left: 44, right: 10, top: 10, bottom: 34 };
+        const W = 360 - m.left - m.right;
+        const H = 230 - m.top - m.bottom;
+        const xMax = 512000;
+        const x = (v) => m.left + (v / xMax) * W;
+        const y = (v) => m.top + (1 - (v - domain[0]) / (domain[1] - domain[0])) * H;
+        for (const t of niceTicks(domain[0], domain[1], 4)) {
+          el('line', { x1: m.left, x2: m.left + W, y1: y(t), y2: y(t), class: 'gridline' }, svg);
+          text(svg, m.left - 6, y(t) + 4, spec.tick(t), 'tick', 'end');
+        }
+        el(
+          'line',
+          { x1: m.left, x2: m.left + W, y1: m.top + H, y2: m.top + H, class: 'axisline' },
+          svg,
+        );
+        for (const t of [0, 128000, 256000, 384000, 512000]) {
+          text(svg, x(t), m.top + H + 16, t ? `${t / 1000}k` : '0', 'tick', 'middle');
+        }
+        text(svg, m.left + W / 2, m.top + H + 31, 'positions trained on', 'tick', 'middle');
+        const path = (points, index) =>
+          points
+            .map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[index]).toFixed(1)}`)
+            .join('');
+        const draw = (who, faint) => {
+          if (!faint) {
+            for (const seed of who.seeds) {
+              el(
+                'path',
+                {
+                  d: path(seed, spec.newIndex),
+                  fill: 'none',
+                  stroke: color(who),
+                  'stroke-width': 1,
+                  opacity: 0.3,
+                },
+                svg,
+              );
+            }
+          }
+          el(
+            'path',
+            {
+              d: path(who.mean, spec.seenIndex),
+              fill: 'none',
+              stroke: color(who),
+              'stroke-width': 2,
+              'stroke-dasharray': '5 4',
+              opacity: faint ? 0.7 : 0.8,
+            },
+            svg,
+          );
+          el(
+            'path',
+            {
+              d: path(who.mean, spec.newIndex),
+              fill: 'none',
+              stroke: color(who),
+              'stroke-width': 2,
+              'stroke-linejoin': 'round',
+            },
+            svg,
+          );
+        };
+        if (withBaseline) draw(baseline, true);
+        draw(side, false);
+        // Crosshair and tooltip at the nearest measurement.
+        const cross = el(
+          'line',
+          {
+            y1: m.top,
+            y2: m.top + H,
+            stroke: 'var(--axis)',
+            'stroke-width': 1,
+            visibility: 'hidden',
+          },
+          svg,
+        );
+        const hit = el(
+          'rect',
+          { x: m.left, y: m.top, width: W, height: H, fill: 'transparent' },
+          svg,
+        );
+        hit.addEventListener('pointermove', (event) => {
+          const rect = svg.getBoundingClientRect();
+          const px = ((event.clientX - rect.left) / rect.width) * 360;
+          const positions = ((px - m.left) / W) * xMax;
+          let i = 0;
+          side.mean.forEach((p, j) => {
+            if (Math.abs(p[0] - positions) < Math.abs(side.mean[i][0] - positions)) i = j;
+          });
+          const point = side.mean[i];
+          cross.setAttribute('x1', x(point[0]));
+          cross.setAttribute('x2', x(point[0]));
+          cross.setAttribute('visibility', 'visible');
+          const lines = [[side, point]];
+          if (withBaseline) {
+            const b = baseline.mean.reduce((best, p) =>
+              Math.abs(p[0] - point[0]) < Math.abs(best[0] - point[0]) ? p : best,
+            );
+            lines.push([baseline, b]);
+          }
+          const batch = side.id === 'c2' ? 256 : 512;
+          show(
+            `<b>${spec.name}</b>, after ${(point[0] / 1000).toFixed(1)}k positions (step ${point[0] / batch})` +
+              lines
+                .map(
+                  ([who, p]) =>
+                    `<div class="row">${swatch(who)}${who.name}: new <b>${spec.format(p[spec.newIndex])}</b>, training ${spec.format(p[spec.seenIndex])}</div>`,
+                )
+                .join(''),
+            event,
+          );
+        });
+        hit.addEventListener('pointerleave', () => {
+          cross.setAttribute('visibility', 'hidden');
+          hide();
+        });
+      }
+
+      function extent(sides, spec) {
+        const values = sides.flatMap((s) => [
+          ...s.mean.flatMap((p) => [p[spec.newIndex], p[spec.seenIndex]]),
+          ...s.seeds.flatMap((seed) => seed.map((p) => p[spec.newIndex])),
+        ]);
+        const lo = Math.min(...values);
+        const hi = Math.max(...values);
+        const pad = (hi - lo) * 0.06;
+        return [lo - pad, hi + pad];
+      }
+
+      function curves() {
+        const spec = MEASURES[measure];
+        const same = document.getElementById('same-panels');
+        const own = document.getElementById('own-panels');
+        same.innerHTML = '';
+        own.innerHTML = '';
+        const sameArms = arms.filter((a) => a.same);
+        const shared = extent([baseline, ...sameArms], spec);
+        for (const arm of sameArms) panel(same, arm, true, shared);
+        for (const arm of arms.filter((a) => !a.same)) panel(own, arm, false, extent([arm], spec));
+        const rows = DATA.map((side) => {
+          const last = side.mean[side.mean.length - 1];
+          return `<tr><td>${side.name}</td><td>${(last[0] / 1000).toFixed(0)}k</td><td>${last[1].toFixed(3)}</td><td>${last[3].toFixed(3)}</td><td>${pct(last[2])}</td><td>${pct(last[4])}</td><td>${side.same ? 'baseline' : 'its own'}</td></tr>`;
+        }).join('');
+        document.getElementById('curves-table').innerHTML =
+          `<table><thead><tr><th></th><th>Positions</th><th>Loss, new</th><th>Loss, training</th><th>Finds, new</th><th>Finds, training</th><th>New games</th></tr></thead><tbody>${rows}</tbody></table>`;
+      }
+      for (const button of document.querySelectorAll('[data-measure]')) {
+        button.addEventListener('click', () => {
+          measure = button.dataset.measure;
+          for (const b of document.querySelectorAll('[data-measure]'))
+            b.setAttribute('aria-pressed', String(b === button));
+          curves();
+        });
+      }
+      curves();
+    </script>
+  </body>
+</html>

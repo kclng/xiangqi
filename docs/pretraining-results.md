@@ -4,7 +4,9 @@ January 2027. How the arms were chosen is in [`pretraining-ideas.md`](pretrainin
 data and training in [`pretraining-data.md`](pretraining-data.md). All numbers are in
 [`training/experiments/pretraining-arms-results.json`](../training/experiments/pretraining-arms-results.json).
 The comparison pages of `xiangqi.compare` are in [`pretraining-results/`](pretraining-results/), one
-per arm.
+per arm. [`pretraining-results/overview.html`](pretraining-results/overview.html) puts every arm on one
+page: the ratings of all 30 networks, how often they find captures, and the training curves of every
+arm, which the comparison pages of the arms with other data leave out.
 
 Every arm has five seeds with the baseline's settings except for its one change. Every network was
 rated on benchmark-1 (400 games, top move, no search). The comparison is with `practice-baseline`, whose
@@ -116,6 +118,7 @@ training/experiments/pretraining-arms.sh c2 a1 b2 a3 a2
 python training/experiments/cross_eval.py data/practice-1.npz runs/*-[1-5] > runs/cross-eval-practice-1.jsonl
 python training/experiments/cross_eval.py data/weak-1.npz runs/*-[1-5] > runs/cross-eval-weak-1.jsonl
 python training/experiments/summarize.py > training/experiments/pretraining-arms-results.json
+python training/experiments/overview.py > docs/pretraining-results/overview.html
 ```
 
 The cross-evaluation compares with `runs/baseline-1` to `-5`, the baseline trained again with
