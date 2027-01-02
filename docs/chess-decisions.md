@@ -53,3 +53,12 @@ Open points for PRs 5 and 6, from the same review:
 - The board and `targets` learn what a move captures, so that en passant shows as a capture (PR 7 has it already).
 - Chess's stubs for learning mode shrink to what the shared code uses; `RATINGS` has the same type in both games; `pieceName` is
   shared.
+
+## Scripts, 2027-01-02
+
+Decided by Kevin, 2027-01-02, during PR 1:
+
+1. **Chess may change `scripts/`** where chess needs it. `scripts/smoke-dist.mjs` now also loads the built chess package, and the new
+   `scripts/same-page.mjs` (`npm run same-page`) builds `main` and the branch and compares every file of `web/dist` outside
+   `web/dist/chess/`. It fails if one differs; with `--list` it only lists them, for PRs 5 and 6. `scripts/browser-test.mjs` stays
+   Xiangqi's until PR 4, as the plan says.

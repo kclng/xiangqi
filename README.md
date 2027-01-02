@@ -39,10 +39,11 @@ npm run dev           # run the web app locally
 npm run check         # all checks of the TypeScript side; or one by one:
 npm test              # run all tests
 npm run build         # build all packages
-npm run smoke         # check the built engine package and web app
+npm run smoke         # check the built engine and chess packages and web app
 npm run typecheck     # type-check, including tests
 npm run lint          # ESLint
 npm run format:check  # Prettier check (npm run format to fix)
+npm run same-page     # build main and this branch, and compare the built app file by file
 ```
 
 CI runs `npm run check` on every pull request and on `main`, and `npm run check:python` for the
