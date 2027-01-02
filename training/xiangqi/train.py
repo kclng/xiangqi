@@ -36,7 +36,7 @@ from .export import halve, to_onnx
 from .files import replace_file, replace_text
 from .model import Network, Shape
 from .report import write_report
-from .results import MEASURED, sha256, with_added
+from .results import MEASURED, precision_of, sha256, with_added
 
 CHECKPOINT = "checkpoint-v1"
 
@@ -79,6 +79,23 @@ class Settings:
                 raise ValueError(f"{name}: not below 0, and a number")
         if self.bf16 and self.fp16:
             raise ValueError("bf16 and fp16: only one of them")
+
+
+PRECISIONS = ("32", "bf16", "fp16")
+
+
+def choose_precision(device: torch.device) -> str:
+    """For `--precision auto`: the fastest, and never below 16 bits (Kevin).
+
+    A processor without instructions for 16 bits, as the server's, is fastest in 32: there, bf16
+    took 2 to 3 times and fp16 25 times as long. Graphics cards from the A100 and RTX 30 on
+    (compute capability 8) have bf16; older ones, such as the T4 (7.5), only fp16, which needs a
+    scaled loss but learned as well in a small test (`training/experiments/formats.json`).
+    """
+    if device.type != "cuda":
+        return "32"
+    major, _ = torch.cuda.get_device_capability(device)
+    return "bf16" if major >= 8 else "fp16"
 
 
 class Losses(NamedTuple):
@@ -513,19 +530,49 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("folder", type=Path, help="for the checkpoint, the log and the network")
     parser.add_argument("data", type=Path, nargs="+", help="from `python -m xiangqi.dataset`")
     for field in fields(Settings):
-        name = f"--{field.name.replace('_', '-')}"
-        if isinstance(field.default, bool):
-            parser.add_argument(name, action="store_true")
-        else:
+        if field.name not in PRECISIONS:
+            name = f"--{field.name.replace('_', '-')}"
             parser.add_argument(name, type=type(field.default), default=field.default)
+    parser.add_argument(
+        "--precision",
+        choices=("auto", *PRECISIONS),
+        default="auto",
+        help="what to calculate in: auto is the fastest for the device, and 32 on a processor",
+    )
+    for short in ("bf16", "fp16"):
+        parser.add_argument(
+            f"--{short}",
+            dest="precision",
+            action="store_const",
+            const=short,
+            help=f"--precision {short}",
+        )
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--every", type=int, default=200, help="steps between checkpoints")
     parser.add_argument("--sample", type=int, default=16384, help="positions to measure with")
     options = vars(parser.parse_args(arguments))
-    settings = Settings(**{field.name: options[field.name] for field in fields(Settings)})
+    folder: Path = options["folder"]
+    device = torch.device(options["device"])
+    precision = options["precision"]
+    if precision == "auto":
+        checkpoint = folder / "checkpoint.pt"
+        # A run that goes on keeps what it began with, on whatever it goes on.
+        if checkpoint.exists():
+            saved = torch.load(checkpoint, map_location="cpu", weights_only=True)["settings"]
+            precision = precision_of(saved)
+        else:
+            precision = choose_precision(device)
+        print(
+            f"calculates in {precision} bits" if precision == "32" else f"calculates in {precision}"
+        )
+    chosen = {
+        name: options[name]
+        for name in (field.name for field in fields(Settings))
+        if name not in PRECISIONS
+    }
+    settings = Settings(**chosen, bf16=precision == "bf16", fp16=precision == "fp16")
 
     make_repeatable()
-    folder: Path = options["folder"]
     folder.mkdir(parents=True, exist_ok=True)
     parts = [load(path) for path in options["data"]]
     positions = join(parts)
@@ -533,7 +580,7 @@ def main(arguments: list[str] | None = None) -> None:
     twice = sum(len(part.keys) for part in parts) - len(positions.keys)
     if twice:
         print(f"left out {twice:,} games that were there already")
-    run = Run(settings, positions, torch.device(options["device"]))
+    run = Run(settings, positions, device)
     # On a graphics card, they are there now and no longer needed here.
     del positions, parts
     if (folder / "checkpoint.pt").exists():

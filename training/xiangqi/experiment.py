@@ -22,6 +22,7 @@ from .results import (
     ResultError,
     Side,
     baseline_for,
+    precision_of,
     read_json,
     read_side,
 )
@@ -340,12 +341,12 @@ def train_command(folder: Path, data: str, root: Path = REPOSITORY) -> str:
     the run itself says, so that it cannot differ from what was done."""
     about: dict[str, Any] = json.loads((folder / "run.json").read_text("utf-8"))
     words = ["python", "-m", "xiangqi.train", str(folder.relative_to(root)), data]
-    for name, value in about["settings"].items():
-        option = f"--{name.replace('_', '-')}"
-        if isinstance(value, bool):
-            words += [option] if value else []
-        else:
-            words += [option, str(value)]
+    settings = about["settings"]
+    for name, value in settings.items():
+        if name not in ("bf16", "fp16"):
+            words += [f"--{name.replace('_', '-')}", str(value)]
+    # What it calculated in, and not `auto`, which can choose otherwise on another machine.
+    words += ["--precision", precision_of(settings)]
     last = about["parts"][-1]
     words += ["--device", last["environment"]["device"]]
     words += ["--every", str(last.get("every") or about["measuring"]["every"])]

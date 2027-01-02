@@ -26,6 +26,11 @@ def with_added(settings: dict[str, Any]) -> dict[str, Any]:
     return {**settings, **{name: x for name, x in ADDED.items() if name not in settings}}
 
 
+def precision_of(settings: dict[str, Any]) -> str:
+    """What a run calculated in: 32, bf16 or fp16 bits."""
+    return "bf16" if settings.get("bf16") else "fp16" if settings.get("fp16") else "32"
+
+
 class ResultError(ValueError):
     pass
 

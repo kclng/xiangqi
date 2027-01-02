@@ -519,7 +519,9 @@ def test_a_run_can_be_trained_again_from_what_it_says(tmp_path):
     run = a_run(tmp_path / "runs" / "first", 3, fp16=True)
     command = train_command(run, "data/x.npz", tmp_path)
     assert command.startswith("python -m xiangqi.train runs/first data/x.npz --steps 100 ")
-    assert "--seed 3" in command and "--fp16" in command and "--value-weight 1.0" in command
+    assert (
+        "--seed 3" in command and "--precision fp16" in command and "--value-weight 1.0" in command
+    )
     assert command.endswith("--device cpu --every 10 --sample 64")
 
 

@@ -7,7 +7,7 @@ reason. Remove an item once it is done.
 ## Muse's last notes on Milestone 3, PR 7 (#19), for the next PR
 
 Muse's re-review at `8ede275` found nothing blocking. Kevin confirmed the account of the license (decision 2). Items 1
-to 3 change the app, so they wait until chess PR 6 is merged; item 4 can go into the next training PR.
+to 3 change the app, so they wait until chess PR 6 is merged. Item 4, on fp16, was done in Milestone 3, PR 8.
 
 1. **The network worker, loose ends:**
    - The worker's own script is downloaded before it can send signs of life. So that download counts towards the 10 s of
@@ -20,8 +20,6 @@ to 3 change the app, so they wait until chess PR 6 is merged; item 4 can go into
    should say plainly that playing net-first in the app is allowed.
 3. **Tests:** only the 0.5 row of `evaluation/temperatures.json` is tied to another file; the others are not. The
    worker's heartbeat is a literal 1000 rather than `TICK_MS`.
-4. **fp16, small things:** the exact wording of the comment on skipped steps in `train.py`, and the report test's check
-   of the share of skipped steps.
 
 ## Milestone 2 (web app)
 

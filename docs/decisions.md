@@ -584,3 +584,8 @@ Proposed:
    look clear by chance: with N arms, about N in 20.
 6. **Losses at the end** are on all of the new games in every table, as in the comparisons, and not on the sample of
    the last checkpoint.
+7. **The number format is chosen for the device** (Kevin), with `--precision auto` as the default: 32 bits on a
+   processor, bf16 on graphics cards with compute capability 8 and up, and fp16 below that, such as the T4. On the
+   server, 32 bits is the fastest: bf16 took 2 to 3 times and fp16 about 25 times as long, as it has no instructions for
+   16 bits. In the small test, all three learned alike (`training/experiments/formats.json`). A run that goes on keeps
+   what its checkpoint began with, and a run's train command names what it used, not `auto`.
