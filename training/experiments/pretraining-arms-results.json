@@ -1,0 +1,434 @@
+{
+  "baseline": {
+    "ratings": [-541, -555, -463, -555, -564],
+    "cross_eval_practice_1": {
+      "policy": 2.6016,
+      "uniform": 3.1102,
+      "best": 0.244,
+      "value": 1.1009,
+      "guess": 1.0615,
+      "captures_policy": 2.5223,
+      "captures_best": 0.2921,
+      "quiet_policy": 2.6173,
+      "quiet_best": 0.2344,
+      "endgame_policy": 2.0247,
+      "endgame_best": 0.3233,
+      "runs": 5
+    },
+    "cross_eval_weak_1": {
+      "policy": 2.917,
+      "uniform": 3.7332,
+      "best": 0.2046,
+      "value": 1.0908,
+      "guess": 0.0,
+      "captures_policy": 2.7473,
+      "captures_best": 0.2479,
+      "quiet_policy": 3.0454,
+      "quiet_best": 0.1718,
+      "endgame_policy": 2.6831,
+      "endgame_best": 0.1556,
+      "runs": 5
+    }
+  },
+  "c2": {
+    "about": "More updates: batch 256 x 2,000 steps",
+    "ratings": [-520, -515, -559, -573, -431],
+    "verdict": "c2 and practice-baseline: no clear difference.",
+    "rating_difference": 15.954299853872044,
+    "other_games": [-6.208217946786041, 37.9794783366024],
+    "other_seeds": [-56.987304105261785, 86.52180183563536],
+    "p": 0.5793650793650794,
+    "cross_eval_practice_1": {
+      "policy": 2.5964,
+      "uniform": 3.1102,
+      "best": 0.247,
+      "value": 1.1009,
+      "guess": 1.0615,
+      "captures_policy": 2.5048,
+      "captures_best": 0.3002,
+      "quiet_policy": 2.6145,
+      "quiet_best": 0.2365,
+      "endgame_policy": 2.0244,
+      "endgame_best": 0.3273,
+      "runs": 5
+    },
+    "cross_eval_weak_1": {
+      "policy": 2.9121,
+      "uniform": 3.7332,
+      "best": 0.2084,
+      "value": 1.0967,
+      "guess": 0.0,
+      "captures_policy": 2.7361,
+      "captures_best": 0.2555,
+      "quiet_policy": 3.0453,
+      "quiet_best": 0.1727,
+      "endgame_policy": 2.7681,
+      "endgame_best": 0.1111,
+      "runs": 5
+    },
+    "cross_eval_against_baseline": {
+      "practice-1 policy": {
+        "difference": -0.0052,
+        "range": [-0.0148, 0.0033],
+        "p": 0.246
+      },
+      "practice-1 best": {
+        "difference": 0.0031,
+        "range": [-0.0032, 0.0095],
+        "p": 0.2937
+      },
+      "practice-1 captures_best": {
+        "difference": 0.0081,
+        "range": [-0.0048, 0.0245],
+        "p": 0.2619
+      },
+      "practice-1 quiet_best": {
+        "difference": 0.0021,
+        "range": [-0.0061, 0.0113],
+        "p": 0.5714
+      },
+      "weak-1 policy": {
+        "difference": -0.0049,
+        "range": [-0.0157, 0.0044],
+        "p": 0.3254
+      },
+      "weak-1 best": {
+        "difference": 0.0038,
+        "range": [0.0001, 0.0078],
+        "p": 0.0476
+      },
+      "weak-1 captures_best": {
+        "difference": 0.0075,
+        "range": [0.001, 0.0138],
+        "p": 0.0397
+      },
+      "weak-1 quiet_best": {
+        "difference": 0.0009,
+        "range": [-0.0045, 0.0059],
+        "p": 0.7063
+      }
+    }
+  },
+  "a1": {
+    "about": "More games: practice-1 + practice-2",
+    "ratings": [-641, -592, -563, -481, -425],
+    "verdict": "a1 and practice-baseline: no clear difference.",
+    "rating_difference": -4.656426028377041,
+    "other_games": [-28.992690006860563, 19.05862445086204],
+    "other_seeds": [-102.81682826500332, 106.45929464483919],
+    "p": 0.9206349206349206,
+    "cross_eval_practice_1": {
+      "policy": 2.5702,
+      "uniform": 3.1102,
+      "best": 0.2517,
+      "value": 1.1046,
+      "guess": 1.0615,
+      "captures_policy": 2.5273,
+      "captures_best": 0.29,
+      "quiet_policy": 2.5787,
+      "quiet_best": 0.2441,
+      "endgame_policy": 1.9795,
+      "endgame_best": 0.3402,
+      "runs": 5
+    },
+    "cross_eval_weak_1": {
+      "policy": 2.8771,
+      "uniform": 3.7332,
+      "best": 0.2124,
+      "value": 1.0771,
+      "guess": 0.0,
+      "captures_policy": 2.7028,
+      "captures_best": 0.2595,
+      "quiet_policy": 3.0091,
+      "quiet_best": 0.1767,
+      "endgame_policy": 2.7436,
+      "endgame_best": 0.1111,
+      "runs": 5
+    },
+    "cross_eval_against_baseline": {
+      "practice-1 policy": {
+        "difference": -0.0314,
+        "range": [-0.0411, -0.0224],
+        "p": 0.0079
+      },
+      "practice-1 best": {
+        "difference": 0.0078,
+        "range": [0.0015, 0.0134],
+        "p": 0.0238
+      },
+      "practice-1 captures_best": {
+        "difference": -0.0021,
+        "range": [-0.0202, 0.0154],
+        "p": 0.7937
+      },
+      "practice-1 quiet_best": {
+        "difference": 0.0097,
+        "range": [0.0029, 0.0179],
+        "p": 0.0159
+      },
+      "weak-1 policy": {
+        "difference": -0.0398,
+        "range": [-0.0539, -0.0273],
+        "p": 0.0079
+      },
+      "weak-1 best": {
+        "difference": 0.0078,
+        "range": [0.0042, 0.0108],
+        "p": 0.0079
+      },
+      "weak-1 captures_best": {
+        "difference": 0.0116,
+        "range": [0.0065, 0.0168],
+        "p": 0.0079
+      },
+      "weak-1 quiet_best": {
+        "difference": 0.0049,
+        "range": [0.0002, 0.0096],
+        "p": 0.0476
+      }
+    }
+  },
+  "b2": {
+    "about": "Board bias: a number for every square and every move",
+    "ratings": [-582, -554, -452, -575, -485],
+    "verdict": "b2 and practice-baseline: no clear difference.",
+    "rating_difference": 6.110729189550398,
+    "other_games": [-17.630045172809194, 29.801573957505493],
+    "other_seeds": [-69.33288999436337, 89.57258782387646],
+    "p": 0.9206349206349206,
+    "cross_eval_practice_1": {
+      "policy": 2.598,
+      "uniform": 3.1102,
+      "best": 0.2446,
+      "value": 1.1024,
+      "guess": 1.0615,
+      "captures_policy": 2.5198,
+      "captures_best": 0.2937,
+      "quiet_policy": 2.6135,
+      "quiet_best": 0.2349,
+      "endgame_policy": 2.0322,
+      "endgame_best": 0.3228,
+      "runs": 5
+    },
+    "cross_eval_weak_1": {
+      "policy": 2.9108,
+      "uniform": 3.7332,
+      "best": 0.2066,
+      "value": 1.1002,
+      "guess": 0.0,
+      "captures_policy": 2.7388,
+      "captures_best": 0.2495,
+      "quiet_policy": 3.0409,
+      "quiet_best": 0.1741,
+      "endgame_policy": 2.7319,
+      "endgame_best": 0.1556,
+      "runs": 5
+    },
+    "cross_eval_against_baseline": {
+      "practice-1 policy": {
+        "difference": -0.0036,
+        "range": [-0.0165, 0.0079],
+        "p": 0.4841
+      },
+      "practice-1 best": {
+        "difference": 0.0006,
+        "range": [-0.0049, 0.0063],
+        "p": 0.8095
+      },
+      "practice-1 captures_best": {
+        "difference": 0.0015,
+        "range": [-0.0135, 0.0149],
+        "p": 0.8254
+      },
+      "practice-1 quiet_best": {
+        "difference": 0.0005,
+        "range": [-0.0076, 0.009],
+        "p": 0.9048
+      },
+      "weak-1 policy": {
+        "difference": -0.0062,
+        "range": [-0.0177, 0.0052],
+        "p": 0.246
+      },
+      "weak-1 best": {
+        "difference": 0.002,
+        "range": [-0.0014, 0.0057],
+        "p": 0.1984
+      },
+      "weak-1 captures_best": {
+        "difference": 0.0016,
+        "range": [-0.0048, 0.0079],
+        "p": 0.5873
+      },
+      "weak-1 quiet_best": {
+        "difference": 0.0023,
+        "range": [-0.0015, 0.0068],
+        "p": 0.2222
+      }
+    }
+  },
+  "a3": {
+    "about": "Weak opponents: practice-1 + weak-1, code-medium's moves only",
+    "ratings": [-464, -301, -272, -331, -325],
+    "verdict": "a3 is clearly better than practice-baseline, by 197 points.",
+    "rating_difference": 196.84101094490757,
+    "other_games": [172.78122121867347, 220.6561124353622],
+    "other_seeds": [104.3074529860275, 269.55926653340816],
+    "p": 0.015873015873015872,
+    "cross_eval_practice_1": {
+      "policy": 2.6115,
+      "uniform": 3.1102,
+      "best": 0.2499,
+      "value": 1.0997,
+      "guess": 1.0615,
+      "captures_policy": 2.0441,
+      "captures_best": 0.4358,
+      "quiet_policy": 2.7241,
+      "quiet_best": 0.213,
+      "endgame_policy": 2.0681,
+      "endgame_best": 0.3107,
+      "runs": 5
+    },
+    "cross_eval_weak_1": {
+      "policy": 2.3235,
+      "uniform": 3.7332,
+      "best": 0.3622,
+      "value": 1.0823,
+      "guess": 0.0,
+      "captures_policy": 1.5055,
+      "captures_best": 0.5994,
+      "quiet_policy": 2.9425,
+      "quiet_best": 0.1827,
+      "endgame_policy": 2.2315,
+      "endgame_best": 0.4,
+      "runs": 5
+    },
+    "cross_eval_against_baseline": {
+      "practice-1 policy": {
+        "difference": 0.0099,
+        "range": [0.002, 0.0164],
+        "p": 0.0397
+      },
+      "practice-1 best": {
+        "difference": 0.006,
+        "range": [-0.0003, 0.0117],
+        "p": 0.0635
+      },
+      "practice-1 captures_best": {
+        "difference": 0.1437,
+        "range": [0.1308, 0.1577],
+        "p": 0.0079
+      },
+      "practice-1 quiet_best": {
+        "difference": -0.0214,
+        "range": [-0.0279, -0.0147],
+        "p": 0.0079
+      },
+      "weak-1 policy": {
+        "difference": -0.5935,
+        "range": [-0.6024, -0.5841],
+        "p": 0.0079
+      },
+      "weak-1 best": {
+        "difference": 0.1576,
+        "range": [0.1545, 0.1607],
+        "p": 0.0079
+      },
+      "weak-1 captures_best": {
+        "difference": 0.3515,
+        "range": [0.347, 0.3558],
+        "p": 0.0079
+      },
+      "weak-1 quiet_best": {
+        "difference": 0.0109,
+        "range": [0.0058, 0.0161],
+        "p": 0.0079
+      }
+    }
+  },
+  "a2": {
+    "about": "Teacher: half the move played, half softmax(score/20)",
+    "ratings": [-362, -448, -515, -459, -441],
+    "verdict": "a2 is clearly better than practice-baseline, by 91 points.",
+    "rating_difference": 90.67727724157874,
+    "other_games": [67.73339664214647, 113.40249819870706],
+    "other_seeds": [22.164062293966822, 158.08914760586265],
+    "p": 0.015873015873015872,
+    "cross_eval_practice_1": {
+      "policy": 2.5803,
+      "uniform": 3.1102,
+      "best": 0.2517,
+      "value": 1.0972,
+      "guess": 1.0615,
+      "captures_policy": 2.4695,
+      "captures_best": 0.326,
+      "quiet_policy": 2.6022,
+      "quiet_best": 0.2369,
+      "endgame_policy": 2.0262,
+      "endgame_best": 0.3224,
+      "runs": 5
+    },
+    "cross_eval_weak_1": {
+      "policy": 2.9051,
+      "uniform": 3.7332,
+      "best": 0.2178,
+      "value": 1.0725,
+      "guess": 0.0,
+      "captures_policy": 2.6985,
+      "captures_best": 0.2815,
+      "quiet_policy": 3.0614,
+      "quiet_best": 0.1695,
+      "endgame_policy": 2.8593,
+      "endgame_best": 0.1333,
+      "runs": 5
+    },
+    "cross_eval_against_baseline": {
+      "practice-1 policy": {
+        "difference": -0.0213,
+        "range": [-0.0317, -0.0123],
+        "p": 0.0079
+      },
+      "practice-1 best": {
+        "difference": 0.0077,
+        "range": [0.0014, 0.0138],
+        "p": 0.0238
+      },
+      "practice-1 captures_best": {
+        "difference": 0.0338,
+        "range": [0.0221, 0.0457],
+        "p": 0.0079
+      },
+      "practice-1 quiet_best": {
+        "difference": 0.0025,
+        "range": [-0.0045, 0.0099],
+        "p": 0.4524
+      },
+      "weak-1 policy": {
+        "difference": -0.0119,
+        "range": [-0.0243, -0.0004],
+        "p": 0.0397
+      },
+      "weak-1 best": {
+        "difference": 0.0132,
+        "range": [0.01, 0.016],
+        "p": 0.0079
+      },
+      "weak-1 captures_best": {
+        "difference": 0.0336,
+        "range": [0.0287, 0.0387],
+        "p": 0.0079
+      },
+      "weak-1 quiet_best": {
+        "difference": -0.0023,
+        "range": [-0.0072, 0.003],
+        "p": 0.3016
+      }
+    }
+  },
+  "a3_vs_a1": {
+    "verdict": "a3 is clearly better than a1, by 201 points.",
+    "rating_difference": 201.4974369732846,
+    "other_seeds": [84.85982226862717, 316.0441517925668],
+    "p": 0.015873015873015872
+  }
+}

@@ -45,12 +45,19 @@ A run has in its folder:
 - `unseen.json`: what the finished network got in each of the new games, for comparisons;
 - `strength.json`: its rating, from `evaluation/src/rate.ts`.
 
+`python -m xiangqi.dataset` can also learn only one player's moves (`--learn-from code-medium`), and
+from a teacher's scores of every move (`--teacher`, from `evaluation/src/label.ts`). `--board-bias`
+gives the network a learned number for every square and every move. What the five arms of the
+pretraining experiment found is in [`docs/pretraining-results.md`](../docs/pretraining-results.md);
+`experiments/` has their scripts.
+
 ## Comparing
 
 ```sh
 python -m xiangqi.compare runs/new-1 --with runs/old-1                         # two networks
 python -m xiangqi.compare runs/new-{1,2,3,4,5} --with runs/old-{1,2,3,4,5}     # two ways to train
 python -m xiangqi.compare runs/new-{1,2,3,4,5}                                 # with the baseline
+python -m xiangqi.compare runs/new-{1,2,3,4,5} --with training/baselines/practice-baseline.json  # other data
 ```
 
 It writes `comparison.html` into the folder of the first run. What counts is the rating, and the

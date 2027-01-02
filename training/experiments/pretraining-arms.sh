@@ -27,7 +27,7 @@ one() { # folder seed data... -- flags...
     node evaluation/src/rate.ts "$run/network.onnx" >"$run/rate.log" 2>&1
     python -m xiangqi.report "$run" >/dev/null
   fi
-  echo "$run: $(grep -o '"rating": -\?[0-9]*' "$run/strength.json")"
+  echo "$run: $(python -c 'import json, sys; print(json.load(open(sys.argv[1]))["rating"])' "$run/strength.json")"
 }
 export -f one
 export BASE_STRING="${BASE[*]}"
@@ -38,7 +38,7 @@ arm() { # name data... -- flags...
   for seed in 1 2 3 4 5; do echo "runs/$name-$seed $seed $*"; done
 }
 
-jobs=()
+mkdir -p runs
 for name in "$@"; do
   case "$name" in
     # More updates with the same compute: half the batch, twice the steps.
@@ -53,8 +53,7 @@ for name in "$@"; do
     a2) arm a2 data/practice-1-soft.npz -- ;;
     *) echo "no such arm: $name" >&2; exit 1 ;;
   esac
-done > /tmp/arm-jobs.$$
-# Without a shell function in xargs, export BASE again for the child shells.
-BASE=(${BASE_STRING})
-xargs -P 2 -L 1 bash -c 'BASE=($BASE_STRING); one "$@"' _ < /tmp/arm-jobs.$$
-rm -f /tmp/arm-jobs.$$
+done > "runs/.arm-jobs.$$"
+# Arrays do not reach the child shells, so each makes BASE again from the string.
+xargs -P 2 -L 1 bash -c 'BASE=($BASE_STRING); one "$@"' _ < "runs/.arm-jobs.$$"
+rm -f "runs/.arm-jobs.$$"

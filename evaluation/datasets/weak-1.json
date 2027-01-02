@@ -11,22 +11,10 @@
       "depth": 4
     },
     "players": [
-      [
-        "code-medium",
-        "weak: depth 1, 35% random"
-      ],
-      [
-        "code-medium",
-        "weak: depth 1, 65% random"
-      ],
-      [
-        "code-medium",
-        "weak: depth 1, 85% random"
-      ],
-      [
-        "code-medium",
-        "weak: depth 2, 50% random, 20% greedy"
-      ]
+      ["code-medium", "weak: depth 1, 35% random"],
+      ["code-medium", "weak: depth 1, 65% random"],
+      ["code-medium", "weak: depth 1, 85% random"],
+      ["code-medium", "weak: depth 2, 50% random, 20% greedy"]
     ],
     "others": {
       "weak: depth 1, 35% random": {

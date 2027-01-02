@@ -209,7 +209,9 @@ From Milestone 2, PR 1:
   - Compare by matches, at the same time for each move and not only with one evaluation each: how
     much the search adds for its time is the question. Milestone 4 can do this, before self-play.
 - **Measuring strength:** matches and ratings are in `evaluation/`. Left:
-  - Quick tests at every checkpoint, without matches: forced mates, what its moves lose compared with
+  - Quick tests at every checkpoint, without matches. First: how often it finds the capture in new games,
+    above all against weak players. Over 30 networks its correlation with the rating was 0.77, against 0.30
+    for the policy loss (`docs/pretraining-results.md`). Then: forced mates, what its moves lose compared with
     a much deeper search, and how well its chances to win fit the results. Before the real baseline.
   - The same bots can play a first dataset (Kevin), if Milestone 4 decides so. Games between different
     levels have more kinds of positions and mistakes than those of one bot. A stronger bot can then
@@ -242,7 +244,9 @@ From Milestone 2, PR 1:
 
     Each step up is clearly better by rating (+179 and +132 points). From 1,000 to 2,000, the loss on new games
     does not change clearly, and at 2,000 it is best near step 1,500 and then rises by 0.02. So stopping
-    at the lowest loss may stop too early. Next: 4,000 steps, and the network from the step with the lowest loss
+    at the lowest loss may stop too early. Twice the steps at half the batch, so the same positions seen,
+    gave only +16 (−57 to +87): the gain of 2,000 steps comes from seeing the data more often
+    (`docs/pretraining-results.md`, C2). Next: 4,000 steps, and the network from the step with the lowest loss
     against the last one.
 
   - If a run ever keeps its best step, it has to be chosen with other games than those of the

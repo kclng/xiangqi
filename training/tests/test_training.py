@@ -36,7 +36,7 @@ from xiangqi.train import (
     main,
     make_repeatable,
     means,
-    saved,
+    saved_settings,
     train,
 )
 
@@ -554,7 +554,8 @@ def test_the_board_bias_starts_as_nothing_and_is_not_decayed(positions):
     assert id(biased.network.square_bias) not in decayed
     assert id(biased.network.move_bias) not in decayed
     # Left out while off, so that older runs still have the same settings.
-    assert "board_bias" not in saved(TINY) and saved(replace(TINY, board_bias=True))["board_bias"]
+    assert "board_bias" not in saved_settings(TINY)
+    assert saved_settings(replace(TINY, board_bias=True))["board_bias"]
 
 
 def test_positions_with_nothing_to_learn_are_not_trained_with():

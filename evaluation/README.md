@@ -8,6 +8,7 @@ machine. Needs `npm run build` first. Node runs the TypeScript files as they are
 node evaluation/src/rate.ts runs/first/network.onnx              # its rating: 400 games
 node evaluation/src/versus.ts code-easy "depth 2" 50 games.jsonl # two players, 50 openings
 node evaluation/src/make-dataset.ts practice-1                   # games to data/practice-1.jsonl
+node evaluation/src/label.ts data/practice-1.jsonl data/practice-1-scores.jsonl  # a teacher's scores
 node evaluation/src/rate-app.ts                                  # bots of the app that are not in it
 node evaluation/src/calibrate.ts                                 # does the benchmark still hold?
 ```
@@ -98,6 +99,8 @@ each again. A change gets a new name.
 | Dataset      | Games | What it is                                                    |
 | ------------ | ----- | ------------------------------------------------------------- |
 | `practice-1` | 960   | code-medium against itself, to try out whether training works |
+| `practice-2` | 2,880 | the same from other openings: with practice-1, four times the games |
+| `weak-1`     | 20,900 | code-medium against four weak players; learn only code-medium's moves |
 
 No game of a dataset starts from an opening of the benchmark. It can still come to such a position on its
 way.
@@ -109,6 +112,8 @@ way.
   many at once.
 - `src/ratings.ts` and `src/strength.ts`: from results to ratings. `src/measure.ts` does that with the benchmark.
 - `src/replay.ts`: what the tests play again.
+- `src/label.ts`: the teacher's score of every legal move in every position of a dataset's games, for
+  `python -m xiangqi.dataset --teacher` (`docs/pretraining-results.md`).
 - `src/benchmark.ts` and `src/datasets.ts`: what is stored in this folder.
 - `app-ratings.json`: Greedy and code-veryhard, which are in the app but not in the benchmark. code-veryhard
   takes so long that it only plays 32 games, all against code-hard, and so its range is wide.

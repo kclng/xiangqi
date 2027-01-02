@@ -4,7 +4,8 @@
 
 The held-back games of practice-1 are held back in every dataset that contains them, since that only
 depends on the game. So every run here is measured on the same 56 games, with the move that was
-played as the one to learn, as the baseline was. Prints one JSON line for each run.
+played as the one to learn, as the baseline was. Prints one JSON line for each run, also for the
+moves that take a piece, those that do not, and positions with at most 12 pieces.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from xiangqi.dataset import load
@@ -31,8 +33,22 @@ def main() -> None:
             continue
         run = Run(settings, positions, torch.device("cpu"))
         run.network.load_state_dict(saved["network"])
-        found = run.measure(run.held_back)
-        print(json.dumps({"run": str(folder), "positions": len(run.held_back), **found}))
+        # Only positions with a move to learn: the others count for nothing.
+        rows = run.held_back.numpy()
+        rows = rows[
+            np.add.reduceat(positions.chances.astype(np.float32), positions.first[:-1])[rows] > 0
+        ]
+        found = run.measure(torch.from_numpy(rows))
+        captures = positions.board[rows, positions.played[rows] // 90] != 0
+        few = (positions.board[rows] != 0).sum(1) <= 12
+        parts = {
+            name: run.measure(torch.from_numpy(rows[chosen]))
+            for name, chosen in (("captures", captures), ("quiet", ~captures), ("endgame", few))
+        }
+        split = {
+            f"{name}_{key}": part[key] for name, part in parts.items() for key in ("policy", "best")
+        }
+        print(json.dumps({"run": str(folder), "positions": len(rows), **found, **split}))
 
 
 if __name__ == "__main__":

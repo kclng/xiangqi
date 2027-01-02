@@ -1,0 +1,376 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>b2 and practice-baseline</title><style>/* The style of the training reports (report.py), which goes into the page itself. The colors
+   are in an order that also people who see colors differently can tell apart. */
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9;
+  --surface: #fff;
+  --ink: #191919;
+  --soft: #666;
+  --grid: #e7e7e7;
+  --ring: rgba(11, 11, 11, 0.1);
+  --good: #006c10;
+  --c0: #257de0;
+  --c1: #f47230;
+  --c2: #00b894;
+  --c3: #f2a600;
+  --c4: #ee7fac;
+  --c5: #008a17;
+  --c6: #6a4ce2;
+  --c7: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --soft: #9c9c9c;
+    --grid: #303030;
+    --ring: rgba(255, 255, 255, 0.1);
+    --good: #53c556;
+    --c0: #338ced;
+    --c1: #e76624;
+    --c2: #00a888;
+    --c3: #d28e05;
+    --c4: #e24d8b;
+    --c5: #0aac23;
+    --c6: #9887ef;
+    --c7: #eb6263;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+  max-width: 900px;
+  background: var(--page);
+  color: var(--ink);
+  font:
+    15px/1.4 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+h1 {
+  font-size: 20px;
+  margin: 0 0 2px;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 16px;
+  margin: 20px 0 8px;
+}
+h3 {
+  font-size: 14px;
+  margin: 0;
+}
+p {
+  margin: 0;
+}
+footer,
+figcaption p,
+small,
+.tile span {
+  color: var(--soft);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.tile,
+.card,
+figure,
+details {
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--ring);
+  padding: 8px 10px;
+  min-width: 0;
+}
+.tile b {
+  display: block;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.tile span,
+small,
+figcaption p {
+  font-size: 13px;
+}
+.checks td:nth-child(n + 3),
+.checks th:nth-child(n + 3) {
+  text-align: right;
+}
+.checks td:last-child {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.checks th,
+.checks td {
+  padding: 4px 8px 4px 0;
+}
+.checks table {
+  width: 100%;
+  font-size: 13px;
+}
+.checks thead th {
+  border-top: 0;
+}
+.checks small {
+  display: block;
+}
+.checks b {
+  white-space: nowrap;
+}
+.early b {
+  color: var(--soft);
+}
+.fine b {
+  color: var(--good);
+}
+.look b {
+  background: #fbb315;
+  color: #0b0b0b;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 8px;
+}
+figure {
+  margin: 0;
+}
+.plot {
+  position: relative;
+  touch-action: pan-y;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+}
+svg text {
+  font-size: 11px;
+  fill: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+svg .grid {
+  stroke: var(--grid);
+}
+svg .limit {
+  stroke: var(--soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+svg .cross {
+  stroke: var(--soft);
+  visibility: hidden;
+}
+polyline {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+circle {
+  fill: var(--c);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 14px;
+}
+i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c, var(--soft));
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.tip {
+  position: absolute;
+  /* Above the chart and not on it, where it would hide the lines. */
+  bottom: calc(100% - 4px);
+  pointer-events: none;
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px var(--ring),
+    0 4px 14px rgba(0, 0, 0, 0.18);
+  padding: 8px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+details {
+  margin-top: 12px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.wide {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+.facts {
+  margin-top: 10px;
+}
+.facts td {
+  overflow-wrap: anywhere;
+}
+.facts td:first-child {
+  min-width: 110px;
+}
+.charts + p,
+.verdict + p {
+  margin: 6px 0;
+}
+table {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th,
+td {
+  text-align: left;
+  padding: 5px 14px 5px 0;
+  border-top: 1px solid var(--grid);
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  color: var(--soft);
+  font-weight: 500;
+}
+footer {
+  margin-top: 28px;
+  font-size: 14px;
+}
+.c0 {
+  --c: var(--c0);
+}
+.c1 {
+  --c: var(--c1);
+}
+.c2 {
+  --c: var(--c2);
+}
+.c3 {
+  --c: var(--c3);
+}
+.c4 {
+  --c: var(--c4);
+}
+.c5 {
+  --c: var(--c5);
+}
+.c6 {
+  --c: var(--c6);
+}
+.c7 {
+  --c: var(--c7);
+}
+.faint {
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.verdict {
+  font-size: 16px;
+  margin: 8px 0;
+}
+.measure h3 {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.measure p {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+svg .zero {
+  stroke: var(--soft);
+}
+svg .range {
+  stroke: var(--c0);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+svg .at {
+  fill: var(--c0);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+details dt {
+  font-weight: 600;
+  margin-top: 12px;
+}
+details dd {
+  margin: 2px 0 0;
+  white-space: pre-line;
+}
+.measure svg text {
+  font-size: 13px;
+}
+</style></head><body><h1>b2 against practice-baseline</h1><p class="verdict">b2 and practice-baseline: no clear difference.</p><p><small>b2 against practice-baseline, averages (lowest to highest seed). Lines: 95% ranges with other games and seeds, right of 0 is better.</small></p><p><small>practice-baseline: Only moves, 6x64, on 959 games of code-medium against itself. To try out the reports.</small></p><section class="charts"><div class="card measure"><h3>Rating (main measure)<b>+6</b></h3><p>−529 (−582 to −452) against −536 (−564 to −463)</p><svg viewBox="0 0 360 40" role="img" aria-label="Rating: the difference and its 95% ranges"><line class="zero" x1="266.0" x2="266.0" y1="2" y2="38"/><text x="0" y="14">games</text><text x="48" y="14">−18 to +30</text><line class="range" x1="250.6" x2="292.0" y1="10" y2="10"/><circle class="at" cx="271.3" cy="10" r="4"/><text x="0" y="34">seeds</text><text x="48" y="34">−69 to +90</text><line class="range" x1="205.5" x2="344.2" y1="30" y2="30"/><circle class="at" cx="271.3" cy="30" r="4"/></svg><small>No clear difference · p = 0.921</small></div><div class="card measure"><h3>Finds the move<b>+0.1%</b></h3><p>24.5% (24.1% to 25.0%) against 24.4% (23.9% to 25.0%)</p><svg viewBox="0 0 360 40" role="img" aria-label="Finds the move: the difference and its 95% ranges"><line class="zero" x1="266.0" x2="266.0" y1="2" y2="38"/><text x="0" y="14">games</text><text x="48" y="14">−0.3% to +0.4%</text><line class="range" x1="227.4" x2="318.0" y1="10" y2="10"/><circle class="at" cx="273.9" cy="10" r="4"/><text x="0" y="34">seeds</text><text x="48" y="34">−0.5% to +0.6%</text><line class="range" x1="205.6" x2="344.2" y1="30" y2="30"/><circle class="at" cx="273.9" cy="30" r="4"/></svg><small>No clear difference · p = 0.810</small></div><div class="card measure"><h3>Policy loss<b>−0.004</b></h3><p>2.598 (2.586 to 2.606) against 2.602 (2.596 to 2.613)</p><svg viewBox="0 0 360 40" role="img" aria-label="Policy loss: the difference and its 95% ranges"><line class="zero" x1="266.0" x2="266.0" y1="2" y2="38"/><text x="0" y="14">games</text><text x="48" y="14">−0.008 to 0.000</text><line class="range" x1="302.5" x2="264.9" y1="10" y2="10"/><circle class="at" cx="283.1" cy="10" r="4"/><text x="0" y="34">seeds</text><text x="48" y="34">−0.016 to +0.008</text><line class="range" x1="344.2" x2="228.6" y1="30" y2="30"/><circle class="at" cx="283.1" cy="30" r="4"/></svg><small>No clear difference · p = 0.484</small></div></section><p><small>Value loss: not compared, as not both learn the value.</small></p><h2>Progress</h2><section class="charts"><figure><figcaption><h3>Finds the move</h3><p>New games. Higher is better.</p></figcaption><ul class="legend"><li><i class="c0"></i>b2</li><li><i class="c1"></i>practice-baseline</li></ul><div class="plot" data-chart="{&quot;steps&quot;: [50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000], &quot;x&quot;: [59.3, 74.6, 89.9, 105.2, 120.5, 135.8, 151.1, 166.4, 181.7, 197.0, 212.3, 227.6, 242.9, 258.2, 273.5, 288.8, 304.1, 319.4, 334.7, 350.0], &quot;lines&quot;: [[&quot;b2&quot;, &quot;c0&quot;, &quot;16.9%&quot;, &quot;18.7%&quot;, &quot;19.6%&quot;, &quot;20.6%&quot;, &quot;20.7%&quot;, &quot;21.1%&quot;, &quot;22.2%&quot;, &quot;22.0%&quot;, &quot;22.4%&quot;, &quot;22.8%&quot;, &quot;23.2%&quot;, &quot;23.4%&quot;, &quot;23.9%&quot;, &quot;24.0%&quot;, &quot;23.9%&quot;, &quot;24.1%&quot;, &quot;24.5%&quot;, &quot;24.5%&quot;, &quot;24.5%&quot;, &quot;24.5%&quot;], [&quot;practice-baseline&quot;, &quot;c1&quot;, &quot;16.9%&quot;, &quot;18.8%&quot;, &quot;19.8%&quot;, &quot;20.7%&quot;, &quot;20.9%&quot;, &quot;21.3%&quot;, &quot;21.9%&quot;, &quot;22.0%&quot;, &quot;22.6%&quot;, &quot;22.8%&quot;, &quot;23.1%&quot;, &quot;23.2%&quot;, &quot;23.8%&quot;, &quot;23.6%&quot;, &quot;23.6%&quot;, &quot;24.2%&quot;, &quot;24.2%&quot;, &quot;24.3%&quot;, &quot;24.4%&quot;, &quot;24.4%&quot;]]}"><svg viewBox="0 0 360 210" role="img" aria-label="Finds the move, by step"><line class="grid" x1="44" x2="350" y1="186.0" y2="186.0"/><text x="38" y="190.0" text-anchor="end">0%</text><line class="grid" x1="44" x2="350" y1="127.3" y2="127.3"/><text x="38" y="131.3" text-anchor="end">10%</text><line class="grid" x1="44" x2="350" y1="68.7" y2="68.7"/><text x="38" y="72.7" text-anchor="end">20%</text><line class="grid" x1="44" x2="350" y1="10.0" y2="10.0"/><text x="38" y="14.0" text-anchor="end">30%</text><text x="44.0" y="204" text-anchor="middle">0</text><text x="197.0" y="204" text-anchor="middle">500</text><text x="350.0" y="204" text-anchor="end">1,000</text><polyline class="c0 faint" points="59.3,87.1 74.6,77.1 89.9,74.3 105.2,66.8 120.5,63.1 135.8,67.1 151.1,61.0 166.4,59.4 181.7,54.7 197.0,52.9 212.3,51.8 227.6,50.6 242.9,48.0 258.2,47.2 273.5,44.6 288.8,43.9 304.1,44.0 319.4,44.1 334.7,43.8 350.0,44.3"/><polyline class="c0 faint" points="59.3,85.3 74.6,77.0 89.9,68.3 105.2,63.0 120.5,59.8 135.8,62.3 151.1,53.7 166.4,56.1 181.7,53.3 197.0,52.3 212.3,49.5 227.6,50.4 242.9,47.1 258.2,47.5 273.5,48.9 288.8,46.1 304.1,42.8 319.4,42.0 334.7,42.2 350.0,42.7"/><polyline class="c0 faint" points="59.3,91.1 74.6,77.0 89.9,71.4 105.2,66.7 120.5,64.9 135.8,60.0 151.1,54.1 166.4,55.0 181.7,54.9 197.0,52.7 212.3,49.1 227.6,47.6 242.9,44.9 258.2,39.6 273.5,39.8 288.8,43.3 304.1,40.6 319.4,39.3 334.7,40.4 350.0,39.6"/><polyline class="c0 faint" points="59.3,87.6 74.6,77.0 89.9,70.0 105.2,65.1 120.5,66.3 135.8,62.2 151.1,57.4 166.4,55.6 181.7,52.4 197.0,53.8 212.3,48.5 227.6,49.5 242.9,42.9 258.2,45.1 273.5,48.7 288.8,45.1 304.1,41.6 319.4,41.6 334.7,41.3 350.0,41.5"/><polyline class="c0 faint" points="59.3,82.3 74.6,74.0 89.9,71.4 105.2,63.3 120.5,67.4 135.8,60.5 151.1,52.7 166.4,59.2 181.7,56.1 197.0,50.8 212.3,50.2 227.6,46.1 242.9,46.2 258.2,45.1 273.5,47.3 288.8,44.3 304.1,43.4 319.4,45.1 334.7,44.9 350.0,44.5"/><polyline class="c1 faint" points="59.3,87.8 74.6,77.5 89.9,72.0 105.2,66.7 120.5,65.8 135.8,66.8 151.1,62.4 166.4,58.9 181.7,53.1 197.0,55.3 212.3,48.9 227.6,51.2 242.9,48.3 258.2,50.1 273.5,47.8 288.8,44.9 304.1,43.8 319.4,46.6 334.7,46.0 350.0,45.8"/><polyline class="c1 faint" points="59.3,83.8 74.6,74.9 89.9,67.4 105.2,62.8 120.5,61.8 135.8,58.4 151.1,55.1 166.4,57.2 181.7,50.8 197.0,51.4 212.3,53.1 227.6,49.6 242.9,44.1 258.2,47.9 273.5,47.5 288.8,44.2 304.1,45.2 319.4,43.9 334.7,44.3 350.0,43.9"/><polyline class="c1 faint" points="59.3,90.5 74.6,78.0 89.9,70.8 105.2,66.6 120.5,62.2 135.8,59.7 151.1,59.3 166.4,59.7 181.7,56.0 197.0,51.8 212.3,52.9 227.6,51.3 242.9,48.0 258.2,46.4 273.5,46.3 288.8,45.1 304.1,42.8 319.4,42.8 334.7,42.7 350.0,42.6"/><polyline class="c1 faint" points="59.3,87.4 74.6,73.6 89.9,70.2 105.2,62.8 120.5,62.8 135.8,59.9 151.1,54.5 166.4,52.5 181.7,49.7 197.0,50.4 212.3,47.9 227.6,47.4 242.9,43.1 258.2,44.2 273.5,44.5 288.8,40.6 304.1,42.6 319.4,39.7 334.7,39.7 350.0,39.1"/><polyline class="c1 faint" points="59.3,83.5 74.6,74.8 89.9,70.0 105.2,64.4 120.5,65.2 135.8,59.1 151.1,55.0 166.4,56.8 181.7,56.5 197.0,53.4 212.3,50.3 227.6,50.4 242.9,49.4 258.2,47.8 273.5,51.7 288.8,44.1 304.1,45.0 319.4,44.2 334.7,42.4 350.0,43.0"/><polyline class="c0" points="59.3,86.7 74.6,76.4 89.9,71.1 105.2,65.0 120.5,64.3 135.8,62.4 151.1,55.8 166.4,57.1 181.7,54.3 197.0,52.5 212.3,49.8 227.6,48.9 242.9,45.8 258.2,44.9 273.5,45.8 288.8,44.6 304.1,42.5 319.4,42.4 334.7,42.5 350.0,42.5"/><circle class="c0" cx="350.0" cy="42.5" r="3"/><polyline class="c1" points="59.3,86.6 74.6,75.8 89.9,70.1 105.2,64.6 120.5,63.6 135.8,60.8 151.1,57.3 166.4,57.0 181.7,53.2 197.0,52.5 212.3,50.6 227.6,50.0 242.9,46.6 258.2,47.3 273.5,47.6 288.8,43.8 304.1,43.9 319.4,43.4 334.7,43.0 350.0,42.9"/><circle class="c1" cx="350.0" cy="42.9" r="3"/><line class="cross" y1="10" y2="186"/></svg><div class="tip" hidden></div></div></figure><figure><figcaption><h3>Policy loss</h3><p>New games. Lower is better.</p></figcaption><ul class="legend"><li><i class="c0"></i>b2</li><li><i class="c1"></i>practice-baseline</li></ul><div class="plot" data-chart="{&quot;steps&quot;: [50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000], &quot;x&quot;: [59.3, 74.6, 89.9, 105.2, 120.5, 135.8, 151.1, 166.4, 181.7, 197.0, 212.3, 227.6, 242.9, 258.2, 273.5, 288.8, 304.1, 319.4, 334.7, 350.0], &quot;lines&quot;: [[&quot;b2&quot;, &quot;c0&quot;, &quot;2.912&quot;, &quot;2.843&quot;, &quot;2.796&quot;, &quot;2.765&quot;, &quot;2.749&quot;, &quot;2.724&quot;, &quot;2.703&quot;, &quot;2.689&quot;, &quot;2.677&quot;, &quot;2.665&quot;, &quot;2.650&quot;, &quot;2.642&quot;, &quot;2.625&quot;, &quot;2.624&quot;, &quot;2.614&quot;, &quot;2.603&quot;, &quot;2.597&quot;, &quot;2.598&quot;, &quot;2.598&quot;, &quot;2.598&quot;], [&quot;practice-baseline&quot;, &quot;c1&quot;, &quot;2.915&quot;, &quot;2.848&quot;, &quot;2.801&quot;, &quot;2.764&quot;, &quot;2.747&quot;, &quot;2.722&quot;, &quot;2.704&quot;, &quot;2.691&quot;, &quot;2.677&quot;, &quot;2.668&quot;, &quot;2.655&quot;, &quot;2.643&quot;, &quot;2.627&quot;, &quot;2.627&quot;, &quot;2.620&quot;, &quot;2.607&quot;, &quot;2.600&quot;, &quot;2.601&quot;, &quot;2.602&quot;, &quot;2.602&quot;]]}"><svg viewBox="0 0 360 210" role="img" aria-label="Policy loss, by step"><line class="grid" x1="44" x2="350" y1="186.0" y2="186.0"/><text x="38" y="190.0" text-anchor="end">2.5</text><line class="grid" x1="44" x2="350" y1="150.8" y2="150.8"/><text x="38" y="154.8" text-anchor="end">2.6</text><line class="grid" x1="44" x2="350" y1="115.6" y2="115.6"/><text x="38" y="119.6" text-anchor="end">2.7</text><line class="grid" x1="44" x2="350" y1="80.4" y2="80.4"/><text x="38" y="84.4" text-anchor="end">2.8</text><line class="grid" x1="44" x2="350" y1="45.2" y2="45.2"/><text x="38" y="49.2" text-anchor="end">2.9</text><line class="grid" x1="44" x2="350" y1="10.0" y2="10.0"/><text x="38" y="14.0" text-anchor="end">3</text><text x="44.0" y="204" text-anchor="middle">0</text><text x="197.0" y="204" text-anchor="middle">500</text><text x="350.0" y="204" text-anchor="end">1,000</text><polyline class="c0 faint" points="59.3,41.6 74.6,61.0 89.9,79.3 105.2,92.6 120.5,98.0 135.8,101.3 151.1,113.9 166.4,118.5 181.7,121.2 197.0,126.1 212.3,134.0 227.6,134.8 242.9,141.2 258.2,139.6 273.5,146.0 288.8,148.4 304.1,149.5 319.4,148.5 334.7,148.6 350.0,148.8"/><polyline class="c0 faint" points="59.3,41.8 74.6,62.6 89.9,83.8 105.2,94.6 120.5,102.4 135.8,109.1 151.1,117.7 166.4,120.1 181.7,127.1 197.0,130.8 212.3,135.5 227.6,138.1 242.9,145.3 258.2,142.2 273.5,147.5 288.8,151.2 304.1,153.3 319.4,153.7 334.7,154.2 350.0,154.2"/><polyline class="c0 faint" points="59.3,37.0 74.6,62.6 89.9,80.6 105.2,92.0 120.5,96.7 135.8,106.0 151.1,115.2 166.4,123.1 181.7,123.6 197.0,130.2 212.3,131.5 227.6,137.3 242.9,142.1 258.2,146.0 273.5,149.5 288.8,152.7 304.1,156.1 319.4,155.7 334.7,155.3 350.0,155.7"/><polyline class="c0 faint" points="59.3,41.3 74.6,69.5 89.9,82.6 105.2,95.1 120.5,97.6 135.8,109.0 151.1,110.0 166.4,118.0 181.7,125.3 197.0,124.0 212.3,129.9 227.6,133.8 242.9,140.1 258.2,142.2 273.5,143.3 288.8,148.9 304.1,150.9 319.4,150.6 334.7,150.4 350.0,150.3"/><polyline class="c0 faint" points="59.3,42.4 74.6,71.4 89.9,82.6 105.2,90.0 120.5,96.3 135.8,109.7 151.1,116.6 166.4,118.5 181.7,121.8 197.0,127.9 212.3,134.5 227.6,136.8 242.9,141.3 258.2,141.5 273.5,143.5 288.8,147.3 304.1,150.2 319.4,148.6 334.7,148.7 350.0,148.6"/><polyline class="c1 faint" points="59.3,39.1 74.6,60.6 89.9,77.2 105.2,91.5 120.5,96.4 135.8,100.8 151.1,111.0 166.4,118.4 181.7,122.2 197.0,124.8 212.3,130.8 227.6,131.7 242.9,137.7 258.2,136.4 273.5,140.3 288.8,144.7 304.1,146.3 319.4,145.9 334.7,145.9 350.0,146.1"/><polyline class="c1 faint" points="59.3,41.0 74.6,61.4 89.9,81.7 105.2,96.8 120.5,102.9 135.8,110.8 151.1,118.3 166.4,118.0 181.7,126.7 197.0,130.7 212.3,130.9 227.6,135.2 242.9,143.9 258.2,142.3 273.5,143.0 288.8,147.8 304.1,151.9 319.4,151.6 334.7,151.7 350.0,151.7"/><polyline class="c1 faint" points="59.3,35.6 74.6,63.1 89.9,77.1 105.2,91.4 120.5,98.1 135.8,103.6 151.1,114.0 166.4,118.0 181.7,120.7 197.0,126.1 212.3,129.0 227.6,136.1 242.9,141.2 258.2,142.9 273.5,148.0 288.8,150.5 304.1,153.1 319.4,152.2 334.7,151.7 350.0,152.2"/><polyline class="c1 faint" points="59.3,39.1 74.6,67.2 89.9,82.8 105.2,94.5 120.5,100.1 135.8,111.8 151.1,110.9 166.4,118.9 181.7,127.6 197.0,127.0 212.3,132.8 227.6,136.5 242.9,141.4 258.2,142.5 273.5,144.1 288.8,148.9 304.1,151.7 319.4,151.0 334.7,150.8 350.0,150.7"/><polyline class="c1 faint" points="59.3,45.0 74.6,64.7 89.9,82.2 105.2,90.8 120.5,98.2 135.8,111.3 151.1,116.2 166.4,120.9 181.7,121.8 197.0,126.5 212.3,133.6 227.6,138.8 242.9,142.0 258.2,142.9 273.5,144.1 288.8,149.8 304.1,150.9 319.4,151.1 334.7,150.4 350.0,150.6"/><polyline class="c0" points="59.3,40.8 74.6,65.4 89.9,81.8 105.2,92.8 120.5,98.2 135.8,107.0 151.1,114.7 166.4,119.6 181.7,123.8 197.0,127.8 212.3,133.1 227.6,136.1 242.9,142.0 258.2,142.3 273.5,145.9 288.8,149.7 304.1,152.0 319.4,151.4 334.7,151.4 350.0,151.5"/><circle class="c0" cx="350.0" cy="151.5" r="3"/><polyline class="c1" points="59.3,40.0 74.6,63.4 89.9,80.2 105.2,93.0 120.5,99.2 135.8,107.7 151.1,114.1 166.4,118.8 181.7,123.8 197.0,127.0 212.3,131.4 227.6,135.6 242.9,141.2 258.2,141.4 273.5,143.9 288.8,148.3 304.1,150.8 319.4,150.4 334.7,150.1 350.0,150.2"/><circle class="c1" cx="350.0" cy="150.2" r="3"/><line class="cross" y1="10" y2="186"/></svg><div class="tip" hidden></div></div></figure></section><h2>Differences</h2><div class="wide"><table><thead><tr><th>Setting</th><th>b2</th><th>practice-baseline</th></tr></thead><tbody><tr><td>Board bias</td><td>True</td><td>–</td></tr><tr><td>Seeds</td><td>1, 2, 3, 4, 5</td><td>1, 2, 3, 4, 5</td></tr><tr><td>Data</td><td>60f5ad378c51</td><td>60f5ad378c51</td></tr><tr><td>Benchmark</td><td>41071f97722b</td><td>41071f97722b</td></tr></tbody></table></div><details><summary>What the words mean</summary><dl><dt>Position</dt><dd>One moment in a game, as the side to move sees it, and the move that was played in it. Every average in a report is over positions, and each one counts the same.</dd><dt>Training games</dt><dd>The games that the network learns from.</dd><dt>New games</dt><dd>The games that it never learns from: about 1 in 20, chosen by a hash of their moves. All seeds and all networks have the same ones. They come from the same bots as the training games, so they do not show how it does in other kinds of positions.</dd><dt>Step</dt><dd>One change of the network, after looking at one batch of positions from the training games.</dd><dt>Epoch</dt><dd>Once through all positions of the training games, in a new order every time. So 1,000 steps with batches of 512 from 110,000 positions are 4.7 epochs.</dd><dt>After step N</dt><dd>The network as it is after that many steps, and as it would play then. It is measured with positions of the new games, always the same ones: all of them, or a sample if there are more than the setting says. And with as many of the training games. The comparison at the end is always with all new games.</dd><dt>While training</dt><dd>The same losses, but of the batches it was learning from, and averaged over all steps since the last measurement. So it is a little behind. The network also works differently in training: batch normalization uses the averages of the batch, and not those it has collected.</dd><dt>Policy loss</dt><dd>How surprised the network is by the move to learn. In one position it is −Σ t(m) · ln p(m), over all legal moves m. Here p(m) is the chance that the network gives the move, and t(m) is how often to play it. In all data so far, t is 1 for the move that was played and else 0, so the loss is −ln p(the move played). A search or a teacher could give several moves a share. 0 is perfect. A loss of 2.3 is as good as choosing among 10 moves by chance, and 1.6 among 5.</dd><dt>Any move</dt><dd>The policy loss of a player who gives every legal move the same chance: the average of ln(how many legal moves). Who is not below that has learned nothing.</dd><dt>Value loss</dt><dd>How surprised the network is by the end of the game. In one position it is −Σ r(x) · ln q(x), over win, draw and loss for the side to move. Here q(x) is the chance that the network gives it, and r(x) is 1 for what happened and else 0. Positions of games without a result are left out.</dd><dt>Always the same</dt><dd>The value loss of always giving the same three chances: how often positions of these games end in a win, draw and loss.</dd><dt>Total loss</dt><dd>What training makes smaller: policy loss + w · value loss, with w the &quot;value weight&quot; in the settings. With w = 0, the network only learns moves. Each of the two is an average over the positions of the batch that have something to learn for it. Weight decay is not part of the loss: at each step, AdamW also shrinks every weight by the learning rate times the &quot;weight decay&quot;, except for biases and normalization.</dd><dt>Finds the move</dt><dd>In how many of the positions the network&#x27;s first choice is the move that was played. A position can have several good moves, so nobody gets 100%.</dd><dt>Checks</dt><dd>Rules of thumb, the same for every run, all about losses:
+
+- Against “any move” and “always the same”: how much lower the loss on new games is than that of a player who knows nothing. If it is hardly lower, the network has learned nothing.
+- New against training games: how much higher the loss is on games it has never seen. A large gap means that it learns its games by heart.
+- Rise since its best: how much higher the loss on new games is now than at its best step. Averages over three measurements, as a single one can be low by chance. If it rises, training was too long for this much data.
+- Measured against while training: only shown if it is too high. Then the averages that batch normalization collected are off.</dd><dt>Rating</dt><dd>How strong it plays, from 400 games against bots of about its strength. 100 points more means 64% of the points in games against each other. Only differences mean something: code-beginner has 100 by definition, and it says nothing about the ratings of people. The network plays its first choice, without a search. More is in evaluation/README.md.</dd><dt>Main measure</dt><dd>The rating. It is the one that decides which of two is better, and that is fixed before anybody looks. With many measures, one of them always looks good by chance. The others help to understand why, and are never called &quot;clearly&quot; better.</dd><dt>95% range</dt><dd>Where the real value probably is. If it was wrong, we would see a result like ours in fewer than 5 of 100 tries. A difference is clear if its range does not contain 0.</dd><dt>With other games</dt><dd>The range from the choice of games. We draw as many games again from those we have, some more than once, and look how much the result changes, 10,000 times (bootstrap). Whole games, since the positions of one are much alike. For ratings it is openings, with both games of each. It is about exactly these networks, and not about how they were trained. It takes the ratings of the bots as exact, which they are not. That adds about ±1 point between two groups of five that met nearly the same bots, and up to ±17 between two single networks that met others. We got that from `practice-baseline` and one other group, with the ratings of the bots calculated again from openings drawn with repetition, 300 times.</dd><dt>With other seeds</dt><dd>The range from the luck in training. The seed decides the first weights and the order of the positions. It is about the way of training, and so it is the one that counts for choosing between two ideas. For two groups of runs, it comes from a permutation test: if both were the same, every way to split the runs into two groups would be equally likely. For one run against a group, it is a prediction interval: how far one more run of the group could be from their average (Student&#x27;s t). That asks for much more than comparing two groups, as one run can always be a lucky one. It takes four seeds on each side, or one run against at least three. With fewer, nobody can say. The same seed on both sides is not treated as a pair: with five pairs, an exact test that only changes signs could never be clear (p is at least 0.06). If all seeds of a group have the same number, their spread is unknown, and one run is not compared with it.</dd><dt>p</dt><dd>Twice the chance to see a difference at least as large in this direction, if both ways to train were the same. Below 0.05 counts as clear.</dd><dt>Wilcoxon</dt><dd>A second opinion about the new games, for one network against another: the p of the signed-rank test. It looks at how many of the games one network does better in, and not at how much better in a single extreme one.</dd><dt>Baseline</dt><dd>The runs that every other run is compared with: a simple network, trained with several seeds. Its settings and results are in training/baselines/ in the repository.</dd><dt>Data</dt><dd>Two runs had the same data if the digest is the same. It is the SHA-256 of everything in the dataset: positions, legal moves, moves to learn, results, and where each game is from. Losses with other data do not compare, since some games are harder to guess than others.</dd><dt>Benchmark</dt><dd>The bots and openings that ratings come from. The fingerprint is the start of the SHA-256 of its files. Ratings from another one do not compare.</dd></dl></details><footer>Made 2027-01-02 05:19 UTC.</footer><script>// Shows the numbers under the pointer in the charts of a training report (report.py).
+for (const plot of document.querySelectorAll('.plot')) {
+  const { steps, x, lines } = JSON.parse(plot.dataset.chart);
+  const svg = plot.querySelector('svg');
+  const cross = plot.querySelector('.cross');
+  const tip = plot.querySelector('.tip');
+
+  const show = ({ clientX }) => {
+    const box = svg.getBoundingClientRect();
+    const scale = box.width / svg.viewBox.baseVal.width;
+    const at = (clientX - box.left) / scale;
+    let i = 0;
+    x.forEach((place, j) => {
+      if (Math.abs(place - at) < Math.abs(x[i] - at)) i = j;
+    });
+    cross.setAttribute('x1', x[i]);
+    cross.setAttribute('x2', x[i]);
+    cross.style.visibility = 'visible';
+    const rows = lines.map(([name, color, ...values]) => {
+      const row = document.createElement('div');
+      const key = document.createElement('i');
+      const value = document.createElement('b');
+      key.className = color;
+      value.textContent = values[i];
+      row.append(key, value, ` ${name}`);
+      return row;
+    });
+    tip.replaceChildren(`Step ${steps[i].toLocaleString('en')}`, ...rows);
+    tip.hidden = false;
+    // Next to the line, on the side with more room.
+    const left = x[i] * scale;
+    const beside = left > box.width / 2 ? left - tip.offsetWidth - 10 : left + 10;
+    tip.style.left = `${Math.max(0, Math.min(box.width - tip.offsetWidth, beside))}px`;
+  };
+  plot.addEventListener('pointermove', show);
+  plot.addEventListener('pointerdown', show);
+  plot.addEventListener('pointerleave', () => {
+    tip.hidden = true;
+    cross.style.visibility = 'hidden';
+  });
+}
+</script></body></html>

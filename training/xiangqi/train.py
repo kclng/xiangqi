@@ -78,7 +78,7 @@ class Settings:
                 raise ValueError(f"{name}: not below 0, and a number")
 
 
-def saved(settings: Settings) -> dict[str, Any]:
+def saved_settings(settings: Settings) -> dict[str, Any]:
     """The settings as a run saves them: new ones only when they are not at their default."""
     found = asdict(settings)
     for name in _NEWER:
@@ -212,7 +212,7 @@ class Run:
     def about(self) -> dict[str, Any]:
         """What a report says about a run, next to its measurements."""
         return {
-            "settings": saved(self.settings),
+            "settings": saved_settings(self.settings),
             "weights": sum(p.numel() for p in self.network.parameters()),
             "data": {
                 "games": self._games,
@@ -328,7 +328,7 @@ class Run:
         state = {
             "format": CHECKPOINT,
             "encoding": ENCODING,
-            "settings": saved(self.settings),
+            "settings": saved_settings(self.settings),
             "data": self._digest,
             "environment": environment(self.device),
             "step": self.step,
@@ -350,7 +350,7 @@ class Run:
         for name, ours in (
             ("format", CHECKPOINT),
             ("encoding", ENCODING),
-            ("settings", saved(self.settings)),
+            ("settings", saved_settings(self.settings)),
             ("data", self._digest),
         ):
             if saved[name] != ours:

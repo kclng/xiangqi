@@ -11,3 +11,6 @@ web/src/speed/networks/*.json
 
 # Written by training/xiangqi/results.py.
 training/baselines/*.json
+
+# Written by training/xiangqi/compare.py.
+docs/pretraining-results/*.html
