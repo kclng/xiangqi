@@ -177,19 +177,42 @@ def write_baseline(side: Side, about: str, folder: Path = BASELINES) -> Path:
 
 
 def read_baseline(path: Path) -> Side:
-    content = read_json(path)
-    if content["format"] != FORMAT:
-        raise ResultError(f"{path}: {content['format']}, not {FORMAT}")
-    runs = [Result(**run) for run in content["runs"]]
-    name, settings, data = (content[key] for key in ("name", "settings", "data"))
-    settings = with_added(settings)
-    return Side(name, settings, data, runs, content["sample"], content["about"])
+    try:
+        content = read_json(path)
+        if content["format"] != FORMAT:
+            raise ResultError(f"{path}: {content['format']}, not {FORMAT}")
+        runs = [Result(**run) for run in content["runs"]]
+        name, settings, data = (content[key] for key in ("name", "settings", "data"))
+        settings = with_added(settings)
+        side = Side(name, settings, data, runs, content["sample"], content["about"])
+        if not isinstance(data["digest"], str):
+            raise TypeError("the digest is no text")
+        return side
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
+        # ResultError is a ValueError, and stays as it is.
+        if isinstance(error, ResultError):
+            raise
+        raise ResultError(f"{path}: not a baseline ({type(error).__name__}: {error})") from error
 
 
 def baseline_for(digest: str, folder: Path = BASELINES) -> Side | None:
-    """The one that was trained with the same data, if there is one."""
-    sides = (read_baseline(path) for path in sorted(folder.glob("*.json")))
-    return next((side for side in sides if side.data["digest"] == digest), None)
+    """The one that was trained with the same data, if there is one.
+
+    A broken file for other data does not stop it from finding this one. If none fits and one is
+    broken, that one might have been it: that is an error, and not "there is none".
+    """
+    broken = []
+    for path in sorted(folder.glob("*.json")):
+        try:
+            side = read_baseline(path)
+        except ResultError as error:
+            broken.append(str(error))
+            continue
+        if side.data["digest"] == digest:
+            return side
+    if broken:
+        raise ResultError("; ".join(broken))
+    return None
 
 
 def source_text(source: dict[str, Any]) -> str:

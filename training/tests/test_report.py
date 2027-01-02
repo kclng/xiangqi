@@ -17,6 +17,7 @@ from xiangqi.experiment import (
     RATING,
     VALUE,
     compare,
+    device_option,
     rating_of,
     read_experiment,
     train_command,
@@ -27,6 +28,7 @@ from xiangqi.report import (
     RunLog,
     cards,
     checks,
+    compare_all,
     experiment_page,
     experiment_text,
     page,
@@ -39,6 +41,7 @@ from xiangqi.results import (
     BASELINES,
     MEASURED,
     ResultError,
+    baseline_for,
     read_baseline,
     read_side,
     write_baseline,
@@ -216,9 +219,10 @@ def an_experiment(root: Path, arms: dict[str, list[Path]], baseline: str, **more
     """Its file, with run folders from `root`."""
     digest = json.loads((next(iter(arms.values()))[0] / "run.json").read_text("utf-8"))
     content = {
+        "format": 1,
         "name": "made-up",
         "question": "Does <anything> help?",
-        "data": "data/made-up.npz",
+        "data": ["data/made-up.npz"],
         "digest": digest["data"]["digest"],
         "baseline": baseline,
         "arms": [
@@ -483,7 +487,17 @@ def test_an_experiment_shows_every_arm_against_one_baseline(tmp_path):
     assert text.count('class="arm" id="arm-good" open') == 1 and text.count(" open>") == 1
     assert "Against base: good: clearly better" in text
     assert "one: " in experiment_text(experiment) and "pair: " in experiment_text(experiment)
-    assert "With 3 arms, 3 in 20 can look clear by chance." in text
+    # All three have the seeds for a verdict, so any of them can be clear by chance.
+    assert "3 arms can be called clear." in text and "is up to 3 in 20." in text
+    # Only the rating has a verdict, also in the text.
+    said = experiment_text(experiment)
+    assert "Clearly better" in said and "Policy loss" in said
+    assert not any(
+        word in line
+        for line in said.splitlines()
+        if line.startswith("Policy")
+        for word in ("Better", "Worse", "Clearly")
+    )
     assert "1 seed" in text and "Seed 9: the whole run" in text
     assert "Does &lt;anything&gt; help?" in text
 
@@ -517,12 +531,28 @@ def test_an_unrated_arm_still_shows_its_losses(tmp_path):
 def test_a_run_can_be_trained_again_from_what_it_says(tmp_path):
     (tmp_path / "runs").mkdir()
     run = a_run(tmp_path / "runs" / "first", 3, fp16=True)
-    command = train_command(run, "data/x.npz", tmp_path)
-    assert command.startswith("python -m xiangqi.train runs/first data/x.npz --steps 100 ")
+    command = train_command(run, ["data/x.npz", "data/y.npz"], tmp_path)
+    # Into a new folder: in its own, it would only go on from where it ended.
+    start = "python -m xiangqi.train runs/first-again data/x.npz data/y.npz --steps 100 "
+    assert command.startswith(start)
     assert (
         "--seed 3" in command and "--precision fp16" in command and "--value-weight 1.0" in command
     )
     assert command.endswith("--device cpu --every 10 --sample 64")
+    # A run's environment names the card, and --device wants what torch calls it.
+    assert [device_option(x) for x in ("cpu", "Tesla T4", "NVIDIA GeForce RTX 5090")] == [
+        "cpu",
+        "cuda",
+        "cuda",
+    ]
+    change(run / "run.json", "parts", to=[{"from": 0, "environment": {"device": "Tesla T4"}}])
+    assert "--device cuda " in train_command(run, ["data/x.npz"], tmp_path)
+    # A flag that is off is left out, as `--x False` would be read as on.
+    change(run / "run.json", "settings", "bf16", to=False)
+    change(run / "run.json", "settings", "shuffle", to=False)
+    assert "shuffle" not in train_command(run, ["data/x.npz"], tmp_path)
+    change(run / "run.json", "settings", "shuffle", to=True)
+    assert " --shuffle " in train_command(run, ["data/x.npz"], tmp_path)
 
 
 def test_a_broken_baseline_does_not_stop_a_run(tmp_path, monkeypatch):
@@ -533,4 +563,84 @@ def test_a_broken_baseline_does_not_stop_a_run(tmp_path, monkeypatch):
 
     monkeypatch.setattr(report, "baseline_for", broken)
     run = a_run(tmp_path / "run", 1)
-    assert "no baseline for this data" in write_report(run).read_text("utf-8")
+    # Not "there is none": there may be one, and it is broken.
+    assert "The baselines could not be read: broken" in write_report(run).read_text("utf-8")
+
+    # One that reads, but breaks what compares with it.
+    def wrong(digest):
+        side = read_side([a_run(tmp_path / "other", 2)], "wrong")
+        side.runs[0].games["0" * 16] = [1.0]
+        return side
+
+    monkeypatch.setattr(report, "baseline_for", wrong)
+    assert "The baseline wrong could not be compared with" in write_report(run).read_text()
+
+
+def test_one_broken_baseline_file_does_not_hide_the_others(tmp_path):
+    good = read_side([a_run(tmp_path / "good", 1)])
+    (tmp_path / "baselines").mkdir()
+    write_baseline(good, "made up", tmp_path / "baselines")
+    (tmp_path / "baselines" / "a-broken.json").write_text(
+        '{"format": "baseline-v1", "runs": 3}', "utf-8"
+    )
+    assert baseline_for(good.data["digest"], tmp_path / "baselines").name == good.name
+    with pytest.raises(ResultError, match=r"a-broken\.json: not a baseline"):
+        baseline_for("1" * 64, tmp_path / "baselines")
+
+
+def test_an_experiment_file_that_is_wrong_says_so(tmp_path):
+    base = [a_run(tmp_path / f"base-{seed}", seed) for seed in (1, 2)]
+    new = [a_run(tmp_path / "new", 3)]
+    path = an_experiment(tmp_path, {"base": base, "new": new}, "base")
+    good = json.loads(path.read_text("utf-8"))
+    for key, value, said in (
+        ("format", 2, "format 2, not 1"),
+        ("data", "data/made-up.npz", "data is a list of files"),
+        ("arms", {"base": []}, "arms are a list"),
+        ("arms", [{"name": "base", "runs": "base-1"}], "arms are a list"),
+        ("name", 3, "name is a text"),
+    ):
+        path.write_text(json.dumps({**good, key: value}), "utf-8")
+        with pytest.raises(ResultError, match=said):
+            read_experiment(path, tmp_path)
+    twice = {"base": base, "new": [*new, base[0]]}
+    with pytest.raises(ResultError, match="base-1 is in two arms"):
+        read_experiment(an_experiment(tmp_path, twice, "base"), tmp_path)
+    many = {"base": base, **{f"arm {i}": [a_run(tmp_path / f"many-{i}", 10 + i)] for i in range(8)}}
+    with pytest.raises(ResultError, match="at most 7 arms"):
+        read_experiment(an_experiment(tmp_path, many, "base"), tmp_path)
+
+
+def test_an_experiment_checks_its_data_where_it_is(tmp_path, monkeypatch):
+    base = [a_run(tmp_path / f"base-{seed}", seed) for seed in (1, 2)]
+    path = an_experiment(tmp_path, {"base": base, "new": [a_run(tmp_path / "new", 3)]}, "base")
+    assert not read_experiment(path, tmp_path).data_checked
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "made-up.npz").write_bytes(b"")
+    monkeypatch.setattr(experiment_module, "_data_digest", lambda paths: "0" * 64)
+    assert read_experiment(path, tmp_path).data_checked
+    monkeypatch.setattr(experiment_module, "_data_digest", lambda paths: "1" * 64)
+    with pytest.raises(ResultError, match="not the data of its digest"):
+        read_experiment(path, tmp_path)
+
+
+def test_arms_keep_links_of_their_own(tmp_path):
+    base = [a_run(tmp_path / f"base-{seed}", seed) for seed in (1, 2)]
+    arms = {"base": base, "a b": [a_run(tmp_path / "ab", 3)], "a-b": [a_run(tmp_path / "a-b", 4)]}
+    text = experiment_page(read_experiment(an_experiment(tmp_path, arms, "base"), tmp_path), NOW)
+    assert 'id="arm-a-b"' in text and 'id="arm-a-b-2"' in text and 'href="#arm-a-b-2"' in text
+
+
+def test_the_table_says_what_does_not_compare(tmp_path):
+    base = [a_run(tmp_path / f"base-{seed}", seed) for seed in (1, 2, 3)]
+    other = a_run(tmp_path / "other", 4)
+    change(other / "strength.json", "fingerprint", to="another")
+    unfinished = a_run(tmp_path / "unfinished", 5)
+    (unfinished / "unseen.json").unlink()
+    arms = {"base": base, "other": [other], "unfinished": [unfinished]}
+    experiment = read_experiment(an_experiment(tmp_path, arms, "base"), tmp_path)
+    found = compare_all(experiment)
+    text = experiment_page(experiment, NOW, found)
+    assert "other benchmark" in text and "unfinished: sample" in text
+    # The rating of "other" cannot be called clear, and "unfinished" is compared on it alone.
+    assert "1 arms" not in text and "up to 1 time in 20" in text

@@ -348,6 +348,13 @@ polyline.c8 {
   text-align: left;
   background: var(--page);
 }
+/* A long name wraps, rather than taking the whole width of a phone. */
+.summary td:first-child {
+  white-space: normal;
+  min-width: 7em;
+  max-width: 11em;
+  overflow-wrap: anywhere;
+}
 .summary small {
   display: block;
   font-size: 11px;

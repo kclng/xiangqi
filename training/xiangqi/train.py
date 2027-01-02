@@ -85,12 +85,14 @@ PRECISIONS = ("32", "bf16", "fp16")
 
 
 def choose_precision(device: torch.device) -> str:
-    """For `--precision auto`: the fastest, and never below 16 bits (Kevin).
+    """For `--precision auto`, never below 16 bits (Kevin).
 
     A processor without instructions for 16 bits, as the server's, is fastest in 32: there, bf16
-    took 2 to 3 times and fp16 25 times as long. Graphics cards from the A100 and RTX 30 on
-    (compute capability 8) have bf16; older ones, such as the T4 (7.5), only fp16, which needs a
-    scaled loss but learned as well in a small test (`training/experiments/formats.json`).
+    took 2 to 3 times and fp16 25 times as long. On graphics cards, 16 bits is expected to be
+    faster, but that is not measured here yet. From the A100 and RTX 30 on (compute capability 8)
+    they have bf16; older ones, such as the T4 (7.5), only fp16, which needs a scaled loss. In a
+    small test (`training/experiments/formats.json`, 200 steps and 1 or 2 seeds) neither was found
+    to learn differently from 32 bits, which with so few seeds says little.
     """
     if device.type != "cuda":
         return "32"
@@ -530,17 +532,25 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("folder", type=Path, help="for the checkpoint, the log and the network")
     parser.add_argument("data", type=Path, nargs="+", help="from `python -m xiangqi.dataset`")
     for field in fields(Settings):
-        if field.name not in PRECISIONS:
-            name = f"--{field.name.replace('_', '-')}"
+        if field.name in PRECISIONS:
+            continue
+        name = f"--{field.name.replace('_', '-')}"
+        if isinstance(field.default, bool):
+            # A flag: with type=bool, `--x False` would be true.
+            parser.add_argument(name, action="store_true")
+        else:
             parser.add_argument(name, type=type(field.default), default=field.default)
-    parser.add_argument(
+    # Only one of them: two would otherwise be decided by the order they are in.
+    formats = parser.add_mutually_exclusive_group()
+    formats.add_argument(
         "--precision",
         choices=("auto", *PRECISIONS),
         default="auto",
-        help="what to calculate in: auto is the fastest for the device, and 32 on a processor",
+        help="what to calculate in. auto: 32 bits on a processor, bf16 on a graphics card that "
+        "has it, fp16 on one that does not",
     )
     for short in ("bf16", "fp16"):
-        parser.add_argument(
+        formats.add_argument(
             f"--{short}",
             dest="precision",
             action="store_const",

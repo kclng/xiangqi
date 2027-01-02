@@ -16,6 +16,7 @@ from typing import Any, NamedTuple
 
 import numpy as np
 
+from .dataset import join, load
 from .pages import decimals, percent, whole
 from .results import (
     Result,
@@ -72,16 +73,26 @@ class Comparison:
     def is_better(self) -> bool:
         return (self.other_games.value > 0) == self.measure.higher_is_better
 
+    @property
+    def state(self) -> str:
+        """The one place that decides: "unclear" with other games; with them clear, but "few
+        seeds" for a test with other seeds, or "unclear with seeds"; or "clear"."""
+        if not self.other_games.is_clear:
+            return "unclear"
+        if self.other_seeds is None:
+            return "few seeds"
+        return "clear" if self.other_seeds.is_clear else "unclear with seeds"
+
     def verdict(self) -> str:
         which = "better" if self.is_better else "worse"
-        if not self.other_games.is_clear:
-            return "No clear difference"
-        if self.other_seeds is None:
-            return f"{which.capitalize()}, but too few seeds"
-        if not self.other_seeds.is_clear:
-            return f"{which.capitalize()}, but not clear with other seeds"
-        # Only the main measure decides, and with several others one can look good by chance.
-        return f"Clearly {which}" if self.measure is RATING else which.capitalize()
+        said = {
+            "unclear": "No clear difference",
+            "few seeds": f"{which.capitalize()}, but too few seeds",
+            "unclear with seeds": f"{which.capitalize()}, but not clear with other seeds",
+            # Only the main measure decides, and with several others one can look good by chance.
+            "clear": f"Clearly {which}" if self.measure is RATING else which.capitalize(),
+        }
+        return said[self.state]
 
 
 class Compared(NamedTuple):
@@ -282,16 +293,25 @@ class Arm:
     folders: list[Path] | None
 
 
+# Each arm has a color of its own on the page, and there are no more that look different enough.
+MOST_ARMS = 7
+# Of experiment files. Another one is refused rather than read wrong.
+EXPERIMENT_FORMAT = 1
+
+
 @dataclass(frozen=True)
 class Experiment:
     name: str
     question: str
-    # Where the runs' data is, for the command that trains them again.
-    data: str
+    # Where the runs' data is, from the root of the repository, for the commands that train them
+    # again. Several files are joined, as `xiangqi.train` does.
+    data: list[str]
     baseline: Arm
     arms: list[Arm]
     # What the runs' folders are relative to.
     root: Path = REPOSITORY
+    # Whether the data files are here, and were found to be the runs' data.
+    data_checked: bool = False
 
     @property
     def all(self) -> list[Arm]:
@@ -299,18 +319,58 @@ class Experiment:
         return [self.baseline, *self.arms]
 
 
-_FIELDS = {"name", "question", "data", "digest", "baseline", "arms"}
+_FIELDS = {"format", "name", "question", "data", "digest", "baseline", "arms"}
+
+
+def _texts(value: Any) -> bool:
+    return isinstance(value, list) and bool(value) and all(isinstance(x, str) for x in value)
+
+
+def _check_fields(path: Path, content: Any) -> None:
+    """So that a file that is wrong says where, and is never half read."""
+    if not isinstance(content, dict) or set(content) != _FIELDS:
+        raise ResultError(f"{path}: an experiment has {', '.join(sorted(_FIELDS))}")
+    if content["format"] != EXPERIMENT_FORMAT:
+        raise ResultError(f"{path}: format {content['format']!r}, not {EXPERIMENT_FORMAT}")
+    for name in ("name", "question", "digest", "baseline"):
+        if not isinstance(content[name], str) or not content[name]:
+            raise ResultError(f"{path}: {name} is a text")
+    if not _texts(content["data"]):
+        raise ResultError(f"{path}: data is a list of files")
+    arms = content["arms"]
+    if not isinstance(arms, list) or not all(
+        isinstance(arm, dict)
+        and set(arm) == {"name", "runs"}
+        and isinstance(arm["name"], str)
+        and arm["name"]
+        and _texts(arm["runs"])
+        for arm in arms
+    ):
+        raise ResultError(f"{path}: arms are a list, each with a name and a list of runs")
+
+
+def _data_digest(paths: list[Path]) -> str | None:
+    """Of the data as training joins it, if all of it is here."""
+    if not all(path.exists() for path in paths):
+        return None
+    return join([load(path) for path in paths]).digest()
 
 
 def read_experiment(path: Path, root: Path = REPOSITORY) -> Experiment:
-    """From its file. Run folders are from the root of the repository."""
+    """From its file. Run folders and data are from the root of the repository."""
     content = read_json(path)
-    if not isinstance(content, dict) or set(content) != _FIELDS:
-        raise ResultError(f"{path}: an experiment has {', '.join(sorted(_FIELDS))}")
+    _check_fields(path, content)
     digest = content["digest"]
-    arms = []
+    found = _data_digest([root / name for name in content["data"]])
+    if found is not None and found != digest:
+        raise ResultError(f"{path}: its data files are not the data of its digest")
+    arms, seen = [], set()
     for each in content["arms"]:
         folders = [root / name for name in each["runs"]]
+        for folder in folders:
+            if folder.resolve() in seen:
+                raise ResultError(f"{path}: {folder.name} is in two arms, and counts only once")
+            seen.add(folder.resolve())
         side = read_side(folders, each["name"])
         if side.data["digest"] != digest:
             raise ResultError(
@@ -319,12 +379,14 @@ def read_experiment(path: Path, root: Path = REPOSITORY) -> Experiment:
             )
         arms.append(Arm(side, folders))
     names = [arm.side.name for arm in arms]
-    if len(set(names)) < len(names) or not arms:
+    if len(set(names)) < len(names):
         raise ResultError(f"{path}: arms need names, each its own")
     if content["baseline"] == "saved":
         saved = baseline_for(digest)
         if saved is None:
             raise ResultError(f"{path}: there is no saved baseline for this data")
+        if saved.name in names:
+            raise ResultError(f"{path}: an arm has the name of the saved baseline, {saved.name}")
         baseline = Arm(saved, None)
     elif content["baseline"] in names:
         baseline = arms.pop(names.index(content["baseline"]))
@@ -332,23 +394,70 @@ def read_experiment(path: Path, root: Path = REPOSITORY) -> Experiment:
         raise ResultError(f'{path}: the baseline is an arm\'s name, or "saved"')
     if not arms:
         raise ResultError(f"{path}: nothing to compare with the baseline")
-    data = content["data"]
-    return Experiment(content["name"], content["question"], data, baseline, arms, root)
+    if len(arms) > MOST_ARMS:
+        raise ResultError(
+            f"{path}: at most {MOST_ARMS} arms and the baseline, so that each has a color of its "
+            "own. Make two experiments."
+        )
+    return Experiment(
+        content["name"],
+        content["question"],
+        content["data"],
+        baseline,
+        arms,
+        root,
+        found is not None,
+    )
 
 
-def train_command(folder: Path, data: str, root: Path = REPOSITORY) -> str:
+def device_option(device: str) -> str:
+    """For `--device`, from what a run's environment says: there, a card is named, as "Tesla T4"."""
+    return device if device in ("cpu", "mps") else "cuda"
+
+
+def train_command(folder: Path, data: list[str], root: Path = REPOSITORY) -> str:
     """How to train a run again, with every setting, from the root of the repository: from what
-    the run itself says, so that it cannot differ from what was done."""
+    the run itself says, so that it cannot differ from what was done.
+
+    Into a new folder next to it: in its own, the command would only go on from its checkpoint.
+    """
     about: dict[str, Any] = json.loads((folder / "run.json").read_text("utf-8"))
-    words = ["python", "-m", "xiangqi.train", str(folder.relative_to(root)), data]
+    again = folder.parent / f"{folder.name}-again"
+    words = ["python", "-m", "xiangqi.train", str(again.relative_to(root)), *data]
     settings = about["settings"]
     for name, value in settings.items():
-        if name not in ("bf16", "fp16"):
-            words += [f"--{name.replace('_', '-')}", str(value)]
+        option = f"--{name.replace('_', '-')}"
+        if name in ("bf16", "fp16"):
+            continue
+        if isinstance(value, bool):
+            # A flag: `--x False` would be read as true.
+            words += [option] if value else []
+        else:
+            words += [option, str(value)]
     # What it calculated in, and not `auto`, which can choose otherwise on another machine.
     words += ["--precision", precision_of(settings)]
     last = about["parts"][-1]
-    words += ["--device", last["environment"]["device"]]
+    words += ["--device", device_option(last["environment"]["device"])]
     words += ["--every", str(last.get("every") or about["measuring"]["every"])]
     words += ["--sample", str(about["measuring"]["sample"])]
     return shlex.join(words)
+
+
+def devices(side: Side) -> list[str]:
+    """What its runs were trained on, as their environments name it."""
+    found = {
+        str(part["environment"].get("device"))
+        for run in side.runs
+        for part in run.parts or []
+        if "environment" in part
+    }
+    return sorted(found)
+
+
+def code_versions(side: Side) -> set[str]:
+    return {
+        str(part["environment"]["code"])
+        for run in side.runs
+        for part in run.parts or []
+        if "code" in part.get("environment", {})
+    }

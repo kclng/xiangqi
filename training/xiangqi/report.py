@@ -31,6 +31,7 @@ import numpy as np
 
 from .experiment import (
     BEST,
+    MOST_ARMS,
     POLICY,
     RATING,
     REPOSITORY,
@@ -39,7 +40,9 @@ from .experiment import (
     Compared,
     Comparison,
     Experiment,
+    code_versions,
     compare,
+    devices,
     different_settings,
     final,
     mean_curve,
@@ -291,7 +294,11 @@ def _tiles(run: RunLog, baseline: Side | None) -> str:
     return f'<section class="tiles">{"".join(tiles)}</section>'
 
 
-def _with_baseline(run: RunLog, side: Side | None, baseline: Side | None) -> str:
+def _with_baseline(
+    run: RunLog, side: Side | None, baseline: Side | None, problem: str | None = None
+) -> str:
+    if problem:
+        return f"<p>{escape(problem)}</p>"
     if baseline is None:
         text = "There is no baseline for this data, and losses with other data do not compare."
         return f"<p>{text}</p>"
@@ -442,14 +449,21 @@ def _details(run: RunLog) -> list[list[str]]:
     ]
 
 
-def page(run: RunLog, now: datetime, side: Side | None, baseline: Side | None) -> str:
-    """`side` is the same run for the comparison, once it is finished."""
+def page(
+    run: RunLog,
+    now: datetime,
+    side: Side | None,
+    baseline: Side | None,
+    problem: str | None = None,
+) -> str:
+    """`side` is the same run for the comparison, once it is finished. `problem`: why there is no
+    baseline, when there should be one."""
     curves = baseline if baseline and _as_side(run).compares_on_the_way(baseline) else None
     return whole_page(
         f"Training: {run.name}",
         f"<h1>Training run: {escape(run.name)}</h1><p>{escape(status(run, now))}</p>"
         f"{_tiles(run, curves)}"
-        f"<h2>Compared with the baseline</h2>{_with_baseline(run, side, baseline)}"
+        f"<h2>Compared with the baseline</h2>{_with_baseline(run, side, baseline, problem)}"
         f"<h2>Checks</h2>{_checks(run)}"
         f"<h2>Progress</h2>{_charts(run, curves)}"
         f"<details><summary>Measured with</summary>{table([], _measured_with(run, baseline))}"
@@ -468,11 +482,11 @@ def verdict(ours: Side, theirs: Side, found: Compared) -> str:
     main = next((each for each in found.measures if each.measure is RATING), None)
     if main is None:
         return "Which one plays better is open."
-    if not main.other_games.is_clear:
+    if main.state == "unclear":
         return f"{ours.name} and {theirs.name}: no clear difference."
     better, worse = (ours, theirs) if main.is_better else (theirs, ours)
     points = f"{abs(main.other_games.value):.0f} points"
-    if main.other_seeds and main.other_seeds.is_clear:
+    if main.state == "clear":
         return f"{better.name} is clearly better than {worse.name}, by {points}."
     why = "another seed can change as much" if main.other_seeds else "there are too few seeds"
     return f"{better.name} leads by {points}. Not clear: {why}."
@@ -520,7 +534,8 @@ def cards(ours: Side, theirs: Side, found: Compared) -> str:
         measure = each.measure
         name = measure.name + (" (main measure)" if measure is RATING else "")
         difference = signed(each.other_games.value, measure.form)
-        says = [each.verdict()]
+        # Only the rating decides: losses say how, not whether.
+        says = [each.verdict()] if measure is RATING else []
         says += [_p(each.p)] if each.p is not None else []
         says += [f"Wilcoxon {_p(each.wilcoxon)}"] if each.wilcoxon is not None else []
         shown.append(
@@ -554,9 +569,9 @@ def side_lines(side: Side, measure: str, color: int) -> list[Line]:
     return lines
 
 
-def comparison_text(ours: Side, theirs: Side) -> str:
+def comparison_text(ours: Side, theirs: Side, found: Compared | None = None) -> str:
     """The short form, for a message."""
-    found = compare(ours, theirs)
+    found = compare(ours, theirs) if found is None else found
     lines = [verdict(ours, theirs, found)]
     for each in found.measures:
         form = each.measure.form
@@ -568,26 +583,38 @@ def comparison_text(ours: Side, theirs: Side) -> str:
         lines.append(
             f"{each.measure.name}: {values_text(each.ours, form)} against "
             f"{values_text(each.theirs, form)}, {signed(each.other_games.value, form)} "
-            f"({'; '.join(ranges)}). {each.verdict()}."
+            f"({'; '.join(ranges)})." + (f" {each.verdict()}." if each.measure is RATING else "")
         )
     return "\n".join([*lines, *found.notes])
 
 
-def _sides(folder: Path, run: RunLog) -> tuple[Side | None, Side | None]:
+def _sides(folder: Path, run: RunLog) -> tuple[Side | None, Side | None, str | None]:
+    """The run for comparisons, once it is finished; its baseline; and why there is none, if one
+    could not be read. A broken baseline must not stop a run, which writes its page at every
+    checkpoint."""
     digest = run.about["data"]["digest"]
     finished = read_unseen(folder, digest) is not None
     try:
-        baseline = baseline_for(digest)
-    except (ResultError, KeyError, ValueError):
-        # A broken baseline must not stop a run, which writes this at every checkpoint.
-        baseline = None
-    return read_side([folder]) if finished else None, baseline
+        baseline, problem = baseline_for(digest), None
+    except ResultError as error:
+        baseline, problem = None, f"The baselines could not be read: {error}"
+    return read_side([folder]) if finished else None, baseline, problem
 
 
 def write_report(folder: Path) -> Path:
     run = read_run(folder)
     path = folder / "report.html"
-    replace_text(path, page(run, datetime.now(UTC), *_sides(folder, run)))
+    side, baseline, problem = _sides(folder, run)
+    now = datetime.now(UTC)
+    try:
+        text = page(run, now, side, baseline, problem)
+    except Exception as error:
+        # A baseline that was read, but does not fit: whatever it breaks, the run goes on.
+        if baseline is None:
+            raise
+        said = f"The baseline {baseline.name} could not be compared with: {error!r}"
+        text = page(run, now, side, None, said)
+    replace_text(path, text)
     return path
 
 
@@ -597,10 +624,20 @@ def write_report(folder: Path) -> Path:
 # too much like c2. The baseline is gray (c8), and dashed in charts.
 _COLORS = (0, 1, 2, 3, 4, 6, 7)
 _BASELINE = 8
+assert len(_COLORS) == MOST_ARMS
 
 
-def _anchor(arm: Arm) -> str:
-    return "arm-" + re.sub(r"[^\w-]+", "-", arm.side.name)
+def _anchors(experiment: Experiment) -> dict[str, str]:
+    """For links: from each arm's name, and its own also when two names differ only in signs."""
+    found: dict[str, str] = {}
+    for arm in experiment.all:
+        anchor = base = "arm-" + (re.sub(r"[^\w-]+", "-", arm.side.name).strip("-") or "x")
+        number = 1
+        while anchor in found.values():
+            number += 1
+            anchor = f"{base}-{number}"
+        found[arm.side.name] = anchor
+    return found
 
 
 def _color(experiment: Experiment, arm: Arm) -> int:
@@ -621,14 +658,13 @@ def _short(found: Compared) -> str:
     main = _rating(found)
     if main is None:
         return "not rated"
-    if not main.other_games.is_clear:
-        return "no clear difference"
     points = f"{signed(main.other_games.value, whole)} points"
-    if main.other_seeds is None:
-        return f"{points}, too few seeds"
-    if not main.other_seeds.is_clear:
-        return f"{points}, not clear with other seeds"
-    return f"clearly {'better' if main.is_better else 'worse'}, {points}"
+    return {
+        "unclear": "no clear difference",
+        "few seeds": f"{points}, too few seeds",
+        "unclear with seeds": f"{points}, not clear with other seeds",
+        "clear": f"clearly {'better' if main.is_better else 'worse'}, {points}",
+    }[main.state]
 
 
 def headline(experiment: Experiment, found: dict[str, Compared]) -> str:
@@ -652,10 +688,16 @@ def _mean(values: list[float]) -> float:
     return sum(values) / len(values)
 
 
-def _final(side: Side, key: str) -> list[float]:
-    """What each seed had at the end, on new games: the same games for every arm."""
+def _final(side: Side, key: str) -> tuple[list[float], bool]:
+    """What each seed had at the end, and whether that is on all new games, the same for every
+    arm. An unfinished run only has the last checkpoint's sample."""
     found = [final(run, key) for run in side.runs]
-    return [] if None in found else [x for x in found if x is not None]
+    values = [] if None in found else [x for x in found if x is not None]
+    return values, all(run.games for run in side.runs)
+
+
+def _benchmarks(side: Side) -> set[str]:
+    return {str(run.strength["fingerprint"]) for run in side.runs if run.strength}
 
 
 def _ratings_of(side: Side, found: Compared | None, theirs: bool = False) -> list[float]:
@@ -666,17 +708,26 @@ def _ratings_of(side: Side, found: Compared | None, theirs: bool = False) -> lis
     return [float(run.strength["rating"]) for run in side.runs if run.strength]
 
 
+# In the table, where it is narrow: the headline and the details say it in full.
+_WORDS = {"unclear": "unclear", "few seeds": "few seeds", "unclear with seeds": "unclear: seeds"}
+
+
 def _row(
-    experiment: Experiment, arm: Arm, found: Compared | None, logs: list[RunLog], any_: Compared
+    experiment: Experiment,
+    arm: Arm,
+    found: Compared | None,
+    logs: list[RunLog],
+    any_: Compared | None,
+    anchor: str,
 ) -> str:
-    side = arm.side
+    side, baseline = arm.side, experiment.baseline.side
     color = _color(experiment, arm)
     steps = side.settings["steps"]
     note = f"{len(side.runs)} seed{'s' if len(side.runs) > 1 else ''}"
-    if steps != experiment.baseline.side.settings["steps"]:
+    if steps != baseline.settings["steps"]:
         note += f", {steps:,} steps!"
     name = (
-        f'<td><a href="#{_anchor(arm)}"><i class="c{color}"></i>{escape(side.name)}</a>'
+        f'<td><a href="#{anchor}"><i class="c{color}"></i>{escape(side.name)}</a>'
         f"<small>{escape(note)}</small></td>"
     )
     if found is None:
@@ -684,39 +735,39 @@ def _row(
     elif (main := _rating(found)) is None:
         versus = _cell("–", "not rated")
     else:
-        said = _short(found).split(", ")
-        kind = ("better" if main.is_better else "worse") if said[0].startswith("clearly") else ""
         games = main.other_games
         ranges = f"{signed(games.low, whole)} to {signed(games.high, whole)}"
-        # Short, for a narrow table: the headline says it in full.
-        words = {
-            "no clear difference": "unclear",
-            "too few seeds": "few seeds",
-            "not clear with other seeds": "unclear: seeds",
-        }
-        if kind:
-            word = kind
-        else:
-            last = said[-1] if len(said) > 1 else said[0]
-            word = words.get(last, last)
-        versus = _cell(signed(games.value, whole), f"{ranges}\n{word}", kind)
+        kind = ("better" if main.is_better else "worse") if main.state == "clear" else ""
+        versus = _cell(signed(games.value, whole), f"{ranges}\n{kind or _WORDS[main.state]}", kind)
+    ours, theirs = _benchmarks(side), _benchmarks(baseline)
     ratings = _ratings_of(side, found or any_, theirs=found is None)
-    rated = len(ratings) == len(side.runs)
-    rating_ = _cell(whole(_mean(ratings)), _spread(ratings, whole)) if rated else _cell("–")
+    if ours and theirs and ours != theirs:
+        rating_ = _cell("–", "other benchmark")
+    elif len(ratings) == len(side.runs):
+        rating_ = _cell(whole(_mean(ratings)), _spread(ratings, whole))
+    else:
+        rating_ = _cell("–", "not rated")
     cells = [name, versus, rating_]
     for key, form in (("policy", decimals), ("best", percent)):
-        values = _final(side, key)
-        cells.append(_cell(form(_mean(values)), _spread(values, form)) if values else _cell("–"))
+        values, on_all = _final(side, key)
+        if not values:
+            cells.append(_cell("–"))
+            continue
+        spread = _spread(values, form) + ("" if on_all else "\nunfinished: sample")
+        cells.append(_cell(form(_mean(values)), spread))
     speeds = [float(log.last["positions_per_second"]) for log in logs]
     cells.append(_cell(whole(_mean(speeds))) if speeds else _cell("–"))
-    return f'<tr data-arm="{_anchor(arm)}">{"".join(cells)}</tr>'
+    return f'<tr data-arm="{anchor}">{"".join(cells)}</tr>'
 
 
 def summary_table(experiment: Experiment, found: dict[str, Compared]) -> str:
     head = ["Arm", "vs baseline", "Rating", "Policy loss", "Finds move", "Pos./s"]
-    first = found[experiment.arms[0].side.name]
+    anchors = _anchors(experiment)
+    # For the baseline's ratings, as the first comparison that has them.
+    rated = next((each for each in found.values() if _rating(each)), None)
     rows = [
-        _row(experiment, arm, found.get(arm.side.name), _runs(arm), first) for arm in experiment.all
+        _row(experiment, arm, found.get(arm.side.name), _runs(arm), rated, anchors[arm.side.name])
+        for arm in experiment.all
     ]
     top = "".join(f"<th>{escape(name)}</th>" for name in head)
     return (
@@ -725,17 +776,38 @@ def summary_table(experiment: Experiment, found: dict[str, Compared]) -> str:
     )
 
 
-def _about_table(experiment: Experiment) -> str:
+def _could_be_clear(found: Compared) -> bool:
+    main = _rating(found)
+    return main is not None and main.other_seeds is not None
+
+
+def chance_note(found: dict[str, Compared]) -> str:
+    """How many arms can look clear by chance alone. Each that does not differ from the baseline
+    is called clear at most 1 time in 20 (both ranges are 95%); with several, at most that many
+    times more, whether or not the shared baseline ties them together."""
+    count = sum(_could_be_clear(each) for each in found.values())
+    if count == 0:
+        return "No arm has the seeds to be called clear yet."
+    if count == 1:
+        return "An arm that does not differ can still be called clear, up to 1 time in 20."
+    return (
+        f"{count} arms can be called clear. If none differed, the chance that one of them is "
+        f"called clear anyway is up to {count} in 20."
+    )
+
+
+def _about_table(experiment: Experiment, found: dict[str, Compared]) -> str:
     baseline = experiment.baseline.side
     ratings = [float(run.strength["rating"]) for run in baseline.runs if run.strength]
     spread = f", spread {whole(float(np.std(ratings, ddof=1)))}" if len(ratings) > 1 else ""
-    seeds = f"Baseline seeds: {', '.join(whole(x) for x in ratings)}{spread}." if ratings else ""
-    count = len(experiment.arms)
-    chance = f" With {count} arms, {count} in 20 can look clear by chance." if count > 1 else ""
+    seeds = f" Baseline seeds: {', '.join(whole(x) for x in ratings)}{spread}." if ratings else ""
     text = (
-        "Means over seeds, lowest to highest below. Rating ranges: 95%, other openings. Clear "
-        "needs other seeds too: 4+ on both sides, or up to 3 against 3+. "
-        f"{seeds}{chance}"
+        "Means over seeds, lowest to highest seed below. Rating: the difference and its 95% range "
+        "with other openings. Clear needs other seeds too: with 4 or more on both sides, a test of "
+        "the two groups; with fewer, the mean of the side with fewer against the spread of the "
+        "other, if it has 3 or more, taking it that both vary alike. unclear: seeds: clear with "
+        "other openings, not with other seeds. Losses: on all new games. Pos./s: positions a "
+        f"second in training.{seeds} {chance_note(found)}"
     )
     return f"<p><small>{escape(text)}</small></p>"
 
@@ -808,7 +880,47 @@ def _arm_charts(experiment: Experiment, arm: Arm) -> str:
     return f'<section class="charts">{"".join(charts)}</section>'
 
 
-def _arm_details(experiment: Experiment, arm: Arm, found: Compared | None, first: bool) -> str:
+def _machines(side: Side, baseline: Side) -> list[str]:
+    """What else differs from the baseline, and could change numbers a little by itself."""
+    said = []
+    ours, theirs = devices(side), devices(baseline)
+    if ours and theirs and ours != theirs:
+        said.append(
+            f"Trained on {', '.join(ours)}, the baseline on {', '.join(theirs)}: "
+            "that alone can change numbers a little."
+        )
+    if (
+        code_versions(side)
+        and code_versions(baseline)
+        and code_versions(side) != code_versions(baseline)
+    ):
+        said.append("Trained with other code than the baseline: the seeds' commits are below.")
+    return said
+
+
+def _commands(experiment: Experiment, arm: Arm) -> str:
+    assert arm.folders
+    lines = []
+    for folder, run in zip(arm.folders, arm.side.runs, strict=True):
+        commit = run.parts[-1].get("commit") if run.parts else None
+        lines.append(f"# Seed {run.seed}" + (f", at commit {commit}" if commit else ""))
+        lines.append(train_command(folder, experiment.data, experiment.root))
+    checked = (
+        ""
+        if experiment.data_checked
+        else "<p><small>The data files were not here, so they were not checked against the "
+        "experiment's digest.</small></p>"
+    )
+    return (
+        "<details><summary>How to train it again</summary>"
+        "<p><small>From the root of the repository, into new folders.</small></p>"
+        f'<div class="wide"><pre>{escape(chr(10).join(lines))}</pre></div>{checked}</details>'
+    )
+
+
+def _arm_details(
+    experiment: Experiment, arm: Arm, found: Compared | None, first: bool, anchor: str
+) -> str:
     side, baseline = arm.side, experiment.baseline.side
     color = _color(experiment, arm)
     parts = []
@@ -819,17 +931,12 @@ def _arm_details(experiment: Experiment, arm: Arm, found: Compared | None, first
         differs = different_settings(side, baseline)
         said = "; ".join(f"{name} {ours} (baseline {theirs})" for name, ours, theirs in differs)
         parts.append(f"<p>{escape(said or 'The same settings as the baseline.')}</p>")
+        parts += [f"<p><small>{escape(each)}</small></p>" for each in _machines(side, baseline)]
         parts.append(f"<h3>Against the baseline</h3>{_against(arm, found)}")
     parts.append(f"<h3>Seeds</h3>{_seed_table(arm)}")
     parts.append(_arm_charts(experiment, arm))
     if arm.folders:
-        commands = "\n".join(
-            train_command(folder, experiment.data, experiment.root) for folder in arm.folders
-        )
-        parts.append(
-            "<details><summary>How to train it again</summary>"
-            f'<div class="wide"><pre>{escape(commands)}</pre></div></details>'
-        )
+        parts.append(_commands(experiment, arm))
         for log in _runs(arm):
             curves = baseline if arm is not experiment.baseline else None
             parts.append(
@@ -839,22 +946,32 @@ def _arm_details(experiment: Experiment, arm: Arm, found: Compared | None, first
             )
     opened = " open" if first else ""
     return (
-        f'<details class="arm" id="{_anchor(arm)}"{opened}>'
+        f'<details class="arm" id="{anchor}"{opened}>'
         f'<summary><i class="c{color}"></i>Details: {escape(side.name)}</summary>'
         f"{''.join(parts)}</details>"
     )
 
 
 def compare_all(experiment: Experiment) -> dict[str, Compared]:
+    """Every arm against the baseline. Once for both the page and the text: it takes a while."""
     baseline = experiment.baseline.side
     return {arm.side.name: compare(arm.side, baseline) for arm in experiment.arms}
 
 
-def experiment_page(experiment: Experiment, now: datetime) -> str:
-    found = compare_all(experiment)
+def experiment_page(
+    experiment: Experiment, now: datetime, found: dict[str, Compared] | None = None
+) -> str:
+    found = compare_all(experiment) if found is None else found
+    anchors = _anchors(experiment)
     digest = experiment.baseline.side.data["digest"]
     details = "".join(
-        _arm_details(experiment, arm, found.get(arm.side.name), arm is experiment.arms[0])
+        _arm_details(
+            experiment,
+            arm,
+            found.get(arm.side.name),
+            arm is experiment.arms[0],
+            anchors[arm.side.name],
+        )
         for arm in experiment.all
     )
     return whole_page(
@@ -864,25 +981,32 @@ def experiment_page(experiment: Experiment, now: datetime) -> str:
         f"<p><small>Data {escape(digest[:12])} · {len(experiment.arms)} arms and the baseline"
         "</small></p>"
         f'<p class="verdict">{escape(headline(experiment, found))}</p>'
-        f"{summary_table(experiment, found)}{_about_table(experiment)}"
+        f"{summary_table(experiment, found)}{_about_table(experiment, found)}"
         f"<h2>All arms</h2>{_overview(experiment)}"
-        f"<h2>One arm</h2><p><small>Tap an arm's name in the table.</small></p>{details}",
+        "<h2>One arm</h2><p><small>Tap an arm's name in the table, or the heading of its details."
+        f"</small></p>{details}",
         now,
     )
 
 
-def experiment_text(experiment: Experiment) -> str:
+def experiment_text(experiment: Experiment, found: dict[str, Compared] | None = None) -> str:
     """The short form, for a message."""
-    found = compare_all(experiment)
+    found = compare_all(experiment) if found is None else found
+    baseline = experiment.baseline.side
     lines = [headline(experiment, found)]
     for arm in experiment.arms:
-        lines += [f"{arm.side.name}:", comparison_text(arm.side, experiment.baseline.side)]
-    return "\n".join(lines)
+        said = comparison_text(arm.side, baseline, found[arm.side.name])
+        lines += [f"{arm.side.name}:", said]
+    return "\n".join([*lines, chance_note(found)])
 
 
-def write_experiment(experiment: Experiment, folder: Path = REPOSITORY / "runs") -> Path:
+def write_experiment(
+    experiment: Experiment,
+    folder: Path = REPOSITORY / "runs",
+    found: dict[str, Compared] | None = None,
+) -> Path:
     path = folder / f"{experiment.name}.html"
-    replace_text(path, experiment_page(experiment, datetime.now(UTC)))
+    replace_text(path, experiment_page(experiment, datetime.now(UTC), found))
     return path
 
 
@@ -900,12 +1024,15 @@ def main(arguments: list[str] | None = None) -> None:
         for what in options.what:
             if what.suffix == ".json":
                 experiment = read_experiment(what)
-                print(experiment_text(experiment))
-                print(write_experiment(experiment))
+                found = compare_all(experiment)
+                print(experiment_text(experiment, found))
+                print(write_experiment(experiment, found=found))
                 continue
             run = read_run(what)
             print(as_text(run, datetime.now(UTC)))
-            side, baseline = _sides(what, run)
+            side, baseline, problem = _sides(what, run)
+            if problem:
+                print(problem)
             if side and baseline:
                 print(comparison_text(side, baseline))
             print(write_report(what))

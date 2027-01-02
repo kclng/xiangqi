@@ -585,3 +585,10 @@ def test_a_run_goes_on_in_the_format_it_began_with(tmp_path, capsys):
     assert "calculates in fp16" in capsys.readouterr().out
     main([str(tmp_path / "other"), *command[1:]])
     assert "calculates in 32 bits" in capsys.readouterr().out
+
+
+def test_only_one_number_format_can_be_asked_for(tmp_path):
+    with pytest.raises(SystemExit):
+        main([str(tmp_path / "run"), "data.npz", "--bf16", "--fp16"])
+    with pytest.raises(SystemExit):
+        main([str(tmp_path / "run"), "data.npz", "--precision", "32", "--fp16"])
