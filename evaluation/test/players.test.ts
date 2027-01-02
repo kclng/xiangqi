@@ -1,7 +1,8 @@
 import { POLICY_SIZE, GameState, parseFen, parseIccsMove, policyIndex } from '@xiangqi/engine';
 import { describe, expect, it } from 'vitest';
 import { think } from '../../web/src/brain.js';
-import { APP_BOTS, favorite, searcher } from '../src/players.ts';
+import { APP_BOTS, searcher } from '../src/players.ts';
+import { networkMove } from '../../web/src/network.ts';
 
 const start = GameState.start();
 const afterMoves = (...moves: string[]): GameState =>
@@ -54,6 +55,7 @@ describe('the bots to measure with', () => {
   });
 });
 
+// As the benchmark plays a network: the same function as the app, at temperature 0.
 describe('the move that a network likes most', () => {
   it('is a legal one, also for Black', () => {
     for (const [game, name] of [
@@ -66,11 +68,14 @@ describe('the move that a network likes most', () => {
         policy[policyIndex(legal, game.position.sideToMove)] = -3;
       }
       policy[policyIndex(move, game.position.sideToMove)] = -2;
-      expect(favorite(game, policy)).toEqual(move);
+      expect(networkMove(game, policy, 0, () => 0.5)).toEqual(move);
     }
   });
 
   it('is not made up if the network gives no numbers', () => {
-    expect(() => favorite(start, new Float32Array(POLICY_SIZE).fill(NaN))).toThrow('no number');
+    for (const wrong of [NaN, Infinity]) {
+      const policy = new Float32Array(POLICY_SIZE).fill(wrong);
+      expect(() => networkMove(start, policy, 0, () => 0.5)).toThrow('no number');
+    }
   });
 });

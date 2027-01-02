@@ -1,7 +1,10 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { checkManifest } from './src/models.ts';
 
 const file = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
@@ -22,10 +25,45 @@ const knownPackagesOnly = (): Plugin => ({
   },
 });
 
+/**
+ * `models/manifest.json` and the networks it lists go to `models/` in the build, and nothing else
+ * there. Each file is checked first: a wrong one stops the build. The dev server shows the same.
+ */
+function shippedModels(): Map<string, Uint8Array> {
+  const read = (name: string): Buffer => readFileSync(file(`../models/${name}`));
+  const text = read('manifest.json');
+  const files = new Map<string, Uint8Array>([['manifest.json', text]]);
+  for (const { id, file: name, sha256, sizeBytes } of checkManifest(JSON.parse(text.toString()))
+    .networks) {
+    const bytes = read(name);
+    const found = createHash('sha256').update(bytes).digest('hex');
+    if (found !== sha256 || bytes.length !== sizeBytes)
+      throw new Error(`models: ${id}: ${name} is another file`);
+    files.set(name, bytes);
+  }
+  return files;
+}
+
+const models = (): Plugin => ({
+  name: 'models',
+  configureServer(server) {
+    server.middlewares.use('/models/', (request, response, next) => {
+      const bytes = shippedModels().get((request.url ?? '').split('?')[0]!.slice(1));
+      if (!bytes) return next();
+      response.end(bytes);
+    });
+  },
+  generateBundle() {
+    for (const [name, source] of shippedModels()) {
+      this.emitFile({ type: 'asset', fileName: `models/${name}`, source });
+    }
+  },
+});
+
 export default defineConfig({
   // Relative URLs, so the app works under the Pages subpath /xiangqi/.
   base: './',
-  plugins: [react()],
+  plugins: [react(), models()],
   resolve: {
     alias: {
       // The engine's source rather than its dist/, so there is no stale build to

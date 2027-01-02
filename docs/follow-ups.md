@@ -77,16 +77,20 @@ From Milestone 2, PR 1:
   a very long row of captured pieces is squeezed.
 - **Traditional Chinese notation** (炮二平五) for the last move and the move list, in place of or
   next to the coordinates.
-- **A network as a bot** (Kevin, 2027-01-01): next, while the runs with fp16 and bf16 go on in the background. It would work today: the speed test already runs networks in the
-  browser. Our best ones so far have a rating of about −400, a little below Greedy. Needed: a worker of its own that
-  loads ONNX Runtime and the network only when somebody chooses this bot, what the player sees during the
-  download or without a connection, a little chance so that its games differ, a place in `models/` for the network, and
-  a name with a prefix of its own. The analysis stays with the search.
+- **Network bots, next steps** (from Milestone 3, PR 7):
+  - **Chance in the first moves only,** as AlphaZero does in its own games. Chance everywhere costs net-first about
+    100 points: −469 at temperature 0.5 and −506 at 0.25, against −371 with none, as this network is unsure between
+    many moves. The benchmark starts from its openings, so it would not see what that costs: measure from the start.
+  - **Offline after the first download:** the browser's cache keeps the 5 MB only as it likes, and Pages asks for a
+    check after 10 minutes. The Cache Storage API would keep it, at the price of a cache that we have to empty.
+  - **A stronger network replaces net-first under a new id,** such as `net-second`, and the old one stays for saved
+    games and links, or they say that it is gone. Decide before the second one.
 - **Share a single position** of a game with moves. Since links have the whole game, that takes a second choice.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.
-- **International chess as a second game** (Kevin, 2026-12-31): approved, and planned in `docs/chess-plan.md`. It starts
-  after the evals PR is merged.
+- **International chess as a second game** (Kevin, 2026-12-31): a session of its own builds it, by `docs/chess-plan.md`, on its own branches.
+  It owns `chess/` and `docs/chess-*.md`. Before its PR 4, the network bot has to be merged, and then nobody else changes the app
+  until its PR 6 is.
 
 ## Milestone 3 and later (training)
 
@@ -259,6 +263,12 @@ From Milestone 2, PR 1:
   - Evaluation apart from that: the files for the phone already have their weights in 16 bits. Check that a network
     chooses the same moves when it also calculates in fp16.
   - Here on the server we can test that it is correct and stable, in small. Speed needs a T4. Cloud costs need Kevin's go-ahead.
+  - Done in small (Milestone 3, PR 7): `--fp16` exists, and its scale and skipped steps are in the checkpoint and the
+    log. Five runs of 200 steps (6x64, batch 512, `practice-1`), loss on unseen positions at step 200:
+    32 bits 2.804 and 2.772 (seeds 1, 2), bf16 2.803 and 2.777, fp16 2.798 (seed 1). Per seed the formats differ by
+    at most 0.006, much less than the 0.03 between the seeds. fp16 skipped 1 step (the first, as the scale starts too
+    high) and ended at scale 32768. Still open: five seeds each, longer runs, ratings, and speed on a T4. This
+    processor has no 16-bit hardware, so here bf16 is 2–3 times and fp16 about 25 times slower than 32 bits.
 - **Several seeds at once** (Kevin's question). They share nothing but the data, so each can run by itself. On the
   server, one run already uses all four cores: one at a time made 880 to 1,450 positions a second, two
   about 1,120 to 1,210 together, and four 1,310 to 1,620 (measured twice, batches of 1,024). On a graphics

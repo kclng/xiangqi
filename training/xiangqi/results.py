@@ -18,6 +18,14 @@ FORMAT = "baseline-v1"
 MEASURED = ("moves", "policy", "best", "values", "value")
 
 
+# Settings that came later, with the value that runs from before had.
+ADDED = {"fp16": False}
+
+
+def with_added(settings: dict[str, Any]) -> dict[str, Any]:
+    return {**settings, **{name: x for name, x in ADDED.items() if name not in settings}}
+
+
 class ResultError(ValueError):
     pass
 
@@ -109,7 +117,7 @@ def read_side(folders: list[Path], name: str | None = None) -> Side:
         if about is None:
             raise ResultError(f"{folder}: no run")
         seed = about["settings"].pop("seed")
-        settings.append(about["settings"])
+        settings.append(with_added(about["settings"]))
         data.append(about["data"])
         curve = [{"step": entry["step"], **entry["unseen"]} for entry in read_log(folder)]
         samples.add(sample_of(about))
@@ -169,6 +177,7 @@ def read_baseline(path: Path) -> Side:
         raise ResultError(f"{path}: {content['format']}, not {FORMAT}")
     runs = [Result(**run) for run in content["runs"]]
     name, settings, data = (content[key] for key in ("name", "settings", "data"))
+    settings = with_added(settings)
     return Side(name, settings, data, runs, content["sample"], content["about"])
 
 

@@ -49,7 +49,7 @@ export function NewGame({ session, onStart, onClose }: Props) {
         {played && !currentGame(session).isOver && <p>This ends the game you are playing.</p>}
         <fieldset>
           <legend>
-            Play against <i className="rating">(rating: +100 wins 64%)</i>
+            Play against <i className="rating">(rating: +100 scores 64%)</i>
           </legend>
           <div className="bots">
             {[null, ...BOT_IDS].map((id) => (

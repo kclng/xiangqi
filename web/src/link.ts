@@ -165,6 +165,8 @@ export function readGameLink(hash: string, flipped = false): Session | null {
   const opponent = bot === NONE ? null : opponentOf(bot!);
   const fen = start === NONE ? INITIAL_FEN : start!.replaceAll('_', ' ');
   let game = GameState.start(readStart(fen));
+  // Two characters each. What is left over, or an empty field, is no move.
+  if (moves !== NONE && (!moves || moves.length % 2 !== 0)) throw new RangeError('no such move');
   const numbers = moves === NONE ? [] : moves!.match(/../g)!;
   if (numbers.length > MAX_MOVES) throw new RangeError('too many moves');
   for (const number of numbers) {

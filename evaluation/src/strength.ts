@@ -1,6 +1,6 @@
 /** How strong a player is, on the scale of the benchmark. */
 
-import type { Settings } from './players.ts';
+import type { Player, Settings } from './players.ts';
 import { type Match, type Rating, rate } from './ratings.ts';
 
 /** `a` plays the openings with these numbers against the bot `b`, and gets 0 to 2 for each. */
@@ -70,12 +70,10 @@ export async function strengthOf(
 }
 
 /** For a name on the command line: a network, a bot of the benchmark, or settings as JSON. */
-export function parsePlayer(
-  text: string,
-  bots: Readonly<Record<string, Settings>>,
-): Settings | { readonly network: string } {
+export function parsePlayer(text: string, bots: Readonly<Record<string, Settings>>): Player {
   if (text.endsWith('.onnx')) return { network: text };
-  if (text.startsWith('{')) return JSON.parse(text) as Settings;
+  // Also a network with a temperature: {"network": "...", "temperature": 0.5}.
+  if (text.startsWith('{')) return JSON.parse(text) as Player;
   const settings = bots[text];
   if (!settings) throw new Error(`no such player: ${text}. Bots: ${Object.keys(bots).join('; ')}`);
   return settings;

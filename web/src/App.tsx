@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { type Color, type GameState } from '@xiangqi/engine';
 import type { Analyst } from './analysis.js';
 import { Board } from './Board.js';
-import type { BotPlayer } from './bot-player.js';
+import { type BotPlayer, stopped } from './bot-player.js';
 import { BOTS } from './bots.js';
 import { openAddress, shareLink } from './browser.js';
 import { type Coach, LAST_STEP } from './coach.js';
@@ -23,6 +23,7 @@ import {
 } from './session.js';
 import {
   actionText,
+  botText,
   colorName,
   glyph,
   hintText,
@@ -106,17 +107,21 @@ export function App({ controller, bots, analyst, coach }: Props) {
   })();
   /** In place of the last move, which the board shows as well. */
   const lesson = hint ?? (sight && sightText(sight));
+  /** A network that is downloaded, or could not be, is what matters most then. */
+  const note = opponent && botText(opponent.bot, bot.state);
   /** What the box says, and the piece in it, if it is about one. */
-  const box = lesson
-    ? { piece: null, title: lesson[0], text: lesson[1], lang: undefined }
-    : action
-      ? {
-          piece: action.piece,
-          title: withoutColor(action.english),
-          text: action.chinese,
-          lang: 'zh-Hans',
-        }
-      : { piece: null, title: null, text: hintText(game, opponent), lang: undefined };
+  const box = note
+    ? { piece: null, title: null, text: note, lang: undefined }
+    : lesson
+      ? { piece: null, title: lesson[0], text: lesson[1], lang: undefined }
+      : action
+        ? {
+            piece: action.piece,
+            title: withoutColor(action.english),
+            text: action.chinese,
+            lang: 'zh-Hans',
+          }
+        : { piece: null, title: null, text: hintText(game, opponent), lang: undefined };
 
   /** The session after a look at storage, so that no question is about an old board. */
   const latest = () => {
@@ -265,7 +270,7 @@ export function App({ controller, bots, analyst, coach }: Props) {
               {mounted && unsaved}
             </p>
             {/* In place of the moves: a small screen has no room for both. */}
-            {bot.state === 'failed' ? (
+            {stopped(bot.state) ? (
               <button
                 type="button"
                 className="retry"
