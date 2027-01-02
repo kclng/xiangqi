@@ -29,7 +29,11 @@ ARMS = {
     "b2": "Board bias: a number for every square and every move",
     "a3": "Weak opponents: practice-1 + weak-1, code-medium's moves only",
     "a2": "Teacher: half the move played, half softmax(score/20)",
+    "a2a3p": "A2 and A3: the teacher on practice-1 only, weak-1 as in A3",
+    "a2a3": "A2 and A3: the teacher on both, the move played alone where 10 soldiers up",
 }
+# Ours, theirs: the arms against each other, besides against the baseline.
+PAIRS = [("a3", "a1"), ("a2a3p", "a3"), ("a2a3", "a3"), ("a2a3", "a2a3p")]
 
 
 def cross(path: Path) -> dict[str, dict[str, float]]:
@@ -87,12 +91,16 @@ def main() -> None:
                 for key in ("policy", "best", "captures_best", "quiet_best")
             },
         }
-    if "a3" in sides and "a1" in sides:
-        found = compare(sides["a3"], sides["a1"])
-        replace_text(folder / "a3-vs-a1.html", page(sides["a3"], sides["a1"], datetime.now(UTC)))
+    for ours, theirs in PAIRS:
+        if ours not in sides or theirs not in sides:
+            continue
+        found = compare(sides[ours], sides[theirs])
+        replace_text(
+            folder / f"{ours}-vs-{theirs}.html", page(sides[ours], sides[theirs], datetime.now(UTC))
+        )
         rating = next(each for each in found.measures if each.measure.name == "Rating")
-        results["a3_vs_a1"] = {
-            "verdict": verdict(sides["a3"], sides["a1"], found),
+        results[f"{ours}_vs_{theirs}"] = {
+            "verdict": verdict(sides[ours], sides[theirs], found),
             "rating_difference": rating.other_games.value,
             "other_seeds": [rating.other_seeds.low, rating.other_seeds.high]
             if rating.other_seeds

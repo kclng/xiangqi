@@ -522,6 +522,10 @@ Written before the runs that decide it. The arms are in [`pretraining-results.md
    the arm of both is clearly worse than A3 alone, or its mean rating is lower. Then it is A3 alone.
    Five seeds each, as for every arm. A2 was clearly better on its own, and labelling costs about 1½
    hours per dataset. So a gain too small for five seeds to show is still taken.
+   - There are two arms of both. `a2a3p` has the teacher's scores on practice-1 only, and needs no
+     new labels. It came first, and is clearly better than A3, by 96 points. `a2a3` has them on
+     weak-1 too, as in 3. The same rule goes between the two, written before `a2a3` ran:
+     resnet_v1r1 is `a2a3`, unless it is clearly worse than `a2a3p` or its mean is lower.
 3. **The teacher's scores are only for the player that is learned,** `label.ts --only code-medium`.
    Where the teacher's best move is 10 soldiers up or more, the move played is the only target: in
    those positions most moves are about as good to a search two plies deep, and the chances would
