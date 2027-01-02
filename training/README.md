@@ -35,6 +35,11 @@ python -m xiangqi.report runs/first                  # the report, now with the 
 Ctrl+C saves and stops. The same command goes on from there, and the weights at the end are
 exactly those of a run that never stopped. `data/` and `runs/` are not in git.
 
+On a graphics card, `--bf16` or `--fp16` calculate in 16 bits, and the weights stay in 32. fp16
+is for cards without bf16, such as the T4. It scales the loss up, so that small gradients stay,
+and leaves out a step whose gradients do not fit. The log and the report say how many. On a
+processor without instructions for them, both are much slower than 32 bits.
+
 A run has in its folder:
 
 - `report.html`: how it is going, next to the baseline. Written again at every checkpoint;
