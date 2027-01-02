@@ -327,3 +327,60 @@ details dd {
 .measure svg text {
   font-size: 13px;
 }
+/* The baseline: gray, and dashed in charts. */
+.c8 {
+  --c: var(--soft);
+}
+polyline.c8 {
+  stroke-dasharray: 5 4;
+}
+/* An experiment's table of arms: the names stay in sight when it scrolls sideways. */
+.summary th,
+.summary td {
+  white-space: nowrap;
+  text-align: right;
+  padding-right: 10px;
+}
+.summary th:first-child,
+.summary td:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  background: var(--page);
+}
+.summary small {
+  display: block;
+  font-size: 11px;
+  white-space: pre;
+}
+.summary a {
+  color: inherit;
+  font-weight: 600;
+}
+.summary .better {
+  color: var(--good);
+  font-weight: 600;
+}
+.summary .worse {
+  color: var(--c7);
+  font-weight: 600;
+}
+.summary .soft {
+  color: var(--soft);
+}
+.summary tr.picked td {
+  background: var(--surface);
+}
+.summary tr.picked a {
+  text-decoration-thickness: 2px;
+}
+details.arm > summary {
+  font-size: 16px;
+}
+details.arm h3 {
+  margin: 12px 0 0;
+}
+pre {
+  font-size: 12px;
+  margin: 8px 0 0;
+}

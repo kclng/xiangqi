@@ -2,7 +2,6 @@
 
 import json
 import random
-import re
 from dataclasses import replace
 from itertools import pairwise
 
@@ -418,9 +417,10 @@ def test_a_step_whose_gradients_do_not_fit_into_fp16_is_left_out(positions, tmp_
     entries = [
         json.loads(line) for line in (tmp_path / "log.jsonl").read_text("utf-8").splitlines()
     ]
-    assert entries[-1]["fp16"]["skipped"] >= 1
-    report = (tmp_path / "report.html").read_text("utf-8")
-    assert "Left out in fp16" in report and re.search(r"of [\d,]+ steps \(\d+\.\d%\)", report)
+    skipped, steps = entries[-1]["fp16"]["skipped"], entries[-1]["step"]
+    assert skipped >= 1
+    share = f"{skipped:,} of {steps:,} steps ({100 * skipped / steps:.1f}%)"
+    assert f"<td>Left out in fp16</td><td>{share}</td>" in (tmp_path / "report.html").read_text()
     # Without fp16, nothing is scaled, and the log is as before.
     plain = Run(TINY, positions, CPU)
     plain.train_step()

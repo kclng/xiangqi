@@ -52,16 +52,19 @@ A run has in its folder:
 
 ## Comparing
 
+A run's report compares it with the baseline for its data. To compare several ways to train, write
+an experiment: a file in [`experiments/`](experiments), with one arm for each way, each of runs that
+only differ in the seed, and which of them is the baseline. Then
+
 ```sh
-python -m xiangqi.compare runs/new-1 --with runs/old-1                         # two networks
-python -m xiangqi.compare runs/new-{1,2,3,4,5} --with runs/old-{1,2,3,4,5}     # two ways to train
-python -m xiangqi.compare runs/new-{1,2,3,4,5}                                 # with the baseline
+python -m xiangqi.report training/experiments/formats.json
 ```
 
-It writes `comparison.html` into the folder of the first run. What counts is the rating, and the
-losses help to understand it. One network against another only says which of these two is better:
-the next seed can turn it round. To choose between two ideas takes five seeds of each. Runs with
-different data or benchmarks are not compared.
+writes `runs/formats.html`: every arm in one table against the baseline, a chart of all of them, and
+the full details of each, one at a time. What counts is the rating, and the losses help to
+understand it. One network against another only says which of these two is better: the next seed
+can turn it round. To choose between two ideas takes four or five seeds of each; with fewer, the
+page says "too few seeds". Arms with different data are refused.
 
 [`xiangqi/terms.md`](xiangqi/terms.md) defines every word and loss in the reports, and how each
 range is calculated.
@@ -85,8 +88,8 @@ them by heart and not how to play. They show whether training works, and not how
 - `xiangqi/files.py`: writing files so that there is never half of one.
 - `xiangqi/batches.py`: from training data to what the network sees.
 - `xiangqi/train.py`: the training loop.
-- `xiangqi/report.py`: the page about a run.
-- `xiangqi/compare.py`: the page that compares two runs, or two groups of them.
+- `xiangqi/report.py`: the pages: of a run, and of an experiment. Also makes baselines.
+- `xiangqi/experiment.py`: what comparisons find, and reading experiments.
 - `xiangqi/significance.py`: how sure a difference is.
 - `xiangqi/results.py`: reading what came out of runs, and baselines.
 - `xiangqi/pages.py`, `report.css` and `report.js`: charts, tables and the style of both pages.

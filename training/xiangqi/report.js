@@ -39,3 +39,25 @@ for (const plot of document.querySelectorAll('.plot')) {
     cross.style.visibility = 'hidden';
   });
 }
+
+// In an experiment's report: the arm that the address names is open, the others closed, and its
+// row in the table marked. Without this, each arm's details open with a tap all the same.
+const arms = [...document.querySelectorAll('details.arm')];
+const pick = (id) => {
+  if (!arms.some((arm) => arm.id === id)) return;
+  for (const arm of arms) arm.open = arm.id === id;
+  for (const row of document.querySelectorAll('tr[data-arm]')) {
+    row.classList.toggle('picked', row.dataset.arm === id);
+  }
+};
+const fromAddress = () => pick(decodeURIComponent(window.location.hash.slice(1)));
+window.addEventListener('hashchange', fromAddress);
+for (const arm of arms) {
+  arm.addEventListener('toggle', () => {
+    if (!arm.open || window.location.hash === `#${arm.id}`) return;
+    window.history.replaceState(null, '', `#${arm.id}`);
+    pick(arm.id);
+  });
+}
+pick(arms.find((arm) => arm.open)?.id);
+fromAddress();

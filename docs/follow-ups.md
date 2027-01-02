@@ -241,8 +241,14 @@ From Milestone 2, PR 1:
     after a look at its license. code-veryhard is too slow for hundreds of games.
   - A rating with a search will need the same time for each move, and not only the same settings.
   - Ratings of people would take rated games against people, where a bot is allowed.
-- **Comparing runs** is in `training/xiangqi/compare.py`, and how in `docs/decisions.md` and `terms.md`. Left:
+- **Comparing runs** is in `training/xiangqi/experiment.py` and `report.py`, and how in `docs/decisions.md` and `terms.md`. Left:
   - A match between the two networks themselves, as a second opinion next to the ratings.
+  - Experiment pages, later: names at the ends of the lines in the chart, once they do not overlap; a way to keep an
+    experiment's results in git, as baselines are, since its runs are not; correcting the ranges for many arms, which
+    needs Student's t for other levels than 95% (no SciPy here) and a seed test that can reach them. Until then, the
+    page says how many arms can look clear by chance.
+  - The first experiment, `formats`, has 2 seeds of its baseline: too few for a verdict with other seeds. More seeds
+    of 32 bits take about 3 minutes each here.
   - **Only the policy, or also the value?** First answer, on `practice-1` with five seeds each (6×64, 1,000 steps). Learning the value
     as well made the moves worse: policy loss +0.031 (95%: +0.024 to +0.037), and 0.8 points fewer moves found. The rating was lower
     by 60 points (−124 to +4, p = 0.087), which is not clear. So only the policy stays the baseline. This is one small dataset,

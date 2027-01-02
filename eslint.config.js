@@ -59,7 +59,9 @@ export default tseslint.config(
   {
     // Runs in the page of a training report.
     files: ['training/xiangqi/report.js'],
-    languageOptions: { globals: { document: 'readonly' } },
+    languageOptions: {
+      globals: { document: 'readonly', window: 'readonly' },
+    },
   },
   {
     files: ['scripts/**/*.mjs'],

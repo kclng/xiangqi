@@ -9,12 +9,32 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from xiangqi import experiment as experiment_module
 from xiangqi import results
-from xiangqi.compare import BEST, POLICY, RATING, VALUE, cards, compare, rating_of, verdict
-from xiangqi.compare import main as compare_command
-from xiangqi.compare import page as comparison_page
+from xiangqi.experiment import (
+    BEST,
+    POLICY,
+    RATING,
+    VALUE,
+    compare,
+    rating_of,
+    read_experiment,
+    train_command,
+)
 from xiangqi.pages import TERMS, decimals, percent, signed
-from xiangqi.report import Kind, RunLog, checks, page, status, summary, write_report
+from xiangqi.report import (
+    Kind,
+    RunLog,
+    cards,
+    checks,
+    experiment_page,
+    experiment_text,
+    page,
+    status,
+    summary,
+    verdict,
+    write_report,
+)
 from xiangqi.results import (
     BASELINES,
     MEASURED,
@@ -192,9 +212,35 @@ def test_a_report_says_if_there_is_nothing_to_see():
     ]
 
 
+def an_experiment(root: Path, arms: dict[str, list[Path]], baseline: str, **more) -> Path:
+    """Its file, with run folders from `root`."""
+    digest = json.loads((next(iter(arms.values()))[0] / "run.json").read_text("utf-8"))
+    content = {
+        "name": "made-up",
+        "question": "Does <anything> help?",
+        "data": "data/made-up.npz",
+        "digest": digest["data"]["digest"],
+        "baseline": baseline,
+        "arms": [
+            {"name": name, "runs": [str(run.relative_to(root)) for run in runs]}
+            for name, runs in arms.items()
+        ],
+        **more,
+    }
+    # Not next to baselines, which are JSON as well.
+    path = root / "experiments" / "made-up.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(content), "utf-8")
+    return path
+
+
 def test_every_page_stands_by_itself(tmp_path):
     ours = read_side([a_run(tmp_path / "one <up>", 1)])
-    theirs = read_side([a_run(tmp_path / f"b-{seed}", seed) for seed in (1, 2, 3)])
+    b = [a_run(tmp_path / f"b-{seed}", seed) for seed in (1, 2, 3)]
+    theirs = read_side(b)
+    experiment = read_experiment(
+        an_experiment(tmp_path, {"b": b, "<up>": [tmp_path / "one <up>"]}, "b"), tmp_path
+    )
     nothing_held_back = a_log([2.5])
     nothing_held_back.last["unseen"] = dict.fromkeys(nothing_held_back.last["unseen"])
     for text in (
@@ -203,13 +249,13 @@ def test_every_page_stands_by_itself(tmp_path):
         page(a_log([2.3]), NOW, ours, theirs),
         page(nothing_held_back, NOW, None, None),
         page(nothing_held_back, NOW, None, theirs),
-        comparison_page(ours, theirs, NOW),
-        comparison_page(theirs, ours, NOW),
+        experiment_page(experiment, NOW),
     ):
         # Names and sources come from elsewhere.
         assert "<up>" not in text and "<script>alert" not in text
-        # Nothing is fetched.
-        assert "src=" not in text and "href=" not in text and "url(" not in text
+        # Nothing is fetched: links only go to a part of the page itself.
+        assert "src=" not in text and "url(" not in text
+        assert 'href="' not in text.replace('href="#', "")
         assert "nan" not in text and "None<" not in text.replace("<td>None</td>", "")
         assert "infinity" not in text.lower() and ">inf" not in text
 
@@ -267,6 +313,14 @@ def test_few_seeds_say_little(tmp_path):
     assert found.other_seeds is not None and found.other_seeds.high < 0 and found.p is None
     back = compare(four, one).measures[2]
     assert back.other_seeds == pytest.approx([-x for x in np.array(found.other_seeds)[[0, 2, 1]]])
+    # Two or three against the spread of four: narrower than one, as their mean varies less.
+    pair = side("pair", 0.3, 7, 8)
+    both = compare(pair, four).measures[2].other_seeds
+    assert (
+        both is not None and both.high - both.low < found.other_seeds.high - found.other_seeds.low
+    )
+    # Two against two: neither has a spread to go by.
+    assert compare(pair, side("other", 0.0, 9, 10)).measures[2].other_seeds is None
 
 
 def test_what_does_not_compare_is_left_out(tmp_path):
@@ -298,7 +352,7 @@ def test_without_any_new_games_only_the_rating_is_left(tmp_path):
     assert [each.measure for each in compare(*sides).measures] == [RATING]
 
 
-def test_a_baseline_says_the_same_as_the_runs_it_is_made_of(tmp_path, monkeypatch, capsys):
+def test_a_baseline_says_the_same_as_the_runs_it_is_made_of(tmp_path, monkeypatch):
     monkeypatch.setattr(results, "BASELINES", tmp_path)
     runs = [a_run(tmp_path / f"simple-{seed}", seed) for seed in range(4)]
     path = write_baseline(read_side(runs), "made up", tmp_path)
@@ -309,11 +363,13 @@ def test_a_baseline_says_the_same_as_the_runs_it_is_made_of(tmp_path, monkeypatc
         write_baseline(read_side(runs), "made up", tmp_path)
 
     other = a_run(tmp_path / "other", 9, 0.3)
-    compare_command([str(other), "--with", *map(str, runs)])
-    said = capsys.readouterr().out
-    assert "other leads by " in said or "other is clearly better than simple" in said
-    page = (other / "comparison.html").read_text("utf-8")
-    assert "other against simple" in page and "main measure" in page
+    # As an experiment with the saved baseline, which has no folders.
+    monkeypatch.setattr(experiment_module, "baseline_for", lambda digest: baseline)
+    experiment = read_experiment(an_experiment(tmp_path, {"other": [other]}, "saved"), tmp_path)
+    assert experiment.baseline.side == baseline and experiment.baseline.folders is None
+    said = experiment_text(experiment)
+    assert said.startswith("Against simple: other: ") and "\nother:\nother is" in said
+    assert "The baseline. made up" in experiment_page(experiment, NOW)
 
     with pytest.raises(ResultError, match="there can only be one"):
         write_baseline(read_side([other]), "made up", tmp_path)
@@ -403,3 +459,76 @@ def test_the_checked_in_baselines_fit_to_typescript(path):
         # With other random numbers.
         assert found.low == pytest.approx(run.strength["low"], abs=6)
         assert found.high == pytest.approx(run.strength["high"], abs=6)
+
+
+def test_an_experiment_shows_every_arm_against_one_baseline(tmp_path):
+    def runs(name: str, skill: float, *seeds: int) -> list[Path]:
+        return [a_run(tmp_path / f"{name}-{seed}", seed, skill) for seed in seeds]
+
+    arms = {
+        "base": runs("base", 0.0, 1, 2, 3, 4),
+        "good": runs("good", 0.5, 5, 6, 7, 8),
+        "one": runs("one", 0.0, 9),
+        "pair": runs("pair", 0.0, 10, 11),
+    }
+    experiment = read_experiment(an_experiment(tmp_path, arms, "base"), tmp_path)
+    # The baseline first, then the others as the file has them: never by how good they are.
+    assert [arm.side.name for arm in experiment.all] == ["base", "good", "one", "pair"]
+    text = experiment_page(experiment, NOW)
+    for name in ("base", "good", "one", "pair"):
+        # In the table, and its details, which the table's name opens.
+        assert f'<tr data-arm="arm-{name}">' in text and f'href="#arm-{name}"' in text
+        assert f'<details class="arm" id="arm-{name}"' in text
+    # Without a script, the first arm is open, and the others open with a tap.
+    assert text.count('class="arm" id="arm-good" open') == 1 and text.count(" open>") == 1
+    assert "Against base: good: clearly better" in text
+    assert "one: " in experiment_text(experiment) and "pair: " in experiment_text(experiment)
+    assert "With 3 arms, 3 in 20 can look clear by chance." in text
+    assert "1 seed" in text and "Seed 9: the whole run" in text
+    assert "Does &lt;anything&gt; help?" in text
+
+
+def test_an_experiment_refuses_what_does_not_compare(tmp_path):
+    base = [a_run(tmp_path / f"base-{seed}", seed) for seed in (1, 2)]
+    other = a_run(tmp_path / "other", 3)
+    change(other / "run.json", "data", "digest", to="1" * 64)
+    with pytest.raises(ResultError, match="other data than the experiment's"):
+        read_experiment(an_experiment(tmp_path, {"base": base, "other": [other]}, "base"), tmp_path)
+    with pytest.raises(ResultError, match="the baseline is an arm's name"):
+        read_experiment(an_experiment(tmp_path, {"base": base}, "nobody"), tmp_path)
+    with pytest.raises(ResultError, match="nothing to compare"):
+        read_experiment(an_experiment(tmp_path, {"base": base}, "base"), tmp_path)
+    with pytest.raises(ResultError, match="an experiment has"):
+        read_experiment(an_experiment(tmp_path, {"base": base}, "base", extra=1), tmp_path)
+
+
+def test_an_unrated_arm_still_shows_its_losses(tmp_path):
+    base = [a_run(tmp_path / f"base-{seed}", seed) for seed in (1, 2, 3)]
+    new = a_run(tmp_path / "new", 4)
+    (new / "strength.json").unlink()
+    experiment = read_experiment(
+        an_experiment(tmp_path, {"base": base, "new": [new]}, "base"), tmp_path
+    )
+    text = experiment_page(experiment, NOW)
+    assert "new: not rated" in text and "rate.ts" in text
+    assert "Policy loss" in text
+
+
+def test_a_run_can_be_trained_again_from_what_it_says(tmp_path):
+    (tmp_path / "runs").mkdir()
+    run = a_run(tmp_path / "runs" / "first", 3, fp16=True)
+    command = train_command(run, "data/x.npz", tmp_path)
+    assert command.startswith("python -m xiangqi.train runs/first data/x.npz --steps 100 ")
+    assert "--seed 3" in command and "--fp16" in command and "--value-weight 1.0" in command
+    assert command.endswith("--device cpu --every 10 --sample 64")
+
+
+def test_a_broken_baseline_does_not_stop_a_run(tmp_path, monkeypatch):
+    def broken(digest):
+        raise ResultError("broken")
+
+    import xiangqi.report as report
+
+    monkeypatch.setattr(report, "baseline_for", broken)
+    run = a_run(tmp_path / "run", 1)
+    assert "no baseline for this data" in write_report(run).read_text("utf-8")

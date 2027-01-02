@@ -560,3 +560,27 @@ From Muse's last notes on PR 6:
   on, is asked, and the game from the link replaces it without its notes. A finished one is replaced without a question, as
   before. The app writes no notes today.
 - A link whose moves are empty is now refused as the other broken ones, and the ids of all bots are pinned in the test.
+
+## Milestone 3, PR 8: one report for runs and experiments
+
+Proposed:
+
+1. **One report** (Kevin): a comparison is a part of a run's report, not a report of its own. `compare.py` is gone. A
+   run's page is as before, and compares it with the baseline for its data. An experiment is several arms against one
+   baseline: `python -m xiangqi.report training/experiments/<name>.json` makes `runs/<name>.html`. Saving a baseline
+   moved to `python -m xiangqi.report <runs> --save-baseline`.
+2. **An experiment is a file in the repository** (`training/experiments/`): its question, data, digest, baseline and
+   arms, each with its runs. How each run was trained is read from the run, so that it cannot differ from what was done.
+   Arms with other data are refused. The baseline is one of the arms, or the saved one.
+3. **The page:** a sentence on what the rating says of each arm; a table with a row for the baseline and each arm, in the
+   file's order and never by how good; a chart of all arms' policy loss; and the details of one arm at a time, opened
+   from its name in the table. Each arm has a color of its own everywhere, the baseline is gray and dashed. It works on a
+   phone, and without a script.
+4. **Seeds** (Kevin): every value is the mean over an arm's seeds, with the lowest and highest seed under it, or "1 seed".
+   A verdict with other seeds needs 4 or more on both sides, as before, or now also up to 3 seeds against a baseline of 3
+   or more: their mean against the baseline seeds' spread, taking it that both vary as much. Only the rating gets a
+   verdict; losses show their difference and its ranges.
+5. **Many arms:** the ranges are not widened for their number yet (follow-ups). The page says instead how many arms can
+   look clear by chance: with N arms, about N in 20.
+6. **Losses at the end** are on all of the new games in every table, as in the comparisons, and not on the sample of
+   the last checkpoint.
