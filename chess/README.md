@@ -35,6 +35,7 @@ the PR "also there" or "not there, because …".
 | `src/position.ts`                    | `src/position.ts`           | `kingSquare`, `castling`, `enPassant`, `capturedBy`; the order of §3     |
 | `src/perft.ts`                       | `src/perft.ts`              | `perftDivide` in the order of legal moves, not of the texts (promotions) |
 | `test/reference.ts`                  | `test/reference.ts`         | the chess rules; shares no code with `src/`, as there                    |
+| `test/cases/*.json`                  | `shared/fixtures/*.json`    | the same header and provenance; FEN cases without `mode` or `canonical`  |
 | `test/fixtures.ts`                   | `test/fixtures.ts`          | reads `test/cases/`, not `shared/fixtures/`, and checks each case        |
 | `test/random-playout.test.ts`        | same name                   | six starts; make and unmake of every legal move; special moves counted   |
 | the other `test/*.test.ts`           | same names                  | chess cases                                                              |

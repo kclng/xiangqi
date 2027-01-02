@@ -22,6 +22,10 @@ import {
   QUEEN,
   ROOK,
   WHITE,
+  WHITE_LONG,
+  WHITE_SHORT,
+  BLACK_LONG,
+  BLACK_SHORT,
   sideIndex,
 } from './codes.js';
 import {
@@ -294,7 +298,7 @@ export class Board {
     if (from !== home || this.castling === 0 || this.inCheck(s)) return;
     const b = this.squares;
     const them = -s as Side;
-    const [short, long] = s === WHITE ? [1, 2] : [4, 8];
+    const [short, long] = s === WHITE ? [WHITE_SHORT, WHITE_LONG] : [BLACK_SHORT, BLACK_LONG];
     const free = (...squares: number[]): boolean => squares.every((sq) => b[sq] === 0);
     const safe = (...squares: number[]): boolean =>
       squares.every((sq) => !this.isAttacked(sq, them));

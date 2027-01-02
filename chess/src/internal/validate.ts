@@ -7,7 +7,20 @@ import { SQUARES } from '../coords.js';
 import type { Board } from './board.js';
 import type { Side } from './codes.js';
 import { countIndex } from './board.js';
-import { BISHOP, BLACK, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE } from './codes.js';
+import {
+  BISHOP,
+  BLACK,
+  BLACK_LONG,
+  BLACK_SHORT,
+  KING,
+  KNIGHT,
+  PAWN,
+  QUEEN,
+  ROOK,
+  WHITE,
+  WHITE_LONG,
+  WHITE_SHORT,
+} from './codes.js';
 import { fileOfSq, rankOfSq } from './geometry.js';
 
 export type PositionProblemCode =
@@ -56,10 +69,10 @@ export function positionProblem(
 function castlingProblem(board: Board): string | null {
   const b = board.squares;
   const rights = [
-    [1, 4, 7, KING, ROOK, 'K'],
-    [2, 4, 0, KING, ROOK, 'Q'],
-    [4, 60, 63, -KING, -ROOK, 'k'],
-    [8, 60, 56, -KING, -ROOK, 'q'],
+    [WHITE_SHORT, 4, 7, KING, ROOK, 'K'],
+    [WHITE_LONG, 4, 0, KING, ROOK, 'Q'],
+    [BLACK_SHORT, 60, 63, -KING, -ROOK, 'k'],
+    [BLACK_LONG, 60, 56, -KING, -ROOK, 'q'],
   ] as const;
   for (const [bit, king, rook, kingCode, rookCode, letter] of rights) {
     if ((board.castling & bit) !== 0 && (b[king] !== kingCode || b[rook] !== rookCode)) {

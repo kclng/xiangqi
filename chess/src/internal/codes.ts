@@ -79,6 +79,11 @@ export function promotionFromCode(code: number): Promotion | undefined {
 }
 
 /** Castling rights as bits, in the order of the FEN field `KQkq`: bit i is letter i. */
+export const WHITE_SHORT = 1;
+export const WHITE_LONG = 2;
+export const BLACK_SHORT = 4;
+export const BLACK_LONG = 8;
+export const ALL_CASTLING = WHITE_SHORT | WHITE_LONG | BLACK_SHORT | BLACK_LONG;
 const CASTLING_LETTERS = 'KQkq';
 
 /** The rights as in a FEN, without the `-`: some of `KQkq` in that order, or `''`. */
