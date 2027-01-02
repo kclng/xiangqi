@@ -10,6 +10,7 @@ import {
   search,
 } from '@xiangqi/engine';
 import type { AnalystId, MoveDetails, Thinker } from './bots.js';
+import { isNetworkBot } from './network.js';
 
 /**
  * Fixed depths, not times, so that a level is equally strong on every device. The
@@ -60,6 +61,7 @@ export function think(
     const cut = late || (game.legalMoves().length === 1 && !isForced(score));
     return { move, score, shallow, line, depth, cut };
   }
+  if (isNetworkBot(bot)) throw new Error(`${bot} plays in its own worker`);
   const random = randomFor(game, seed);
   if (bot === 'random') return { move: randomMove(game, random) };
   if (bot === 'greedy') return { move: greedyMove(game, random) };

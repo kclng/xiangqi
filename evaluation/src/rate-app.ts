@@ -4,16 +4,24 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
-import { BENCHMARK, fingerprint, readMatches, readOpenings, readRatings } from './benchmark.ts';
+import {
+  BENCHMARK,
+  fingerprint,
+  pack,
+  readMatches,
+  readOpenings,
+  readRatings,
+} from './benchmark.ts';
 import { replaceText } from './files.ts';
 import { measure } from './measure.ts';
 import { playAll } from './parallel.ts';
-import { APP_BOTS, type Settings } from './players.ts';
+import { NETWORK_BOTS } from '../../web/src/network.ts';
+import { APP_BOTS, type Player } from './players.ts';
 import { PLAYER } from './strength.ts';
 import { type Match, type Rating, rate } from './ratings.ts';
 
 interface Plan {
-  readonly settings: Settings;
+  readonly settings: Player;
   readonly openings: number;
   /** Only against this one. Without it, like a network: against the four nearest. */
   readonly against?: string;
@@ -26,6 +34,11 @@ const BOTS: Readonly<Record<string, Plan>> = {
     settings: APP_BOTS['code-veryhard'],
     openings: 16,
     against: 'code-hard',
+  },
+  // As in the app, with a little chance. The benchmark's network player has none.
+  'net-first': {
+    settings: { network: 'models/net-first-bf864a6b.onnx', ...NETWORK_BOTS['net-first'] },
+    openings: 200,
   },
 };
 
@@ -45,17 +58,9 @@ async function rateAgainst({ settings, openings }: Plan, bot: string): Promise<F
   return { ...rate(matches, { [bot]: readRatings()[bot]!.rating })[PLAYER]!, matches };
 }
 
-/**
- * For each opponent a digit for every opening, as in the benchmark: how many half points it got in
- * the two games, 0 to 4, or `-` if they did not play that one.
- */
-const pack = ({ openings }: Plan, matches: readonly Match[]): Record<string, string> =>
-  Object.fromEntries(
-    matches.map(({ b, scores }) => [
-      b,
-      Array.from({ length: openings }, (_, i) => (i in scores ? 2 * scores[i]! : '-')).join(''),
-    ]),
-  );
+/** For each opponent, as in the benchmark. */
+const packAll = ({ openings }: Plan, matches: readonly Match[]): Record<string, string> =>
+  Object.fromEntries(matches.map(({ b, scores }) => [b, pack(openings, scores)]));
 
 type Stored = Plan & Rating & { readonly halfPoints: Record<string, string> };
 const FILE = new URL('../app-ratings.json', import.meta.url);
@@ -76,7 +81,7 @@ for (const [name, plan] of Object.entries(BOTS)) {
     number,
     number,
   ];
-  bots[name] = { ...plan, rating, low, high, halfPoints: pack(plan, found.matches) };
+  bots[name] = { ...plan, rating, low, high, halfPoints: packAll(plan, found.matches) };
   replaceText(FILE, `${JSON.stringify({ ...about, bots }, null, 2)}\n`);
   console.log(`${name}: ${rating} (${low} to ${high})`);
 }

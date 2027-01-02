@@ -23,7 +23,7 @@ The rules contract shared by all implementations is
 | `training/`        | Python + PyTorch training, self-play and evaluation | rules, network |
 | `evaluation/`      | Matches, ratings of bots and networks, datasets     | bots rated     |
 | `shared/fixtures/` | Versioned JSON test cases shared across languages   | rules complete |
-| `models/`          | `manifest.json` and exported checkpoints            | Milestone 4    |
+| `models/`          | `manifest.json` and exported checkpoints            | a first one    |
 | `docs/`            | Spec, rules contract, decisions and milestone notes |                |
 
 ## Development
@@ -71,6 +71,9 @@ publishes the app to <https://kclng.github.io/xiangqi/>.
   - [x] PR 2: what the network sees and answers, in both languages
   - [x] PR 3: the network, untrained, and a speed test for the iPhone
   - [x] PR 4: training data, the training loop and a report for every run
+  - [x] PR 5: ratings for networks, a frozen benchmark, and comparisons with a baseline
+  - [x] PR 6: ratings in the app, and links with the whole game
+  - [ ] PR 7: a network as a bot, and training in fp16
 - [ ] **4. Supervised / distillation pretraining**: first real checkpoint,
       playable in the web app
 - [ ] **5. Self-play RL** (only if the throughput benchmark shows it is worth

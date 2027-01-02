@@ -505,3 +505,36 @@ Proposed:
    write for that game, and a checksum finds those that were cut short. Links are for ever, so version 1 also
    fixes the ruleset, the numbers of the squares, the ids of the bots, and the size of the seed. A seed does not promise
    the same replies for ever, as a bot can get better.
+
+## Milestone 3, PR 7: a network as a bot, and training in fp16
+
+Proposed:
+
+1. **net-first is the first network bot** (Kevin): the network of `runs/steps-2000-1`, the best of four runs with 2,000
+   steps (−371 as the benchmark plays it). It is 1 MB, in `models/` with `models/manifest.json` (spec §3.4). It sits between
+   Random and Greedy in the dialog, with its rating, and a picture of its own. `net-` is the prefix of bots with a network.
+2. **Its license is MIT, as the code's.** The spec says "TBD — do not publish" until the data has been looked at. Its data
+   is `practice-1`: games of code-medium against itself, made by our own code, with nothing from anybody else. So it can be
+   published, once Kevin agrees. It is only for trying out; Milestone 4's data still needs its decision record.
+3. **A little chance, so that its games differ:** a move by the network's chances at temperature 0.5. That costs it about 100
+   points, as this network is unsure between many moves. Its rating in the app, −469, is measured with the chance, by
+   `rate-app.ts`: 400 games against the benchmark's bots, from its openings. Without chance it had −371, at 0.25 −506,
+   at 1 −629. Chance only in the first moves could cost less (follow-ups).
+4. **It has a worker of its own,** which loads ONNX Runtime and the network only in a game against it: about 5 MB over the
+   network the first time, with a note that says so. A move takes milliseconds, so a cancelled one is not stopped, only
+   ignored, and what was loaded stays. The download does not count towards the 60 seconds.
+5. **Without a connection, it says so, and offers to try again.** The spec says to fall back to another bot. But that
+   would change the opponent of a game without asking, and the game would no longer be what is saved. The worker checks
+   the SHA-256 of the network before it uses it, and the build ships only what the manifest lists, after the same check.
+6. **The analysis and learning mode stay with the search,** whoever played.
+7. **Training can calculate in fp16,** for graphics cards without bf16 such as the T4 (`--fp16`). The loss is scaled up
+   before the backward pass, and a step whose gradients do not fit is left out and counted. The scale and the count are in
+   the checkpoint, so a run that was stopped ends as one that was not, and in the log. Earlier runs and checkpoints
+   count as without fp16.
+
+From Muse's last notes on PR 6:
+
+- **The notes of a saved game** (`provenance`) are not in links. Who opens a link to their own game, while it is still going
+  on, is asked, and the game from the link replaces it without its notes. A finished one is replaced without a question, as
+  before. The app writes no notes today.
+- A link whose moves are empty is now refused as the other broken ones, and the ids of all bots are pinned in the test.

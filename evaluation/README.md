@@ -6,9 +6,10 @@ machine. Needs `npm run build` first. Node runs the TypeScript files as they are
 
 ```sh
 node evaluation/src/rate.ts runs/first/network.onnx              # its rating: 400 games
+node evaluation/src/rate.ts '{"network": "runs/first/network.onnx", "temperature": 0.5}'  # with a chance
 node evaluation/src/versus.ts code-easy "depth 2" 50 games.jsonl # two players, 50 openings
 node evaluation/src/make-dataset.ts practice-1                   # games to data/practice-1.jsonl
-node evaluation/src/rate-app.ts                                  # bots of the app that are not in it
+node evaluation/src/rate-app.ts                                  # bots of the app that are not in it, net-first too
 node evaluation/src/calibrate.ts                                 # does the benchmark still hold?
 ```
 
@@ -27,6 +28,8 @@ node evaluation/src/calibrate.ts                                 # does the benc
   matters, and nothing about another training run with another seed. It takes the ratings of the bots as
   exact, which they are not: see their ranges.
 - **A network** plays the move it likes most, without a search, with the same runtime as on the phone.
+  With a temperature, it plays as the network bots of the app, with some chance. That is another player:
+  it gets no `strength.json`, which is for the network alone.
 - `rate.ts` first looks for bots of about the same strength, with a few games that do not count. Then it
   plays each of the 200 openings against one of the four nearest. The result is in `strength.json`.
 

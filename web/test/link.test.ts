@@ -13,6 +13,7 @@ import {
   randomFor,
   randomMove,
 } from '@xiangqi/engine';
+import { BOT_IDS } from '../src/bots.js';
 import { linkTo, openLink, positionLink, readGameLink, readPositionLink } from '../src/link.js';
 import { type Session, currentGame, newSession, reduce, sessionOf } from '../src/session.js';
 import { sameGame } from '../src/storage.js';
@@ -106,6 +107,9 @@ describe('links to a game', () => {
     // If this fails, version 1 would mean something else: see `VERSION`.
     expect(RULESET).toBe('house-v1');
     expect(['a0', 'b0', 'a1', 'i9'].map(parseSquare)).toEqual([0, 1, 9, 89]);
+    // They are in links too. New ones can come, but these never go or change.
+    const ids = ['random', 'greedy', 'beginner', 'easy', 'medium', 'hard', 'veryhard', 'net-first'];
+    expect(BOT_IDS).toEqual(expect.arrayContaining(ids));
     expect(linkTo(against as Session, `${PAGE}?x=1#fen=old`)).toEqual({
       url: PAGE + LINK,
       to: 'game',
@@ -183,6 +187,7 @@ describe('links to a game', () => {
       '2.-.-.00.-', // a later version
       '1.-.-.zz.-', // no such move
       '1.-.-.0.-', // half a move
+      '1.-.-..-', // no moves, not even `-`
       '1.-.-.00.both',
       '1.easy~red~07.-.00.-', // the same seed, written in another way
       `1.-.${INITIAL_FEN.replaceAll(' ', '_')}.00.-`,
@@ -196,7 +201,16 @@ describe('links to a game', () => {
       '1.easy~red.-.00.-',
       `1.-.-.${'00'.repeat(1001)}.-`,
     ]) {
-      expect(() => readGameLink(sign(fields)), fields).toThrow();
+      // Refused on purpose, and not by a TypeError along the way.
+      const refusal = (() => {
+        try {
+          readGameLink(sign(fields));
+        } catch (error) {
+          return error;
+        }
+      })();
+      expect(refusal, fields).toBeInstanceOf(Error);
+      expect(refusal, fields).not.toBeInstanceOf(TypeError);
     }
   });
 

@@ -308,6 +308,29 @@ const tests = {
     return app;
   },
 
+  async 'plays net-first, whose network is downloaded once, or says when it could not be'() {
+    const app = await open();
+    // As without a connection.
+    await app.tab.route('**/models/**', (route) => route.abort());
+    await app.newGame('net-first', 'Black');
+    await app.status('net-first could not be loaded. Are you online?');
+    await app.tab.locator('.action', { hasText: 'could not be loaded' }).waitFor();
+    await app.tab.unroute('**/models/**');
+    let downloads = 0;
+    app.tab.on('request', (request) => request.url().endsWith('.onnx') && downloads++);
+    await app.button('Try again').tap();
+    await app.count(1);
+    await app.status('Your move');
+    await app.tap('h9', 'g7');
+    await app.count(3);
+    assert.equal(downloads, 1, 'the worker keeps the network for the next move');
+    // The analysis is still the search's.
+    await app.button('Resign').tap();
+    await app.button('Analyze').tap();
+    await app.tab.locator('.verdict').first().waitFor();
+    return app;
+  },
+
   async 'a link to a game brings back the moves, the bot and the analysis'() {
     const app = await open();
     await app.newGame('code-easy', 'Black');

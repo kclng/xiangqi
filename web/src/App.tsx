@@ -23,6 +23,7 @@ import {
 } from './session.js';
 import {
   actionText,
+  botText,
   colorName,
   glyph,
   hintText,
@@ -106,17 +107,21 @@ export function App({ controller, bots, analyst, coach }: Props) {
   })();
   /** In place of the last move, which the board shows as well. */
   const lesson = hint ?? (sight && sightText(sight));
+  /** A network that is downloaded, or could not be, is what matters most then. */
+  const note = opponent && botText(opponent.bot, bot.state);
   /** What the box says, and the piece in it, if it is about one. */
-  const box = lesson
-    ? { piece: null, title: lesson[0], text: lesson[1], lang: undefined }
-    : action
-      ? {
-          piece: action.piece,
-          title: withoutColor(action.english),
-          text: action.chinese,
-          lang: 'zh-Hans',
-        }
-      : { piece: null, title: null, text: hintText(game, opponent), lang: undefined };
+  const box = note
+    ? { piece: null, title: null, text: note, lang: undefined }
+    : lesson
+      ? { piece: null, title: lesson[0], text: lesson[1], lang: undefined }
+      : action
+        ? {
+            piece: action.piece,
+            title: withoutColor(action.english),
+            text: action.chinese,
+            lang: 'zh-Hans',
+          }
+        : { piece: null, title: null, text: hintText(game, opponent), lang: undefined };
 
   /** The session after a look at storage, so that no question is about an old board. */
   const latest = () => {

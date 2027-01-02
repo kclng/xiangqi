@@ -43,6 +43,7 @@ from .results import (
     read_unseen,
     sample_of,
     source_text,
+    with_added,
 )
 
 
@@ -278,7 +279,7 @@ def _with_baseline(run: RunLog, side: Side | None, baseline: Side | None) -> str
 
 
 def _as_side(run: RunLog) -> Side:
-    settings = {name: x for name, x in run.about["settings"].items() if name != "seed"}
+    settings = {name: x for name, x in with_added(run.about["settings"]).items() if name != "seed"}
     return Side(run.name, settings, run.about["data"], [], sample_of(run.about))
 
 
@@ -390,6 +391,11 @@ def _details(run: RunLog) -> list[list[str]]:
         ["Network", f"{settings['blocks']}x{settings['channels']}, {about['weights']:,} weights"],
         ["Epochs", f"{epochs(run, run.last['step']):.1f}"],
         ["Speed", f"{speed}, without measuring"],
+        *(
+            [["Left out in fp16", f"{run.last['fp16']['skipped']:,} steps"]]
+            if "fp16" in run.last
+            else []
+        ),
         *([title(name), str(value)] for name, value in settings.items()),
         *([title(name), str(value)] for name, value in parts[-1]["environment"].items()),
         # Before January 2027, it was next to the sample.

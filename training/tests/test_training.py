@@ -359,11 +359,11 @@ GPU = pytest.param(
 
 
 @pytest.mark.parametrize("device", [CPU, GPU])
-@pytest.mark.parametrize("bf16", [False, True])
+@pytest.mark.parametrize("half", [None, "bf16", "fp16"])
 def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(
-    positions, tmp_path, bf16, device
+    positions, tmp_path, half, device
 ):
-    settings = replace(TINY, bf16=bf16)
+    settings = replace(TINY, **({half: True} if half else {}))
     straight = Run(settings, positions, device)
     assert train(straight, tmp_path, 100, 64, lambda: False)
 
@@ -378,13 +378,46 @@ def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(
 
     ours, theirs = (run.network.state_dict() for run in (straight, second))
     assert all(torch.equal(ours[name], theirs[name]) for name in ours)
-    assert all(tensor.dtype != torch.bfloat16 for tensor in ours.values())
+    assert all(tensor.dtype not in (torch.bfloat16, torch.float16) for tensor in ours.values())
+    assert (straight.scale, straight.skipped) == (second.scale, second.skipped)
     parts = json.loads((tmp_path / "b" / "run.json").read_text("utf-8"))["parts"]
     assert [(part["from"], part["every"]) for part in parts] == [(0, 100), (5, 100)]
     # And it is not simply always the same.
     other = Run(replace(settings, seed=2), positions, device)
     other.train_step()
     assert not torch.equal(ours["policy.weight"], other.network.state_dict()["policy.weight"])
+
+
+def test_a_step_whose_gradients_do_not_fit_into_fp16_is_left_out(positions, tmp_path):
+    run = Run(replace(TINY, fp16=True), positions, CPU)
+    # Far too large: every gradient is infinite then.
+    run._scaler = torch.amp.GradScaler("cpu", init_scale=2.0**100)
+    before = {name: x.clone() for name, x in run.network.state_dict().items()}
+    run.train_step()
+    after = run.network.state_dict()
+    assert all(torch.equal(before[name], after[name]) for name in before if "weight" in name)
+    assert (run.step, run.skipped, run.scale) == (1, 1, 2.0**99)
+    assert train(run, tmp_path, 4, 64, lambda: False)
+    entries = [
+        json.loads(line) for line in (tmp_path / "log.jsonl").read_text("utf-8").splitlines()
+    ]
+    assert entries[-1]["fp16"]["skipped"] >= 1
+    assert "Left out in fp16" in (tmp_path / "report.html").read_text("utf-8")
+    # Without fp16, nothing is scaled, and the log is as before.
+    plain = Run(TINY, positions, CPU)
+    plain.train_step()
+    assert (plain.scale, plain.skipped) == (1.0, 0)
+
+
+def test_a_checkpoint_from_before_fp16_is_taken(positions, tmp_path):
+    path = tmp_path / "checkpoint.pt"
+    Run(TINY, positions, CPU).save(path)
+    old = torch.load(path, weights_only=True)
+    del old["settings"]["fp16"], old["scaler"], old["skipped"]
+    torch.save(old, path)
+    run = Run(TINY, positions, CPU)
+    run.restore(path)
+    assert run.skipped == 0
 
 
 def test_a_checkpoint_of_another_run_is_refused(positions, tmp_path):
@@ -419,6 +452,7 @@ def test_a_run_goes_on_after_a_crash_between_log_and_checkpoint(positions, tmp_p
         {"steps": 1.5},
         {"steps": True},
         {"bf16": 1},
+        {"bf16": True, "fp16": True},
         {"weight_decay": True},
         {"batch": 0},
         {"blocks": 0},

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "networks": [
+    {
+      "id": "net-first",
+      "name": "net-first",
+      "createdAt": "2027-01-01T17:19:31Z",
+      "file": "net-first-bf864a6b.onnx",
+      "sha256": "bf864a6b1c8566fdd220b1438ae4d739286d8f60a1be8ac2f0346bf0de04df3a",
+      "sizeBytes": 1021836,
+      "contractVersion": 1,
+      "encoding": "planes-v1",
+      "ruleset": "house-v1",
+      "onnx": {
+        "opset": 20,
+        "precision": "weights in 16 bits, calculates in 32",
+        "inputShape": ["positions", 18, 10, 9]
+      },
+      "rating": {
+        "value": -469,
+        "low": -506,
+        "high": -429,
+        "games": 400,
+        "anchor": "benchmark-1 41071f97722b, code-beginner = 100, with temperature 0.5 as in the app"
+      },
+      "provenance": {
+        "data": "practice-1: 959 games of code-medium against itself, made by evaluation/src/make-dataset.ts",
+        "dataDigest": "60f5ad378c517279b4fc814c1fa8e57d830ef3685f5da398b6c5ffc3022a30ee",
+        "teacher": "none: it learned the moves of code-medium in these games",
+        "training": "6x64, policy only, 2,000 steps of 512 positions, seed 1 (runs/steps-2000-1)",
+        "commit": "f835b9d882f3"
+      },
+      "license": "MIT",
+      "defaultSimulations": 0,
+      "weaknesses": [
+        "Does not look ahead: it plays the move that looks most like one of code-medium's.",
+        "Has learned from 959 games only, all of one bot. It blunders pieces, and knows little of endgames."
+      ]
+    }
+  ]
+}

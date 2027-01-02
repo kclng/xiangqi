@@ -76,6 +76,8 @@ def main() -> None:
     measure("the same, repeatable as in a real run", len(rows), run.train_step, device)
     run = Run(replace(settings, bf16=True), positions, device)
     measure("the same, in bf16", len(rows), run.train_step, device)
+    run = Run(replace(settings, fp16=True), positions, device)
+    measure("the same, in fp16", len(rows), run.train_step, device)
 
 
 if __name__ == "__main__":

@@ -9,7 +9,8 @@ import type { Controller } from './controller.js';
 import { botToMove, currentGame } from './session.js';
 
 export interface BotView {
-  readonly state: 'waiting' | 'thinking' | 'failed';
+  /** `loading`: it has to download something first. */
+  readonly state: 'waiting' | 'loading' | 'thinking' | 'failed';
   /** How long the bot thought about its last move, if that is still on the board. */
   readonly tookMs: number | null;
 }
@@ -69,7 +70,10 @@ export class BotPlayer {
     try {
       const { bot, seed } = opponent;
       const pause = new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-      const request = { id: nextId(), bot, game, seed, limitMs: LIMIT_MS };
+      const onLoading = (): void => {
+        if (!signal.aborted) this.#show('loading', null);
+      };
+      const request = { id: nextId(), bot, game, seed, limitMs: LIMIT_MS, onLoading };
       const { move, tookMs = null } = await this.#chooseMove(request, signal);
       await pause;
       if (signal.aborted) return;

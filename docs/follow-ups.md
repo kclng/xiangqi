@@ -60,15 +60,6 @@ From Milestone 2, PR 1:
   the splash screen is light even in dark mode. Low priority, iPhone first.
 - **Forced-colors mode** (Windows high contrast) is not handled. Low priority.
 
-From Milestone 3, PR 6 (Muse's last notes, for the next PR):
-
-- The heading in the new game dialog says "+100 wins 64%". It should be "scores", as a draw is half a point.
-- The test with the written-out link only has code-easy in it. Pin the ids of all bots.
-- **Notes of a saved game** (`provenance`) get lost when somebody opens a link to the same game, as the app then asks and
-  replaces it. Say so where links are decided. An empty field for the moves is refused with a TypeError, and should be
-  with a RangeError as all others.
-- `pack` in `rate-app.ts` and its test each know how results are stored. One place is enough.
-
 ## Ideas and later plans
 
 - **More for learning mode:** the eye of an elephant, as for the legs of a horse. Saying how good
@@ -86,11 +77,14 @@ From Milestone 3, PR 6 (Muse's last notes, for the next PR):
   a very long row of captured pieces is squeezed.
 - **Traditional Chinese notation** (炮二平五) for the last move and the move list, in place of or
   next to the coordinates.
-- **A network as a bot** (Kevin, 2027-01-01): next, while the runs with fp16 and bf16 go on in the background. It would work today: the speed test already runs networks in the
-  browser. Our best ones so far have a rating of about −400, a little below Greedy. Needed: a worker of its own that
-  loads ONNX Runtime and the network only when somebody chooses this bot, what the player sees during the
-  download or without a connection, a little chance so that its games differ, a place in `models/` for the network, and
-  a name with a prefix of its own. The analysis stays with the search.
+- **Network bots, next steps** (from Milestone 3, PR 7):
+  - **Chance in the first moves only,** as AlphaZero does in its own games. Chance everywhere costs net-first about
+    100 points: −469 at temperature 0.5 and −506 at 0.25, against −371 with none, as this network is unsure between
+    many moves. The benchmark starts from its openings, so it would not see what that costs: measure from the start.
+  - **Offline after the first download:** the browser's cache keeps the 5 MB only as it likes, and Pages asks for a
+    check after 10 minutes. The Cache Storage API would keep it, at the price of a cache that we have to empty.
+  - **A stronger network replaces net-first under a new id,** such as `net-second`, and the old one stays for saved
+    games and links, or they say that it is gone. Decide before the second one.
 - **Share a single position** of a game with moves. Since links have the whole game, that takes a second choice.
 - **More for the analysis:** the play the search expects after the better move, a chance of
   winning once there is a network, and its opinion next to that of the search.

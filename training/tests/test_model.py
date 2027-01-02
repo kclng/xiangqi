@@ -71,11 +71,12 @@ def test_an_untrained_network_prefers_nothing():
         assert (entropy > 0.99 * math.log(logits.shape[1])).all()
 
 
-def test_it_can_calculate_in_bf16_with_weights_in_32_bits():
+@pytest.mark.parametrize("half", [torch.bfloat16, torch.float16])
+def test_it_can_calculate_in_16_bits_with_weights_in_32_bits(half):
     net = network().train()
-    with torch.autocast("cpu", torch.bfloat16):
+    with torch.autocast("cpu", half):
         policy, value = net(torch.from_numpy(positions()))
-    assert policy.dtype == value.dtype == torch.bfloat16
+    assert policy.dtype == value.dtype == half
     (policy.float().square().mean() + value.float().square().mean()).backward()
     assert all(p.grad is not None and p.grad.dtype == torch.float32 for p in net.parameters())
 
