@@ -16,9 +16,9 @@ import {
   playMove,
   sortMoves,
 } from '../src/index.js';
-import { type MovegenFixture, loadCases } from './fixtures.js';
+import { movegenCases } from './fixtures.js';
 
-const { cases } = loadCases<MovegenFixture>('movegen', 'chess-fixtures/movegen');
+const cases = movegenCases();
 const at = (fen: string) => parseFen(fen).position;
 const uci = (moves: readonly Move[]): string[] => moves.map(formatUciMove);
 const play = (fen: string, ...moves: string[]): string =>

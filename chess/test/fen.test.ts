@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { FenError, INITIAL_FEN, formatFen, initialPosition, parseFen } from '../src/index.js';
-import { type FenFixture, loadCases } from './fixtures.js';
+import { fenCases } from './fixtures.js';
 
-const { accept, refuse } = loadCases<FenFixture>('fen', 'chess-fixtures/fen');
+const cases = fenCases();
+const accept = cases.filter((c) => c.expect === 'accept');
+const refuse = cases.filter((c) => c.expect === 'reject');
 
 describe('FEN (test/cases/fen.json)', () => {
   for (const c of accept) {
     it(`accepts ${c.id}, and writes it back the same`, () => {
-      expect(formatFen(parseFen(c.fen).position)).toBe(c.fen);
+      expect(formatFen(parseFen(c.input).position)).toBe(c.input);
     });
   }
   for (const c of refuse) {
     it(`refuses ${c.id} (${c.code})`, () => {
       let error: unknown;
       try {
-        parseFen(c.fen);
+        parseFen(c.input);
       } catch (caught) {
         error = caught;
       }

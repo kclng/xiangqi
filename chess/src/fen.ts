@@ -10,13 +10,13 @@ import { Board } from './internal/board.js';
 import {
   BISHOP,
   BLACK,
-  CASTLING_LETTERS,
   KING,
   KNIGHT,
   PAWN,
   QUEEN,
   ROOK,
   WHITE,
+  castlingMask,
 } from './internal/codes.js';
 import { placementKey } from './internal/placement.js';
 import { type PositionProblemCode, positionProblem } from './internal/validate.js';
@@ -77,7 +77,7 @@ export function parseFen(text: string): FenParseResult {
   if (fields.length !== 6) {
     throw new FenError('field_count', `FEN has ${fields.length} field(s); 6 expected`);
   }
-  const [placement, sideText, castlingText, epText, halfText, fullText] = fields as [
+  const [placement, sideText, castlingField, epText, halfText, fullText] = fields as [
     string,
     string,
     string,
@@ -90,11 +90,13 @@ export function parseFen(text: string): FenParseResult {
   if (sideText !== 'w' && sideText !== 'b') {
     throw new FenError('side', `invalid side to move: ${JSON.stringify(sideText)}`);
   }
-  if (!CASTLING_RE.test(castlingText) || castlingText === '') {
-    throw new FenError('castling_field', `invalid castling field: ${JSON.stringify(castlingText)}`);
+  if (!CASTLING_RE.test(castlingField) || castlingField === '') {
+    throw new FenError(
+      'castling_field',
+      `invalid castling field: ${JSON.stringify(castlingField)}`,
+    );
   }
-  let castling = 0;
-  for (let i = 0; i < 4; i++) if (castlingText.includes(CASTLING_LETTERS[i]!)) castling |= 1 << i;
+  const castling = castlingMask(castlingField);
 
   let enPassant = -1;
   if (epText !== '-') {

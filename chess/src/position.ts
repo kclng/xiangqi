@@ -13,15 +13,13 @@ import type { Move, Square } from './coords.js';
 import { PROMOTIONS, SQUARES, fileOf, formatUciMove, isSquare, rankOf } from './coords.js';
 import { Board, moveFrom, movePromotion, moveTo, packMove } from './internal/board.js';
 import {
-  BISHOP,
-  CASTLING_LETTERS,
-  KNIGHT,
   PAWN,
-  QUEEN,
-  ROOK,
+  PROMOTION_CODES,
+  castlingText,
   colorFromSide,
   pieceFromCode,
   sideFromColor,
+  promotionFromCode,
   sideIndex,
 } from './internal/codes.js';
 import { placementKey } from './internal/placement.js';
@@ -54,11 +52,7 @@ export class Position {
 
   /** The castling rights, as in a FEN: some of `KQkq` in that order, or `''`. */
   get castling(): string {
-    let out = '';
-    for (let i = 0; i < 4; i++) {
-      if ((this.#board.castling & (1 << i)) !== 0) out += CASTLING_LETTERS[i];
-    }
-    return out;
+    return castlingText(this.#board.castling);
   }
 
   /** The square a pawn can be taken on en passant now, or null, as in a FEN. */
@@ -128,14 +122,11 @@ export function boardOf(position: Position): Board {
   return unwrap(position);
 }
 
-const PROMOTION_CODES = { queen: QUEEN, rook: ROOK, bishop: BISHOP, knight: KNIGHT } as const;
-const PROMOTION_BY_CODE = [undefined, undefined, 'knight', 'bishop', 'rook', 'queen'] as const;
-
 /** Package-internal: the public move for a packed one. */
 export function unpackMove(m: number): Move {
   const from = moveFrom(m);
   const to = moveTo(m);
-  const promotion = PROMOTION_BY_CODE[movePromotion(m)];
+  const promotion = promotionFromCode(movePromotion(m));
   return promotion ? { from, to, promotion } : { from, to };
 }
 

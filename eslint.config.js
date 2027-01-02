@@ -22,6 +22,8 @@ export default tseslint.config(
             { group: ['**/engine/src/**'], message: "Import from '@xiangqi/engine'." },
             // The chess package's internals are private in the same way.
             { group: ['**/chess/src/**'], message: "Import from '@xiangqi/chess'." },
+            // Also through the package name: its exports allow only the index.
+            { group: ['@xiangqi/chess/*'], message: "Import from '@xiangqi/chess'." },
           ],
         },
       ],

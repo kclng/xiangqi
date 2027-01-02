@@ -5,7 +5,7 @@
 
 import { FILES, RANKS } from '../coords.js';
 import type { Board } from './board.js';
-import { CASTLING_LETTERS, PIECE_LETTERS, WHITE } from './codes.js';
+import { PIECE_LETTERS, WHITE, castlingText } from './codes.js';
 import { fileOfSq, rankOfSq } from './geometry.js';
 
 export function placementKey(board: Board): string {
@@ -27,10 +27,7 @@ export function placementKey(board: Board): string {
     out += rank > 0 ? '/' : ' ';
   }
   out += board.side === WHITE ? 'w ' : 'b ';
-  let castling = '';
-  for (let i = 0; i < 4; i++)
-    if ((board.castling & (1 << i)) !== 0) castling += CASTLING_LETTERS[i];
-  out += `${castling || '-'} `;
+  out += `${castlingText(board.castling) || '-'} `;
   // Only when a capture is legal, so that equal positions have equal keys.
   const ep = board.enPassant;
   return out + (board.canTakeEnPassant() ? `${'abcdefgh'[fileOfSq(ep)]}${rankOfSq(ep) + 1}` : '-');

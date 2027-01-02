@@ -5,7 +5,7 @@
 
 import { formatUciMove } from './coords.js';
 import type { Board } from './internal/board.js';
-import { type Position, boardOf, unpackMove } from './position.js';
+import { type Position, boardOf, compareMoves, unpackMove } from './position.js';
 
 export function perft(position: Position, depth: number): number {
   checkDepth(depth);
@@ -19,14 +19,14 @@ export function perftDivide(position: Position, depth: number): Map<string, numb
   const board = boardOf(position).clone();
   const moves: number[] = [];
   board.legal(moves);
-  const rows: [string, number][] = [];
-  for (const m of moves) {
+  const rows = new Map<string, number>();
+  // In the order of legal moves, where promotions are not in the order of their letters.
+  for (const m of moves.sort((a, b) => compareMoves(unpackMove(a), unpackMove(b)))) {
     board.make(m);
-    rows.push([formatUciMove(unpackMove(m)), count(board, depth - 1)]);
+    rows.set(formatUciMove(unpackMove(m)), count(board, depth - 1));
     board.unmake(m);
   }
-  rows.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return new Map(rows);
+  return rows;
 }
 
 function count(board: Board, depth: number): number {

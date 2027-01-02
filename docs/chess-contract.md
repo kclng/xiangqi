@@ -69,9 +69,14 @@ A FEN is refused, even in the right form, if:
 - a pawn is on rank 1 or 8, a side has more than 8 pawns, or more extra queens, rooks, bishops and knights (beyond 1, 2, 2 and 2)
   than it has pawns missing;
 - it has a castling right without that side's king on `e1` or `e8` and that rook on its corner;
-- it has an en passant square that is not on rank 6 (White to move) or rank 3 (Black to move), or with the square the pawn came from
-  not empty, or without the pawn of the side that just moved on the square beyond, or with a counter other than 0, or where no
-  capture en passant is legal, for example because it would leave the king in check.
+- it has an en passant square that is not on rank 6 (White to move) or rank 3 (Black to move), or that is not empty, or with the
+  square the pawn came from not empty, or without the pawn of the side that just moved on the square beyond, or with a counter other
+  than 0, or where no capture en passant is legal, for example because it would leave the king in check.
+
+**This list is complete.** Every other FEN in the form of §4.1 is accepted, also when no game could reach it, as in Xiangqi
+(`docs/contract.md` §3.2). For example: a king in check three times, or twice by two knights; two bishops on squares of one color with
+all 8 pawns; a counter higher than the plies played so far. Whether a game can reach a position is a question with no simple rules,
+and the rules of play are defined for all of these. `chess/test/cases/fen.json` has such positions among those accepted.
 
 ### 4.3 Moves and limits
 

@@ -21,28 +21,37 @@ Chess does not import the Xiangqi engine: the two differ in their innermost part
 ratings or fixtures (see `docs/chess-decisions.md`). So whoever fixes a bug in one file looks at the matching one here, and says in
 the PR "also there" or "not there, because …".
 
-| `chess/`                    | `engine/`                   | Meant to differ                                                      |
-| --------------------------- | --------------------------- | -------------------------------------------------------------------- |
-| `src/coords.ts`             | `src/coords.ts`             | 8 by 8, a1 = 0; UCI moves with a promotion in place of ICCS          |
-| `src/pieces.ts`             | `src/pieces.ts`             | white and black, six kinds; no `pieceName` yet                       |
-| `src/internal/codes.ts`     | `src/internal/codes.ts`     | castling bits                                                        |
-| `src/internal/geometry.ts`  | `src/internal/geometry.ts`  | rays, knight, king and pawn captures; no palace or river             |
-| `src/internal/board.ts`     | `src/internal/board.ts`     | 15-bit moves; its own undo stack; piece counts; castling, en passant |
-| `src/internal/validate.ts`  | `src/internal/validate.ts`  | one level, not strict and permissive                                 |
-| `src/internal/placement.ts` | `src/internal/placement.ts` | castling and en passant fields                                       |
-| `src/fen.ts`                | `src/fen.ts`                | one strict form: nothing filled in, no report of changes             |
-| `src/position.ts`           | `src/position.ts`           | `kingSquare`, `castling`, `enPassant`, `capturedBy`; the order of §3 |
-| `src/perft.ts`              | `src/perft.ts`              | none                                                                 |
-| `test/reference.ts`         | `test/reference.ts`         | the chess rules; shares no code with `src/`, as there                |
-| `test/rng.ts`               | `test/rng.ts`               | none: same text                                                      |
+| `chess/`                             | `engine/`                   | Meant to differ                                                          |
+| ------------------------------------ | --------------------------- | ------------------------------------------------------------------------ |
+| `src/index.ts`                       | `src/index.ts`              | only the rules so far                                                    |
+| `src/coords.ts`                      | `src/coords.ts`             | 8 by 8, a1 = 0; UCI moves with a promotion in place of ICCS              |
+| `src/pieces.ts`                      | `src/pieces.ts`             | white and black, six kinds; no `pieceName` yet                           |
+| `src/internal/codes.ts`              | `src/internal/codes.ts`     | also the codes of promotions and the castling bits, each in one place    |
+| `src/internal/geometry.ts`           | `src/internal/geometry.ts`  | rays, knight, king and pawn captures; no palace or river                 |
+| `src/internal/board.ts`              | `src/internal/board.ts`     | 15-bit moves; its own undo stack; piece counts; castling, en passant     |
+| `src/internal/validate.ts`           | `src/internal/validate.ts`  | one level, not strict and permissive                                     |
+| `src/internal/placement.ts`          | `src/internal/placement.ts` | castling and en passant fields                                           |
+| `src/fen.ts`                         | `src/fen.ts`                | one strict form: nothing filled in, no report of changes                 |
+| `src/position.ts`                    | `src/position.ts`           | `kingSquare`, `castling`, `enPassant`, `capturedBy`; the order of §3     |
+| `src/perft.ts`                       | `src/perft.ts`              | `perftDivide` in the order of legal moves, not of the texts (promotions) |
+| `test/reference.ts`                  | `test/reference.ts`         | the chess rules; shares no code with `src/`, as there                    |
+| `test/fixtures.ts`                   | `test/fixtures.ts`          | reads `test/cases/`, not `shared/fixtures/`, and checks each case        |
+| `test/random-playout.test.ts`        | same name                   | six starts; make and unmake of every legal move; special moves counted   |
+| the other `test/*.test.ts`           | same names                  | chess cases                                                              |
+| `test/rng.ts`                        | `test/rng.ts`               | none: same text                                                          |
+| `tsconfig*.json`, `vitest.config.ts` | same names                  | none: same text                                                          |
+| `package.json`                       | `package.json`              | the name and the description                                             |
 
-Not here: mirror and color swap (`transforms.ts`), as a mirror is wrong while castling is possible, and the network encoding.
+Not here: mirror and color swap (`transforms.ts`, `transforms.test.ts`), as a mirror is wrong while castling is possible, and the
+network encoding. The game, records, search and bots, and their tests, come with PRs 2 and 3.
 
 ## Tests
 
 - **Perft** to depth 4 for six published positions, in `test/cases/perft.json` with their source.
 - **Random games** from the same six against `test/reference.ts`, a slow generator of its own: the same legal moves in the same
-  order, the same check, the FEN read back, and make and unmake restoring everything, piece counts included.
+  order, the same check, the FEN read back, and make and unmake of every legal move restoring everything, piece counts included.
+  Half of the time a game plays a special move if there is one, and the test fails unless castling, en passant and both kinds of
+  promotion were among the legal moves more than 20 times each, and each was played.
 - **By hand:** castling, en passant, promotion, the order of moves, and FEN refused with their reasons. The positions of
   `test/cases/movegen.json` were checked with the python-chess library outside the repository, as the plan allows.
 

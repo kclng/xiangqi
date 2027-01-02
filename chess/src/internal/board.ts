@@ -12,7 +12,18 @@
 
 import { SQUARES } from '../coords.js';
 import type { Side } from './codes.js';
-import { BISHOP, BLACK, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE, sideIndex } from './codes.js';
+import {
+  BISHOP,
+  BLACK,
+  KING,
+  KNIGHT,
+  PAWN,
+  PROMOTION_ORDER,
+  QUEEN,
+  ROOK,
+  WHITE,
+  sideIndex,
+} from './codes.js';
 import {
   CASTLING_KEPT,
   DIAGONAL,
@@ -31,9 +42,6 @@ export const moveTo = (m: number): number => (m >> 6) & 63;
 export const movePromotion = (m: number): number => m >> 12;
 
 const ALL = [...STRAIGHT, ...DIAGONAL];
-
-/** Promotions in the order of legal moves: queen, rook, bishop, knight. */
-const PROMOTION_CODES = [QUEEN, ROOK, BISHOP, KNIGHT] as const;
 
 /** Where the king and rook go when castling, by the king's target square. */
 const ROOK_FOR_CASTLING: Readonly<Record<number, readonly [number, number]>> = {
@@ -266,7 +274,7 @@ export class Board {
     const last = s === WHITE ? 7 : 0;
     const add = (to: number): void => {
       if (rankOfSq(to) !== last) out.push(packMove(from, to));
-      else for (const code of PROMOTION_CODES) out.push(packMove(from, to, code));
+      else for (const code of PROMOTION_ORDER) out.push(packMove(from, to, code));
     };
     const one = from + 8 * s;
     if (b[one] === 0) {

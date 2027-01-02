@@ -1,8 +1,9 @@
 # Plan: international chess as a second game
 
 Approved by Kevin on 2027-01-01. Reviewed afterwards by five agents and by Muse, whose points are in here. The trial passed on
-2027-01-01 (below); PR 1 is being built.
-Sizes are estimates of added and changed lines, with tests. All example positions were checked with an independent library.
+2027-01-01 (below); PR 1 is open as #20.
+Sizes are estimates of added and changed lines, with tests. All example positions, and the move names of PR 2, were checked on
+2027-01-02 with python-chess, an independent library, outside the repository.
 
 ## In short
 
@@ -123,7 +124,8 @@ found for PRs 5 and 6 is in `docs/chess-decisions.md`.
 
 - **Exports** the names listed under the trial. `legalMoves(position, color)` also works for the side that is not to move, as the app
   shows that: without en passant, without castling, and without taking the king.
-- **Proof:** perft to depth 4 for the start (20 / 400 / 8,902 / 197,281) and five other known positions, compared with a public source.
+- **Proof:** perft to depth 4 for the start (20 / 400 / 8,902 / 197,281) and five other known positions, from the Chess Programming
+  Wiki, "Perft Results", and checked again with python-chess.
   Random games from all six against a slow second generator. After every move the FEN reads back as the same position, and taking
   the move back restores everything. By hand: castling out of, through and into check, with b1 attacked or occupied, and after a rook was
   taken.

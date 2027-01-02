@@ -4,6 +4,7 @@
  * (White) or -1 (Black).
  */
 
+import { PROMOTIONS, type Promotion } from '../coords.js';
 import type { Color, Piece, PieceType } from '../pieces.js';
 
 export type Side = 1 | -1;
@@ -61,9 +62,35 @@ export function sideIndex(side: Side): 0 | 1 {
   return side === WHITE ? 0 : 1;
 }
 
-/** Castling rights as bits, in the order of the FEN field `KQkq`. */
-export const WHITE_SHORT = 1;
-export const WHITE_LONG = 2;
-export const BLACK_SHORT = 4;
-export const BLACK_LONG = 8;
-export const CASTLING_LETTERS = 'KQkq';
+/** The code of the piece a pawn becomes. */
+export const PROMOTION_CODES: Readonly<Record<Promotion, number>> = {
+  queen: QUEEN,
+  rook: ROOK,
+  bishop: BISHOP,
+  knight: KNIGHT,
+};
+
+/** Promotion codes in the order of legal moves: queen, rook, bishop, knight. */
+export const PROMOTION_ORDER: readonly number[] = PROMOTIONS.map((p) => PROMOTION_CODES[p]);
+
+/** The promotion for a code, or undefined for 0. */
+export function promotionFromCode(code: number): Promotion | undefined {
+  return PROMOTIONS.find((p) => PROMOTION_CODES[p] === code);
+}
+
+/** Castling rights as bits, in the order of the FEN field `KQkq`: bit i is letter i. */
+const CASTLING_LETTERS = 'KQkq';
+
+/** The rights as in a FEN, without the `-`: some of `KQkq` in that order, or `''`. */
+export function castlingText(mask: number): string {
+  let out = '';
+  for (let i = 0; i < 4; i++) if ((mask & (1 << i)) !== 0) out += CASTLING_LETTERS[i];
+  return out;
+}
+
+/** The bits for a text that has some of `KQkq`; the caller checks the form. */
+export function castlingMask(text: string): number {
+  let mask = 0;
+  for (let i = 0; i < 4; i++) if (text.includes(CASTLING_LETTERS[i]!)) mask |= 1 << i;
+  return mask;
+}
