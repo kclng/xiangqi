@@ -16,7 +16,7 @@ import {
 } from '@xiangqi/engine';
 import type { Ply } from './analysis.js';
 import type { BotView } from './bot-player.js';
-import { BOTS } from './bots.js';
+import { BOTS, type BotId } from './bots.js';
 import type { Opponent } from './session.js';
 import type { Placed, Reason, Sight, Tip } from './tips.js';
 
@@ -44,6 +44,18 @@ const DRAWS: Partial<Record<GameReason, string>> = {
   agreement: 'both sides agreed',
 };
 
+/**
+ * What to say when a bot is not simply thinking, to show next to the board. A network has to be
+ * downloaded first.
+ */
+export function botText(bot: BotId, state: BotView['state']): string | null {
+  const { name } = BOTS[bot];
+  // Usually only the first time, but the browser decides how long it keeps the files.
+  if (state === 'loading') return `Downloading ${name}, about 5 MB.`;
+  if (state === 'offline') return `${name} could not be downloaded. Are you online?`;
+  return state === 'failed' ? `${name} ran into a problem` : null;
+}
+
 /** One line on the state of the game, for the status bar. */
 export function statusText(
   game: GameState,
@@ -54,7 +66,7 @@ export function statusText(
   if (result === 'ongoing') {
     if (opponent?.color === game.position.sideToMove) {
       const { name } = BOTS[opponent.bot];
-      return botState === 'failed' ? `${name} ran into a problem` : `${name} is thinking…`;
+      return botText(opponent.bot, botState) ?? `${name} is thinking…`;
     }
     if (opponent) return game.inCheck ? 'Your move, you are in check' : 'Your move';
     const side = colorName(game.position.sideToMove);
@@ -259,7 +271,11 @@ export function playerText(
   }
   if (side !== game.position.sideToMove) return time;
   // Short, to leave room for the captured pieces. The bar is lit up as well.
-  if (isBot) return bot.state === 'failed' ? 'stopped' : 'thinking…';
+  if (isBot)
+    return (
+      { failed: 'stopped', offline: 'stopped', loading: 'downloading…' }[bot.state as string] ??
+      'thinking…'
+    );
   if (game.inCheck) return 'in check';
   return opponent ? 'your move' : 'to move';
 }

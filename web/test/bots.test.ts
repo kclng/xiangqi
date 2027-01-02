@@ -12,6 +12,7 @@ import { BotPlayer } from '../src/bot-player.js';
 import { BOT_IDS, type ChooseMove, LIMIT_MS, type MoveRequest } from '../src/bots.js';
 import { stopwatch, think } from '../src/brain.js';
 import { Controller } from '../src/controller.js';
+import { isNetworkBot } from '../src/network.js';
 import { type Opponent, currentGame } from '../src/session.js';
 import { type Question, type WorkerLike, workerBots } from '../src/worker-bots.js';
 
@@ -24,10 +25,17 @@ const few = GameState.start(parseFen('3k1a3/4a4/9/p8/9/9/P8/9/4A4/3AK4 w - - 0 1
 
 describe('think', () => {
   const never = (): boolean => false;
-  it.each(BOT_IDS)('%s plays a legal move, the same one for the same seed', (bot) => {
-    const { move } = think(bot, few, 3, never);
-    expect(few.legalMoves()).toContainEqual(move);
-    expect(think(bot, few, 3, never).move).toEqual(move);
+  it.each(BOT_IDS.filter((id) => !isNetworkBot(id)))(
+    '%s plays a legal move, the same one for the same seed',
+    (bot) => {
+      const { move } = think(bot, few, 3, never);
+      expect(few.legalMoves()).toContainEqual(move);
+      expect(think(bot, few, 3, never).move).toEqual(move);
+    },
+  );
+
+  it('leaves a network bot to its own worker', () => {
+    expect(() => think('net-first', few, 3, never)).toThrow('own worker');
   });
 
   it('each level looks as far ahead as the app says, and varies its games', () => {

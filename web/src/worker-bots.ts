@@ -22,9 +22,9 @@ export type WorkerLike = Pick<
 
 /** How long before the limit the worker is asked to finish by itself, with a better move. */
 const SPARE_MS = 5000;
-const TICK_MS = 1000;
+export const TICK_MS = 1000;
 /** A worker sends a sign of life every second. After this many ticks without, it is gone. */
-const SILENT_TICKS = 10;
+export const SILENT_TICKS = 10;
 
 /**
  * Answers one request at a time; a new one cancels the one before. The worker is kept

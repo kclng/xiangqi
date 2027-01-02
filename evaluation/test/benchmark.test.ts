@@ -1,5 +1,7 @@
 import app from '../app-ratings.json' with { type: 'json' };
+import manifest from '../../models/manifest.json' with { type: 'json' };
 import { BOTS } from '../../web/src/bots.js';
+import { NETWORK_BOTS } from '../../web/src/network.js';
 import { think } from '../../web/src/brain.js';
 import { GameState, RULESET, formatIccsMove, parseFen, readGameRecord } from '@xiangqi/engine';
 import { readdirSync } from 'node:fs';
@@ -12,7 +14,9 @@ import {
   readMatches,
   readOpenings,
   readRatings,
+  pack,
   unpack,
+  unpackScores,
 } from '../src/benchmark.ts';
 import { jobsOf, linesOf, readDataset, sha256 } from '../src/datasets.ts';
 import { PLY_CAP, playPair } from '../src/match.ts';
@@ -99,13 +103,11 @@ describe('the ratings in the app', () => {
 
   it('follow from the results of the games', () => {
     for (const { halfPoints, rating, low, high } of Object.values(app.bots)) {
-      const played = Object.entries(halfPoints).map(([b, digits]) => ({
-        a: 'it',
-        b,
-        scores: Object.fromEntries(
-          [...digits].flatMap((digit, i) => (digit === '-' ? [] : [[i, Number(digit) / 2]])),
-        ),
-      }));
+      const played = Object.entries(halfPoints).map(([b, digits]) => {
+        const scores = unpackScores(digits);
+        expect(pack(digits.length, scores)).toBe(digits);
+        return { a: 'it', b, scores };
+      });
       const fixed = Object.fromEntries(played.map(({ b }) => [b, ratings[b]!.rating]));
       const again = rate(played, fixed)['it']!;
       expect([rating, low, high]).toEqual([again.rating, again.low, again.high].map(Math.round));
@@ -114,6 +116,12 @@ describe('the ratings in the app', () => {
 
   it('are of the bots as they are in the app', async () => {
     expect(app.bots['code-veryhard'].settings).toEqual(APP_BOTS['code-veryhard']);
+    // The network of the manifest, with the chance of the app.
+    const [first] = manifest.networks.filter(({ id }) => id === 'net-first');
+    expect(app.bots['net-first'].settings).toEqual({
+      network: `models/${first!.file}`,
+      ...NETWORK_BOTS['net-first'],
+    });
     // With a seed, it takes another one of moves that are as good. So compare all it can choose.
     const greedy = searcher(app.bots.Greedy.settings);
     for (const opening of openings.slice(0, 5)) {

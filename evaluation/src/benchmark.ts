@@ -64,10 +64,22 @@ export function write(name: 'openings' | 'matches' | 'ratings' | 'replay', conte
 
 export const store = (scores: readonly number[]): string => scores.map((x) => 2 * x).join('');
 
+/**
+ * A digit for every one of `openings`: how many half points a player got in the two games, 0 to
+ * 4, or `-` if they did not play it. `scores` are by the number of the opening, from 0 to 2.
+ */
+export const pack = (openings: number, scores: Readonly<Record<number, number>>): string =>
+  Array.from({ length: openings }, (_, i) => (i in scores ? 2 * scores[i]! : '-')).join('');
+
+export const unpackScores = (digits: string): Record<number, number> =>
+  Object.fromEntries(
+    [...digits].flatMap((digit, i) => (digit === '-' ? [] : [[i, Number(digit) / 2]])),
+  );
+
 export const unpack = ({ a, b, halfPoints }: StoredMatch): Match => ({
   a,
   b,
-  scores: Object.fromEntries([...halfPoints].map((digit, i) => [i, Number(digit) / 2])),
+  scores: unpackScores(halfPoints),
 });
 
 /** To see whether two results were measured with the same bots and openings, in the same way. */

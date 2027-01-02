@@ -36,7 +36,7 @@ from .export import halve, to_onnx
 from .files import replace_file, replace_text
 from .model import Network, Shape
 from .report import write_report
-from .results import MEASURED, sha256
+from .results import MEASURED, sha256, with_added
 
 CHECKPOINT = "checkpoint-v1"
 
@@ -57,6 +57,10 @@ class Settings:
     value_weight: float = 1.0
     # Calculates in bf16, which may be faster on a graphics card. The weights stay in 32 bits.
     bf16: bool = False
+    # Or in fp16, as on a T4, which has no bf16. Its range is much smaller: the loss is scaled up
+    # before the backward pass, so that small gradients do not become 0, and a step whose
+    # gradients do not fit is left out.
+    fp16: bool = False
     seed: int = 1
 
     def __post_init__(self) -> None:
@@ -73,6 +77,8 @@ class Settings:
             # Written so that it also refuses what is not a number.
             if not 0 <= getattr(self, name) < math.inf:
                 raise ValueError(f"{name}: not below 0, and a number")
+        if self.bf16 and self.fp16:
+            raise ValueError("bf16 and fp16: only one of them")
 
 
 class Losses(NamedTuple):
@@ -177,6 +183,14 @@ class Run:
         torch.manual_seed(_seed(settings.seed))
         network = Network(Shape(settings.blocks, settings.channels))
         self.network = network.to(device).to(memory_format=torch.channels_last)
+        # Does nothing without fp16.
+        self._scaler = torch.amp.GradScaler(device.type, enabled=settings.fp16)
+        # Steps whose gradients did not fit into fp16. They count as steps all the same, as in
+        # PyTorch's own way: their batch is used up, the learning rate moves on, and batch
+        # normalization has taken in their positions, as their forward pass was done. Only the
+        # weights stay. With a few in thousands, that makes no difference worth the cost of
+        # doing them again.
+        self.skipped = 0
         # Weight decay is for what multiplies, and not for normalization and biases.
         parameters = list(self.network.parameters())
         self._optimizer = torch.optim.AdamW(
@@ -223,7 +237,9 @@ class Run:
         return self._order[place * size : (place + 1) * size]
 
     def _answers(self, batch: Batch) -> tuple[Tensor, Tensor]:
-        with torch.autocast(self.device.type, torch.bfloat16, enabled=self.settings.bf16):
+        half = torch.float16 if self.settings.fp16 else torch.bfloat16
+        enabled = self.settings.bf16 or self.settings.fp16
+        with torch.autocast(self.device.type, half, enabled=enabled):
             policy, value = self.network(batch.planes)
         return policy, value
 
@@ -238,10 +254,22 @@ class Run:
         self.network.train()
         found = means(losses(*self._answers(batch), batch), batch)
         self._optimizer.zero_grad(set_to_none=True)
-        (found[0] + self.settings.value_weight * found[1]).backward()  # type: ignore[no-untyped-call]
-        self._optimizer.step()
+        loss = found[0] + self.settings.value_weight * found[1]
+        self._scaler.scale(loss).backward()  # type: ignore[no-untyped-call]
+        # The scale only falls after a step that was left out. To read it, a graphics card has to
+        # finish first, which costs a little. Only for fp16.
+        before = self.scale
+        self._scaler.step(self._optimizer)
+        self._scaler.update()
+        if self.settings.fp16 and self.scale < before:
+            self.skipped += 1
         self.step += 1
         return found.detach()
+
+    @property
+    def scale(self) -> float:
+        """What the loss is multiplied with before the backward pass: 1 without fp16."""
+        return float(self._scaler.get_scale()) if self.settings.fp16 else 1.0
 
     @torch.no_grad()
     def _measured(self, rows: Tensor) -> Iterator[tuple[Tensor, Tensor]]:
@@ -315,6 +343,9 @@ class Run:
             "step": self.step,
             "network": self.network.state_dict(),
             "optimizer": self._optimizer.state_dict(),
+            # Else a run that goes on would start again from the first scale.
+            "scaler": self._scaler.state_dict(),
+            "skipped": self.skipped,
         }
         if path.exists():
             # A copy, so that there is a checkpoint at every moment.
@@ -334,6 +365,8 @@ class Run:
             ("settings", asdict(self.settings)),
             ("data", self._digest),
         ):
+            if name == "settings":
+                saved[name] = with_added(saved[name])
             if saved[name] != ours:
                 raise ValueError(f"{path} is from another run: {name} {saved[name]}, not {ours}")
         for name, now in environment(self.device).items():
@@ -342,6 +375,10 @@ class Run:
                 print(f"Not exactly as without the break: {name} was {before}, and is now {now}")
         self.network.load_state_dict(saved["network"])
         self._optimizer.load_state_dict(saved["optimizer"])
+        # Checkpoints from before fp16 have neither.
+        if "scaler" in saved:
+            self._scaler.load_state_dict(saved["scaler"])
+        self.skipped = saved.get("skipped", 0)
         self.step = saved["step"]
 
 
@@ -441,6 +478,9 @@ def train(run: Run, folder: Path, every: int, sample: int, should_stop: Callable
             "seen": run.measure(seen),
             "unseen": run.measure(unseen),
         }
+        if run.settings.fp16:
+            # Since the start of the run.
+            entry["fp16"] = {"scale": run.scale, "skipped": run.skipped}
         # All of it again, which is not much. And before the checkpoint: what the log has too much
         # is left out when the run goes on, but nothing could bring back what is missing.
         lines.append(json.dumps(entry, allow_nan=False))
@@ -464,6 +504,7 @@ def _describe(entry: dict[str, Any]) -> str:
         f"policy {training['policy']}, seen {seen['policy']}, unseen {unseen['policy']} "
         f"(any move {unseen['uniform']}), best move {unseen['best']}; "
         f"value {training['value']}, seen {seen['value']}, unseen {unseen['value']}"
+        + (f"; fp16: {entry['fp16']['skipped']} skipped" if "fp16" in entry else "")
     )
 
 

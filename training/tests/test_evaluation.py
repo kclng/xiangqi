@@ -19,7 +19,7 @@ SCRIPT = """
 import { GameState, formatIccsMove, parseFen } from '@xiangqi/engine';
 import { network } from './src/players.ts';
 const [path, ...fens] = process.argv.slice(1);
-const choose = await network(path);
+const choose = await network({ network: path });
 for (const fen of fens) {
   console.log(formatIccsMove(await choose(GameState.start(parseFen(fen).position), 1)));
 }

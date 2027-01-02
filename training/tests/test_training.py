@@ -2,6 +2,7 @@
 
 import json
 import random
+import re
 from dataclasses import replace
 from itertools import pairwise
 
@@ -359,11 +360,23 @@ GPU = pytest.param(
 
 
 @pytest.mark.parametrize("device", [CPU, GPU])
-@pytest.mark.parametrize("bf16", [False, True])
+@pytest.mark.parametrize("half", [None, "bf16", "fp16"])
 def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(
-    positions, tmp_path, bf16, device
+    positions, tmp_path, half, device, monkeypatch
 ):
-    settings = replace(TINY, bf16=bf16)
+    settings = replace(TINY, **({half: True} if half else {}))
+    if half == "fp16":
+        # By default the scale starts at 2**16 and grows after 2,000 good steps: in 100, it might
+        # never change, and a scale that is not restored would go unnoticed. This one grows 256
+        # times every 2 steps, until steps are left out after the stop.
+        scaler = torch.amp.GradScaler
+        monkeypatch.setattr(
+            torch.amp,
+            "GradScaler",
+            lambda *given, **more: scaler(
+                *given, **more, init_scale=2.0**10, growth_factor=2.0**8, growth_interval=2
+            ),
+        )
     straight = Run(settings, positions, device)
     assert train(straight, tmp_path, 100, 64, lambda: False)
 
@@ -378,13 +391,51 @@ def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(
 
     ours, theirs = (run.network.state_dict() for run in (straight, second))
     assert all(torch.equal(ours[name], theirs[name]) for name in ours)
-    assert all(tensor.dtype != torch.bfloat16 for tensor in ours.values())
+    assert all(tensor.dtype not in (torch.bfloat16, torch.float16) for tensor in ours.values())
+    assert (straight.scale, straight.skipped) == (second.scale, second.skipped)
+    assert straight._scaler.state_dict() == second._scaler.state_dict()
+    if half == "fp16":
+        assert first.skipped < straight.skipped and first.scale != 2.0**10
+        assert first._scaler.state_dict()["_growth_tracker"] > 0
     parts = json.loads((tmp_path / "b" / "run.json").read_text("utf-8"))["parts"]
     assert [(part["from"], part["every"]) for part in parts] == [(0, 100), (5, 100)]
     # And it is not simply always the same.
     other = Run(replace(settings, seed=2), positions, device)
     other.train_step()
     assert not torch.equal(ours["policy.weight"], other.network.state_dict()["policy.weight"])
+
+
+def test_a_step_whose_gradients_do_not_fit_into_fp16_is_left_out(positions, tmp_path):
+    run = Run(replace(TINY, fp16=True), positions, CPU)
+    # Far too large: every gradient is infinite then.
+    run._scaler = torch.amp.GradScaler("cpu", init_scale=2.0**100)
+    before = {name: x.clone() for name, x in run.network.state_dict().items()}
+    run.train_step()
+    after = run.network.state_dict()
+    assert all(torch.equal(before[name], after[name]) for name in before if "weight" in name)
+    assert (run.step, run.skipped, run.scale) == (1, 1, 2.0**99)
+    assert train(run, tmp_path, 4, 64, lambda: False)
+    entries = [
+        json.loads(line) for line in (tmp_path / "log.jsonl").read_text("utf-8").splitlines()
+    ]
+    assert entries[-1]["fp16"]["skipped"] >= 1
+    report = (tmp_path / "report.html").read_text("utf-8")
+    assert "Left out in fp16" in report and re.search(r"of [\d,]+ steps \(\d+\.\d%\)", report)
+    # Without fp16, nothing is scaled, and the log is as before.
+    plain = Run(TINY, positions, CPU)
+    plain.train_step()
+    assert (plain.scale, plain.skipped) == (1.0, 0)
+
+
+def test_a_checkpoint_from_before_fp16_is_taken(positions, tmp_path):
+    path = tmp_path / "checkpoint.pt"
+    Run(TINY, positions, CPU).save(path)
+    old = torch.load(path, weights_only=True)
+    del old["settings"]["fp16"], old["scaler"], old["skipped"]
+    torch.save(old, path)
+    run = Run(TINY, positions, CPU)
+    run.restore(path)
+    assert run.skipped == 0
 
 
 def test_a_checkpoint_of_another_run_is_refused(positions, tmp_path):
@@ -419,6 +470,7 @@ def test_a_run_goes_on_after_a_crash_between_log_and_checkpoint(positions, tmp_p
         {"steps": 1.5},
         {"steps": True},
         {"bf16": 1},
+        {"bf16": True, "fp16": True},
         {"weight_decay": True},
         {"batch": 0},
         {"blocks": 0},

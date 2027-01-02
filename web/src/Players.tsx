@@ -118,6 +118,22 @@ const PICTURES: Readonly<Record<BotId | 'user', ReactNode>> = {
       <path d="M8.5 17.4q3.5-1.8 7 0" />
     </Robot>
   ),
+  // A small network, three layers of nodes.
+  'net-first': (
+    <>
+      <path d="M6 6.5l6 5.5-6 5.5M6 6.5l6-1.5M6 17.5l6 1.5M12 5l6 7-6 7M12 12h6M6 6.5L12 19M6 17.5L12 5" />
+      {[
+        [6, 6.5],
+        [6, 17.5],
+        [12, 5],
+        [12, 12],
+        [12, 19],
+        [18, 12],
+      ].map(([x, y]) => (
+        <circle key={`${x} ${y}`} className="solid" cx={x} cy={y} r="1.9" />
+      ))}
+    </>
+  ),
   veryhard: (
     <Robot>
       <path d="M4.5 9L3 4.5l4 3.5M19.5 9L21 4.5l-4 3.5" />

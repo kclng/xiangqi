@@ -12,7 +12,7 @@ import type { GameState, Move } from '@xiangqi/engine';
  * needs no new format version.
  *
  * The first half of a name says what kind of bot it is: `code-` for a search written by
- * hand. Bots with a neural network will get a prefix of their own.
+ * hand, and `net-` for a neural network, which is in `models/` under the same id.
  *
  * `rating` is from `evaluation/`, where code-beginner is fixed at 100. A test compares them.
  */
@@ -22,6 +22,13 @@ export const BOTS = {
     rating: -1163,
     about: 'Picks any legal move by chance, without looking at the board.',
     quip: 'Has read the rules. Has not read anything else.',
+  },
+  'net-first': {
+    name: 'net-first',
+    rating: -469,
+    about:
+      'A neural network that learned from games of code-medium. Plays by feel, without looking ahead. A 5 MB download.',
+    quip: 'Has seen it all once. Remembers the general mood.',
   },
   greedy: {
     name: 'Greedy',
@@ -91,6 +98,8 @@ export interface MoveRequest {
   readonly seed: number;
   /** The most time to think, not counting time the page or the device is asleep. */
   readonly limitMs: number;
+  /** Called if the bot first has to download something, which does not count as thinking. */
+  readonly onLoading?: () => void;
 }
 
 /** What a bot can tell about its move. Everything is optional: not every bot knows. */
@@ -108,6 +117,11 @@ export interface MoveDetails {
   readonly line?: readonly Move[];
 }
 
+/** A bot could not download what it needs: the connection may be the problem. */
+export class OfflineError extends Error {
+  override name = 'OfflineError';
+}
+
 export interface MoveResult extends MoveDetails {
   readonly id: number;
   readonly move: Move;
@@ -115,7 +129,7 @@ export interface MoveResult extends MoveDetails {
 
 /**
  * Ask for a move. Aborting stops the work itself, and rejects with the signal's reason.
- * Also rejects if the bot breaks down.
+ * Also rejects if the bot breaks down, with an `OfflineError` if it could not download.
  */
 export type ChooseMove = (request: MoveRequest, signal: AbortSignal) => Promise<MoveResult>;
 

@@ -49,6 +49,10 @@ shows whole milliseconds. They are for the network alone: the work of a search c
   a move. `src/brain.ts` says what each bot does.
 - `src/worker-bots.ts` and `src/worker.ts`: the two ends of the worker the bots run in.
   Cancelling kills the worker, so the work really stops. The next move starts a new one.
+- `src/network-bots.ts` and `src/net-worker.ts`: the same for the bots with a network, in a
+  worker of their own. It loads ONNX Runtime and the network only in a game with such a bot,
+  and keeps them: a cancelled move only has its answer ignored. `src/network.ts` says how the
+  bot picks its move, and `src/models.ts` checks `models/manifest.json`.
 - `src/bot-player.ts`: asks the bot whenever it is to move in the game on screen, and
   cancels as soon as that game changes.
 - `src/analysis.ts`: the look back at a finished game: what each position is worth and how
@@ -84,10 +88,11 @@ The app imports the engine's TypeScript source through an alias (in
 | code-medium   | search 3 plies deep, temperature 5, which only varies its games            |
 | code-hard     | search 5 plies deep, temperature 5                                         |
 | code-veryhard | search 7 plies deep, temperature 5                                         |
+| net-first     | a network, without a search: any move, by its chances at temperature 0.5   |
 
 The names, descriptions and jokes are in `src/bots.ts`. `code-` stands for a search written by
-hand; bots with a neural network will get a prefix of their own. The saved ids are
-`beginner`, `easy`, `medium`, `hard` and `veryhard`.
+hand, and `net-` for a neural network. The saved ids are `beginner`, `easy`, `medium`, `hard`,
+`veryhard` and `net-first`, which is also the network's id in `models/manifest.json`.
 
 The dialog calls a ply a "move": code-medium looks at its own move, the reply, and its next
 move. Ratings from [`evaluation/`](../evaluation/README.md), where
@@ -95,13 +100,18 @@ move. Ratings from [`evaluation/`](../evaluation/README.md), where
 
 | Bot           | Rating |
 | ------------- | -----: |
+| Random        |  −1163 |
+| net-first     |   −469 |
+| Greedy        |   −269 |
 | code-beginner |    100 |
 | code-easy     |    791 |
 | code-medium   |   1256 |
 | code-hard     |   1801 |
+| code-veryhard |  ≈2100 |
 
-Greedy and code-veryhard have no rating there. Before, in matches with alternating colors,
-code-beginner won 90 of 100 games against Greedy, and code-veryhard 6 of 6 against code-hard.
+Greedy, code-veryhard and net-first are not in the benchmark, which never changes:
+`evaluation/app-ratings.json` has their ratings, with all results. code-veryhard only played 32
+games. net-first is rated with its chance, as in the app: the same network without any has −371.
 
 The matches have no time limit. In the app, the 60 s cap can cut code-veryhard short.
 
