@@ -4,6 +4,25 @@ Review notes and deferred items, by the PR or milestone that should pick them
 up. Each is either folded into that PR or deferred again there, with the
 reason. Remove an item once it is done.
 
+## Muse's last notes on Milestone 3, PR 7 (#19), for the next PR
+
+Muse's re-review at `8ede275` found nothing blocking. Kevin is to confirm the account of the license in decision 2: MIT
+was agreed, then all rights reserved chosen the same day, and copies from the 6 hours with MIT may keep its terms.
+
+1. **The network worker, loose ends:**
+   - The worker's own script is downloaded before it can send signs of life. So that download counts towards the 10 s of
+     silence, and when it fails, the page gets a worker error, not "Are you online?".
+   - A download that trickles in never stalls, so it has no limit at all. Give it a total one.
+   - A runtime or network that loaded but is broken stays cached in the worker, so Try again fails until the page is
+     reloaded. Forget it after a failure, or start a new worker.
+2. **The manifest:** `data`, `dataLicense`, `teacher` and `nodeBudget` accept "TBD", as the license no longer does.
+   The wording of `teacher` could be more exact: the moves are code-medium's, so it is a teacher of a kind. `NOTICE.md`
+   should say plainly that playing net-first in the app is allowed.
+3. **Tests:** only the 0.5 row of `evaluation/temperatures.json` is tied to another file; the others are not. The
+   worker's heartbeat is a literal 1000 rather than `TICK_MS`.
+4. **fp16, small things:** the exact wording of the comment on skipped steps in `train.py`, and the report test's check
+   of the share of skipped steps.
+
 ## Milestone 2 (web app)
 
 From PR 2b:
