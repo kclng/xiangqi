@@ -10,6 +10,7 @@ node evaluation/src/rate.ts '{"network": "runs/first/network.onnx", "temperature
 node evaluation/src/versus.ts code-easy "depth 2" 50 games.jsonl # two players, 50 openings
 node evaluation/src/make-dataset.ts practice-1                   # games to data/practice-1.jsonl
 node evaluation/src/rate-app.ts                                  # bots of the app that are not in it, net-first too
+node evaluation/src/rate-temperatures.ts                         # what net-first's chance costs it
 node evaluation/src/calibrate.ts                                 # does the benchmark still hold?
 ```
 

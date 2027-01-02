@@ -383,6 +383,11 @@ def _measured_with(run: RunLog, baseline: Side | None) -> list[list[str]]:
     return [*rows, ["Baseline", baseline.name if baseline else "–"]]
 
 
+def _left_out(skipped: int, steps: int) -> str:
+    """Steps whose gradients did not fit, of all: a large share means fp16 is not working."""
+    return f"{skipped:,} of {steps:,} steps ({100 * skipped / max(steps, 1):.1f}%)"
+
+
 def _details(run: RunLog) -> list[list[str]]:
     about, settings = run.about, run.about["settings"]
     parts = about["parts"]
@@ -392,7 +397,7 @@ def _details(run: RunLog) -> list[list[str]]:
         ["Epochs", f"{epochs(run, run.last['step']):.1f}"],
         ["Speed", f"{speed}, without measuring"],
         *(
-            [["Left out in fp16", f"{run.last['fp16']['skipped']:,} steps"]]
+            [["Left out in fp16", _left_out(run.last["fp16"]["skipped"], run.last["step"])]]
             if "fp16" in run.last
             else []
         ),

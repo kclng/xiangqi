@@ -117,6 +117,11 @@ export interface MoveDetails {
   readonly line?: readonly Move[];
 }
 
+/** A bot could not download what it needs: the connection may be the problem. */
+export class OfflineError extends Error {
+  override name = 'OfflineError';
+}
+
 export interface MoveResult extends MoveDetails {
   readonly id: number;
   readonly move: Move;
@@ -124,7 +129,7 @@ export interface MoveResult extends MoveDetails {
 
 /**
  * Ask for a move. Aborting stops the work itself, and rejects with the signal's reason.
- * Also rejects if the bot breaks down.
+ * Also rejects if the bot breaks down, with an `OfflineError` if it could not download.
  */
 export type ChooseMove = (request: MoveRequest, signal: AbortSignal) => Promise<MoveResult>;
 

@@ -1,4 +1,6 @@
+import app from '../app-ratings.json' with { type: 'json' };
 import manifest from '../../models/manifest.json' with { type: 'json' };
+import sweep from '../temperatures.json' with { type: 'json' };
 import { BOTS, BOT_IDS } from '../../web/src/bots.js';
 import { checkManifest } from '../../web/src/models.js';
 import { NETWORK_BOTS, isNetworkBot } from '../../web/src/network.js';
@@ -30,6 +32,35 @@ describe('the networks in models/', () => {
         name: BOTS[entry.id as keyof typeof BOTS].name,
       });
     }
+  });
+
+  it('say what app-ratings.json says of their rating, and NOTICE.md of their license', () => {
+    const notice = readFileSync(new URL('../../NOTICE.md', import.meta.url), 'utf8');
+    const rated = app.bots as Record<
+      string,
+      { rating: number; low: number; high: number; openings: number }
+    >;
+    for (const { id, file, rating, license } of networks) {
+      const measured = rated[id]!;
+      expect(rating).toMatchObject({
+        value: measured.rating,
+        low: measured.low,
+        high: measured.high,
+        games: 2 * measured.openings,
+      });
+      const line = notice.split('\n').find((each) => each.includes(`models/${file}`));
+      expect(line).toContain(`| ${license} |`);
+    }
+  });
+
+  it("and net-first's temperatures, whose games at 0.5 are those of its rating", () => {
+    const entry = networks.find(({ id }) => id === 'net-first')!;
+    expect(sweep).toMatchObject({ network: `models/${entry.file}`, sha256: entry.sha256 });
+    const played = sweep.results.find(
+      ({ temperature }) => temperature === NETWORK_BOTS['net-first'].temperature,
+    );
+    const { rating, low, high, halfPoints } = app.bots['net-first'];
+    expect(played).toEqual({ temperature: 0.5, rating, low, high, halfPoints });
   });
 
   it('has no network that the manifest does not list', () => {

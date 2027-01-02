@@ -313,8 +313,8 @@ const tests = {
     // As without a connection.
     await app.tab.route('**/models/**', (route) => route.abort());
     await app.newGame('net-first', 'Black');
-    await app.status('net-first could not be loaded. Are you online?');
-    await app.tab.locator('.action', { hasText: 'could not be loaded' }).waitFor();
+    await app.status('net-first could not be downloaded. Are you online?');
+    await app.tab.locator('.action', { hasText: 'could not be downloaded' }).waitFor();
     await app.tab.unroute('**/models/**');
     let downloads = 0;
     app.tab.on('request', (request) => request.url().endsWith('.onnx') && downloads++);

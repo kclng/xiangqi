@@ -4,16 +4,23 @@
  */
 
 import type { GameState } from '@xiangqi/engine';
-import { type ChooseMove, LIMIT_MS, nextId } from './bots.js';
+import { type ChooseMove, LIMIT_MS, OfflineError, nextId } from './bots.js';
 import type { Controller } from './controller.js';
 import { botToMove, currentGame } from './session.js';
 
 export interface BotView {
-  /** `loading`: it has to download something first. */
-  readonly state: 'waiting' | 'loading' | 'thinking' | 'failed';
+  /**
+   * `loading`: it has to download something first. `offline`: that download failed, and
+   * `failed` is any other problem. After both, the player can try again.
+   */
+  readonly state: 'waiting' | 'loading' | 'thinking' | 'failed' | 'offline';
   /** How long the bot thought about its last move, if that is still on the board. */
   readonly tookMs: number | null;
 }
+
+/** Whether it stopped, and waits for the player to try again. */
+export const stopped = (state: BotView['state']): boolean =>
+  state === 'failed' || state === 'offline';
 
 /** At least this long between two moves, or the bot's would be hard to see. */
 const PAUSE_MS = 400;
@@ -44,7 +51,7 @@ export class BotPlayer {
 
   /** Ask again after a failure. */
   retry(): void {
-    if (this.#view.state === 'failed' && this.#game) void this.#play(this.#game);
+    if (stopped(this.#view.state) && this.#game) void this.#play(this.#game);
   }
 
   #look(): void {
@@ -81,8 +88,8 @@ export class BotPlayer {
       this.#reply = next;
       this.#view = { state: 'waiting', tookMs }; // shown together with the move
       this.#controller.dispatch({ type: 'reply', to: game, next });
-    } catch {
-      if (!signal.aborted) this.#show('failed', null);
+    } catch (error) {
+      if (!signal.aborted) this.#show(error instanceof OfflineError ? 'offline' : 'failed', null);
     }
   }
 

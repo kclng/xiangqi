@@ -13,10 +13,11 @@ came from, its rating, its license and what it is bad at. Its format is in `web/
 - **The name** of a file is the bot's id and the start of its SHA-256. A network is never changed
   under the same name.
 
-| Network   | Size   | From                                                                                      | License             |
-| --------- | ------ | ----------------------------------------------------------------------------------------- | ------------------- |
-| net-first | 1.0 MB | `runs/steps-2000-1`: 6x64, policy only, 2,000 steps on `practice-1` (code-medium's games) | All rights reserved |
+| Network   | Size   | From                                                                                      |
+| --------- | ------ | ----------------------------------------------------------------------------------------- |
+| net-first | 1.0 MB | `runs/steps-2000-1`: 6x64, policy only, 2,000 steps on `practice-1` (code-medium's games) |
 
-The networks are not under the repository's MIT License: see [`NOTICE.md`](../NOTICE.md).
+The networks are not under the repository's MIT License. Their licenses are in the manifest and in
+[`NOTICE.md`](../NOTICE.md), and a test checks that the two say the same.
 
 See §3.4 of the [spec](../docs/claude-spec-handoff-v4.md).

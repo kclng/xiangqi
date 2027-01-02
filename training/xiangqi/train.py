@@ -185,7 +185,11 @@ class Run:
         self.network = network.to(device).to(memory_format=torch.channels_last)
         # Does nothing without fp16.
         self._scaler = torch.amp.GradScaler(device.type, enabled=settings.fp16)
-        # Steps whose gradients did not fit into fp16. They count as steps all the same.
+        # Steps whose gradients did not fit into fp16. They count as steps all the same, as in
+        # PyTorch's own way: their batch is used up, the learning rate moves on, and batch
+        # normalization has taken in their positions, as their forward pass was done. Only the
+        # weights stay. With a few in thousands, that makes no difference worth the cost of
+        # doing them again.
         self.skipped = 0
         # Weight decay is for what multiplies, and not for normalization and biases.
         parameters = list(self.network.parameters())

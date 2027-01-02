@@ -26,11 +26,13 @@
       "provenance": {
         "data": "practice-1: 959 games of code-medium against itself, made by evaluation/src/make-dataset.ts",
         "dataDigest": "60f5ad378c517279b4fc814c1fa8e57d830ef3685f5da398b6c5ffc3022a30ee",
+        "dataLicense": "MIT: made by this repository's own code, with nothing from anybody else",
         "teacher": "none: it learned the moves of code-medium in these games",
+        "nodeBudget": "none: no teacher. code-medium looked 3 moves ahead",
         "training": "6x64, policy only, 2,000 steps of 512 positions, seed 1 (runs/steps-2000-1)",
         "commit": "f835b9d882f3"
       },
-      "license": "All rights reserved. Copyright (c) 2027 Kevin.",
+      "license": "All rights reserved. Copyright (c) 2027 Kevin",
       "defaultSimulations": 0,
       "weaknesses": [
         "Does not look ahead: it plays the move that looks most like one of code-medium's.",

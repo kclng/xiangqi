@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { type Color, type GameState } from '@xiangqi/engine';
 import type { Analyst } from './analysis.js';
 import { Board } from './Board.js';
-import type { BotPlayer } from './bot-player.js';
+import { type BotPlayer, stopped } from './bot-player.js';
 import { BOTS } from './bots.js';
 import { openAddress, shareLink } from './browser.js';
 import { type Coach, LAST_STEP } from './coach.js';
@@ -270,7 +270,7 @@ export function App({ controller, bots, analyst, coach }: Props) {
               {mounted && unsaved}
             </p>
             {/* In place of the moves: a small screen has no room for both. */}
-            {bot.state === 'failed' ? (
+            {stopped(bot.state) ? (
               <button
                 type="button"
                 className="retry"

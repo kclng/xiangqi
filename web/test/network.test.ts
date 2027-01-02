@@ -1,7 +1,7 @@
 import { GameState, formatIccsMove, parseIccsMove, policyIndex, randomFor } from '@xiangqi/engine';
 import { describe, expect, it, vi } from 'vitest';
 import { BotPlayer } from '../src/bot-player.js';
-import { type ChooseMove, nextId } from '../src/bots.js';
+import { type ChooseMove, OfflineError, nextId } from '../src/bots.js';
 import { Controller } from '../src/controller.js';
 import { MAX_BYTES, checkManifest } from '../src/models.js';
 import type { NetQuestion } from '../src/net-worker.js';
@@ -62,6 +62,11 @@ describe('checkManifest', () => {
     expect(() => checkManifest(wrong({ file: 'other.onnx' }))).toThrow('SHA-256');
     expect(() => checkManifest(wrong({ sizeBytes: MAX_BYTES + 1 }))).toThrow('bytes');
     expect(() => checkManifest({ ...manifest, networks: [entry, entry] })).toThrow('twice');
+    // The spec's default until the data has been looked at: not to be published.
+    expect(() => checkManifest(wrong({ license: 'TBD — do not publish' }))).toThrow('license');
+    expect(() => checkManifest(wrong({ license: ' ' }))).toThrow('license');
+    const provenance = { ...entry!.provenance, dataLicense: '' };
+    expect(() => checkManifest(wrong({ provenance }))).toThrow('dataLicense');
   });
 });
 
@@ -137,10 +142,15 @@ describe('networkBots', () => {
   it('fails when the network cannot be loaded, and tries again with the next request', async () => {
     const { workers, ask } = setUp();
     const first = ask();
-    workers[0]!.answer({ id: first.id, problem: 'offline' });
-    await expect(first.answer).rejects.toThrow('offline');
+    workers[0]!.answer({ id: first.id, problem: 'no connection', offline: true });
+    await expect(first.answer).rejects.toThrow(OfflineError);
+    // Anything else is not blamed on the connection.
+    const again = ask();
+    workers[0]!.answer({ id: again.id, problem: 'not the network it should be', offline: false });
+    await expect(again.answer).rejects.toThrow(/^not the network/);
+    await expect(again.answer).rejects.not.toThrow(OfflineError);
     const second = ask();
-    expect(workers[0]!.questions).toHaveLength(2);
+    expect(workers[0]!.questions).toHaveLength(3);
     // A worker that breaks down, or answers nonsense, is replaced.
     workers[0]!.answer({ id: second.id, move: parseIccsMove('a0a9') });
     await expect(second.answer).rejects.toThrow();
@@ -152,15 +162,73 @@ describe('networkBots', () => {
   });
 });
 
+describe('networkBots, when the worker does not answer', () => {
+  const setUp = () => {
+    vi.useFakeTimers();
+    const workers: FakeWorker[] = [];
+    const chooseMove = networkBots(() => {
+      workers.push(new FakeWorker());
+      return workers.at(-1)!;
+    }, 'https://example.test/models/');
+    const ask = () => {
+      const request = { id: nextId(), bot: 'net-first' as const, game: start, seed: 5 };
+      const answer = chooseMove({ ...request, limitMs: 30_000 }, new AbortController().signal);
+      answer.catch(() => {}); // looked at later
+      return { id: request.id, answer };
+    };
+    return { workers, ask };
+  };
+
+  it('gives up on a worker that is silent for ten seconds, and starts a new one', async () => {
+    const { workers, ask } = setUp();
+    try {
+      const { answer } = ask();
+      await vi.advanceTimersByTimeAsync(9000);
+      expect(workers[0]!.killed).toBe(false);
+      await vi.advanceTimersByTimeAsync(1000);
+      await expect(answer).rejects.toThrow('stopped answering');
+      expect(workers[0]!.killed).toBe(true);
+      ask();
+      expect(workers).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits out a download as long as the worker is alive, but not a move', async () => {
+    const { workers, ask } = setUp();
+    try {
+      const { id, answer } = ask();
+      workers[0]!.answer({ id, loading: true });
+      for (let second = 0; second < 100; second++) {
+        await vi.advanceTimersByTimeAsync(1000);
+        workers[0]!.answer({ id, alive: true });
+      }
+      workers[0]!.answer({ id, loading: false });
+      // From here, the limit of 30 seconds counts.
+      for (let second = 0; second < 29; second++) {
+        await vi.advanceTimersByTimeAsync(1000);
+        workers[0]!.answer({ id, alive: true });
+      }
+      expect(workers[0]!.killed).toBe(false);
+      await vi.advanceTimersByTimeAsync(1000);
+      await expect(answer).rejects.toThrow('took too long');
+      expect(workers[0]!.killed).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('the player', () => {
   it('sees when a network bot downloads, and when it could not', async () => {
     const controller = new Controller(null);
     let load = (): void => {};
-    let fail = (): void => {};
+    let fail: (error: Error) => void = () => {};
     const chooseMove: ChooseMove = (request) =>
       new Promise((_, reject) => {
         load = () => request.onLoading?.();
-        fail = () => reject(new Error('offline'));
+        fail = (error) => reject(error);
       });
     const bots = new BotPlayer(controller, chooseMove);
     controller.dispatch({ type: 'new', opponent: { bot: 'net-first', color: 'red', seed: 1 } });
@@ -170,12 +238,21 @@ describe('the player', () => {
     expect(playerText(start, 'red', { bot: 'net-first', color: 'red', seed: 1 }, bots.view())).toBe(
       'downloading…',
     );
-    expect(botText('net-first', 'loading')).toBe(
-      'Downloading net-first, about 5 MB. Only the first time.',
+    expect(botText('net-first', 'loading')).toBe('Downloading net-first, about 5 MB.');
+    fail(new OfflineError('no connection'));
+    await vi.waitFor(() => expect(bots.view().state).toBe('offline'));
+    expect(botText('net-first', 'offline')).toBe(
+      'net-first could not be downloaded. Are you online?',
     );
-    fail();
+    expect(playerText(start, 'red', { bot: 'net-first', color: 'red', seed: 1 }, bots.view())).toBe(
+      'stopped',
+    );
+    // Any other problem, and trying again.
+    bots.retry();
+    expect(bots.view().state).toBe('thinking');
+    fail(new Error('not the network it should be'));
     await vi.waitFor(() => expect(bots.view().state).toBe('failed'));
-    expect(botText('net-first', 'failed')).toBe('net-first could not be loaded. Are you online?');
+    expect(botText('net-first', 'failed')).toBe('net-first ran into a problem');
     expect(botText('easy', 'failed')).toBe('code-easy ran into a problem');
     expect(botText('easy', 'thinking')).toBeNull();
   });

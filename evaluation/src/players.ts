@@ -7,7 +7,6 @@ import {
   type Move,
   encode,
   greedyMove,
-  policyIndex,
   randomFor,
   randomMove,
   search,
@@ -81,29 +80,10 @@ export async function network({ network: path, temperature }: NetworkPlayer): Pr
   return async (game, seed) => {
     const input = new ort.Tensor('float32', encode(game, planes), [1, 18, 10, 9]);
     const { policy } = await session.run({ planes: input });
+    // Without a temperature, as the benchmark plays it: always the favorite, the first of equal ones.
     const numbers = policy!.data as Float32Array;
-    return temperature === undefined
-      ? favorite(game, numbers)
-      : networkMove(game, numbers, temperature, randomFor(game, seed));
+    return networkMove(game, numbers, temperature ?? 0, randomFor(game, seed));
   };
-}
-
-/** The legal move with the highest number. Of equal ones the first. */
-export function favorite(game: GameState, policy: ArrayLike<number>): Move {
-  const side = game.position.sideToMove;
-  const [first, ...others] = game.legalMoves();
-  if (!first) throw new RangeError('no move to choose: the game is over');
-  const likes = (move: Move): number => {
-    const value = policy[policyIndex(move, side)];
-    if (value === undefined || Number.isNaN(value)) throw new Error('the network gave no number');
-    return value;
-  };
-  let [best, most] = [first, likes(first)];
-  for (const move of others) {
-    const value = likes(move);
-    if (value > most) [best, most] = [move, value];
-  }
-  return best;
 }
 
 export const load = async (player: Player): Promise<Choose> =>

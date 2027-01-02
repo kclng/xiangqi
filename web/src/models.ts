@@ -22,6 +22,18 @@ export interface Rating {
   readonly anchor: string;
 }
 
+/** Where a network came from (spec §3.4). More may be added. */
+export interface Provenance {
+  readonly data: string;
+  /** Under which terms its data may be used, which decides the network's own license. */
+  readonly dataLicense: string;
+  /** Whose moves or scores it learned: "none" if only the games' own. */
+  readonly teacher: string;
+  /** How much the teacher searched for each label: "none" without one. */
+  readonly nodeBudget: string;
+  readonly [more: string]: string;
+}
+
 export interface NetworkEntry {
   /** Also the bot's id in `bots.ts`, and in saved games. Never renamed. */
   readonly id: string;
@@ -41,7 +53,8 @@ export interface NetworkEntry {
   };
   /** As the app plays it, which may differ from how the benchmark does. Null until measured. */
   readonly rating: Rating | null;
-  readonly provenance: Readonly<Record<string, string>>;
+  readonly provenance: Provenance;
+  /** Never empty, and never "TBD": a network without one may not be published. */
   readonly license: string;
   /** How many positions a search looks at with it: 0 is none. */
   readonly defaultSimulations: number;
@@ -81,9 +94,16 @@ export function checkManifest(value: unknown): Manifest {
       problem(`${sizeBytes} bytes, above ${MAX_BYTES}`);
     }
     total += sizeBytes;
-    if (!Array.isArray(entry.weaknesses) || typeof entry.license !== 'string') {
-      problem('no license or weaknesses');
+    const { license, provenance, weaknesses } = entry;
+    if (typeof license !== 'string' || !license.trim() || /^\s*TBD/i.test(license)) {
+      problem('no license: it may not be published');
     }
+    for (const field of ['data', 'dataLicense', 'teacher', 'nodeBudget'] as const) {
+      if (typeof provenance?.[field] !== 'string' || !provenance[field].trim()) {
+        problem(`no ${field} in its provenance`);
+      }
+    }
+    if (!Array.isArray(weaknesses)) problem('no weaknesses');
   }
   if (total > MAX_TOTAL_BYTES) throw new RangeError(`models: ${total} bytes in all`);
   return manifest;

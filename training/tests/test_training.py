@@ -2,6 +2,7 @@
 
 import json
 import random
+import re
 from dataclasses import replace
 from itertools import pairwise
 
@@ -361,9 +362,21 @@ GPU = pytest.param(
 @pytest.mark.parametrize("device", [CPU, GPU])
 @pytest.mark.parametrize("half", [None, "bf16", "fp16"])
 def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(
-    positions, tmp_path, half, device
+    positions, tmp_path, half, device, monkeypatch
 ):
     settings = replace(TINY, **({half: True} if half else {}))
+    if half == "fp16":
+        # By default the scale starts at 2**16 and grows after 2,000 good steps: in 100, it might
+        # never change, and a scale that is not restored would go unnoticed. This one grows 256
+        # times every 2 steps, until steps are left out after the stop.
+        scaler = torch.amp.GradScaler
+        monkeypatch.setattr(
+            torch.amp,
+            "GradScaler",
+            lambda *given, **more: scaler(
+                *given, **more, init_scale=2.0**10, growth_factor=2.0**8, growth_interval=2
+            ),
+        )
     straight = Run(settings, positions, device)
     assert train(straight, tmp_path, 100, 64, lambda: False)
 
@@ -380,6 +393,10 @@ def test_a_run_that_was_stopped_ends_with_exactly_the_same_weights(
     assert all(torch.equal(ours[name], theirs[name]) for name in ours)
     assert all(tensor.dtype not in (torch.bfloat16, torch.float16) for tensor in ours.values())
     assert (straight.scale, straight.skipped) == (second.scale, second.skipped)
+    assert straight._scaler.state_dict() == second._scaler.state_dict()
+    if half == "fp16":
+        assert first.skipped < straight.skipped and first.scale != 2.0**10
+        assert first._scaler.state_dict()["_growth_tracker"] > 0
     parts = json.loads((tmp_path / "b" / "run.json").read_text("utf-8"))["parts"]
     assert [(part["from"], part["every"]) for part in parts] == [(0, 100), (5, 100)]
     # And it is not simply always the same.
@@ -402,7 +419,8 @@ def test_a_step_whose_gradients_do_not_fit_into_fp16_is_left_out(positions, tmp_
         json.loads(line) for line in (tmp_path / "log.jsonl").read_text("utf-8").splitlines()
     ]
     assert entries[-1]["fp16"]["skipped"] >= 1
-    assert "Left out in fp16" in (tmp_path / "report.html").read_text("utf-8")
+    report = (tmp_path / "report.html").read_text("utf-8")
+    assert "Left out in fp16" in report and re.search(r"of [\d,]+ steps \(\d+\.\d%\)", report)
     # Without fp16, nothing is scaled, and the log is as before.
     plain = Run(TINY, positions, CPU)
     plain.train_step()
