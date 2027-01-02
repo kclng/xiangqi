@@ -96,10 +96,10 @@ openings of all 41 matches again, and compares.
 SHA-256 of the file. The games themselves are too large for the repository. A test plays the first two of
 each again. A change gets a new name.
 
-| Dataset      | Games | What it is                                                    |
-| ------------ | ----- | ------------------------------------------------------------- |
-| `practice-1` | 960   | code-medium against itself, to try out whether training works |
-| `practice-2` | 2,880 | the same from other openings: with practice-1, four times the games |
+| Dataset      | Games  | What it is                                                            |
+| ------------ | ------ | --------------------------------------------------------------------- |
+| `practice-1` | 960    | code-medium against itself, to try out whether training works         |
+| `practice-2` | 2,880  | the same from other openings: with practice-1, four times the games   |
 | `weak-1`     | 20,900 | code-medium against four weak players; learn only code-medium's moves |
 
 No game of a dataset starts from an opening of the benchmark. It can still come to such a position on its

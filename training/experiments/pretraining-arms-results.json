@@ -425,10 +425,186 @@
       }
     }
   },
+  "a2a3p": {
+    "about": "A2 and A3: the teacher on practice-1 only, weak-1 as in A3",
+    "ratings": [-248, -293, -234, -210, -229],
+    "verdict": "a2a3p is clearly better than practice-baseline, by 293 points.",
+    "rating_difference": 292.7803269979056,
+    "other_games": [268.65016950005827, 315.932852161691],
+    "other_seeds": [238.54132842545988, 337.30033514682543],
+    "p": 0.007936507936507936,
+    "cross_eval_practice_1": {
+      "policy": 2.6128,
+      "uniform": 3.1102,
+      "best": 0.2506,
+      "value": 1.0977,
+      "guess": 1.0615,
+      "captures_policy": 2.0496,
+      "captures_best": 0.439,
+      "quiet_policy": 2.7245,
+      "quiet_best": 0.2132,
+      "endgame_policy": 2.1077,
+      "endgame_best": 0.3143,
+      "runs": 5
+    },
+    "cross_eval_weak_1": {
+      "policy": 2.3082,
+      "uniform": 3.7332,
+      "best": 0.3672,
+      "value": 1.0734,
+      "guess": 0.0,
+      "captures_policy": 1.4774,
+      "captures_best": 0.6108,
+      "quiet_policy": 2.9368,
+      "quiet_best": 0.1829,
+      "endgame_policy": 2.2225,
+      "endgame_best": 0.3333,
+      "runs": 5
+    },
+    "cross_eval_against_baseline": {
+      "practice-1 policy": {
+        "difference": 0.0112,
+        "range": [0.0034, 0.0174],
+        "p": 0.0317
+      },
+      "practice-1 best": {
+        "difference": 0.0067,
+        "range": [0.0013, 0.0126],
+        "p": 0.0397
+      },
+      "practice-1 captures_best": {
+        "difference": 0.1469,
+        "range": [0.1279, 0.163],
+        "p": 0.0079
+      },
+      "practice-1 quiet_best": {
+        "difference": -0.0212,
+        "range": [-0.0278, -0.0151],
+        "p": 0.0079
+      },
+      "weak-1 policy": {
+        "difference": -0.6088,
+        "range": [-0.6174, -0.5998],
+        "p": 0.0079
+      },
+      "weak-1 best": {
+        "difference": 0.1626,
+        "range": [0.1591, 0.166],
+        "p": 0.0079
+      },
+      "weak-1 captures_best": {
+        "difference": 0.3629,
+        "range": [0.3575, 0.3684],
+        "p": 0.0079
+      },
+      "weak-1 quiet_best": {
+        "difference": 0.0111,
+        "range": [0.0045, 0.0169],
+        "p": 0.0079
+      }
+    }
+  },
+  "a2a3": {
+    "about": "A2 and A3: the teacher on both, the move played alone where 10 soldiers up",
+    "ratings": [-275, -364, -270, -339, -246],
+    "verdict": "a2a3 is clearly better than practice-baseline, by 237 points.",
+    "rating_difference": 236.78288804084775,
+    "other_games": [212.92318450143512, 260.96728293482136],
+    "other_seeds": [162.34838313417976, 298.5073634797449],
+    "p": 0.007936507936507936,
+    "cross_eval_practice_1": {
+      "policy": 2.6028,
+      "uniform": 3.1102,
+      "best": 0.2515,
+      "value": 1.095,
+      "guess": 1.0615,
+      "captures_policy": 2.0409,
+      "captures_best": 0.4502,
+      "quiet_policy": 2.7142,
+      "quiet_best": 0.2121,
+      "endgame_policy": 2.0961,
+      "endgame_best": 0.3071,
+      "runs": 5
+    },
+    "cross_eval_weak_1": {
+      "policy": 2.3135,
+      "uniform": 3.7332,
+      "best": 0.3694,
+      "value": 1.0858,
+      "guess": 0.0,
+      "captures_policy": 1.4832,
+      "captures_best": 0.6152,
+      "quiet_policy": 2.9417,
+      "quiet_best": 0.1834,
+      "endgame_policy": 2.1228,
+      "endgame_best": 0.4444,
+      "runs": 5
+    },
+    "cross_eval_against_baseline": {
+      "practice-1 policy": {
+        "difference": 0.0012,
+        "range": [-0.007, 0.0077],
+        "p": 0.8254
+      },
+      "practice-1 best": {
+        "difference": 0.0076,
+        "range": [0.0022, 0.0127],
+        "p": 0.0317
+      },
+      "practice-1 captures_best": {
+        "difference": 0.1581,
+        "range": [0.1466, 0.1697],
+        "p": 0.0079
+      },
+      "practice-1 quiet_best": {
+        "difference": -0.0223,
+        "range": [-0.0278, -0.0168],
+        "p": 0.0079
+      },
+      "weak-1 policy": {
+        "difference": -0.6035,
+        "range": [-0.6134, -0.5941],
+        "p": 0.0079
+      },
+      "weak-1 best": {
+        "difference": 0.1648,
+        "range": [0.1611, 0.1681],
+        "p": 0.0079
+      },
+      "weak-1 captures_best": {
+        "difference": 0.3673,
+        "range": [0.3638, 0.371],
+        "p": 0.0079
+      },
+      "weak-1 quiet_best": {
+        "difference": 0.0116,
+        "range": [0.0072, 0.0164],
+        "p": 0.0079
+      }
+    }
+  },
   "a3_vs_a1": {
     "verdict": "a3 is clearly better than a1, by 201 points.",
     "rating_difference": 201.4974369732846,
     "other_seeds": [84.85982226862717, 316.0441517925668],
     "p": 0.015873015873015872
+  },
+  "a2a3p_vs_a3": {
+    "verdict": "a2a3p is clearly better than a3, by 96 points.",
+    "rating_difference": 95.93931605299807,
+    "other_seeds": [25.642496402470442, 175.94219814288837],
+    "p": 0.015873015873015872
+  },
+  "a2a3_vs_a3": {
+    "verdict": "a2a3 leads by 40 points. Not clear: another seed can change as much.",
+    "rating_difference": 39.941877095940185,
+    "other_seeds": [-49.680794878098254, 136.58023439296358],
+    "p": 0.3968253968253968
+  },
+  "a2a3_vs_a2a3p": {
+    "verdict": "a2a3p leads by 56 points. Not clear: another seed can change as much.",
+    "rating_difference": -55.99743895705788,
+    "other_seeds": [-128.86911829152285, 5.384919384284046],
+    "p": 0.07936507936507936
   }
 }

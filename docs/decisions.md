@@ -526,6 +526,8 @@ Written before the runs that decide it. The arms are in [`pretraining-results.md
      new labels. It came first, and is clearly better than A3, by 96 points. `a2a3` has them on
      weak-1 too, as in 3. The same rule goes between the two, written before `a2a3` ran:
      resnet_v1r1 is `a2a3`, unless it is clearly worse than `a2a3p` or its mean is lower.
+   - **Outcome:** `a2a3`'s mean is 56 lower (−299 against −243), not clearly. So resnet_v1r1 is
+     `a2a3p`. The numbers are in [`pretraining-results.md`](pretraining-results.md).
 3. **The teacher's scores are only for the player that is learned,** `label.ts --only code-medium`.
    Where the teacher's best move is 10 soldiers up or more, the move played is the only target: in
    those positions most moves are about as good to a search two plies deep, and the chances would

@@ -1,0 +1,376 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>a2a3p and practice-baseline</title><style>/* The style of the training reports (report.py), which goes into the page itself. The colors
+   are in an order that also people who see colors differently can tell apart. */
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9;
+  --surface: #fff;
+  --ink: #191919;
+  --soft: #666;
+  --grid: #e7e7e7;
+  --ring: rgba(11, 11, 11, 0.1);
+  --good: #006c10;
+  --c0: #257de0;
+  --c1: #f47230;
+  --c2: #00b894;
+  --c3: #f2a600;
+  --c4: #ee7fac;
+  --c5: #008a17;
+  --c6: #6a4ce2;
+  --c7: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --soft: #9c9c9c;
+    --grid: #303030;
+    --ring: rgba(255, 255, 255, 0.1);
+    --good: #53c556;
+    --c0: #338ced;
+    --c1: #e76624;
+    --c2: #00a888;
+    --c3: #d28e05;
+    --c4: #e24d8b;
+    --c5: #0aac23;
+    --c6: #9887ef;
+    --c7: #eb6263;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+  max-width: 900px;
+  background: var(--page);
+  color: var(--ink);
+  font:
+    15px/1.4 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+h1 {
+  font-size: 20px;
+  margin: 0 0 2px;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 16px;
+  margin: 20px 0 8px;
+}
+h3 {
+  font-size: 14px;
+  margin: 0;
+}
+p {
+  margin: 0;
+}
+footer,
+figcaption p,
+small,
+.tile span {
+  color: var(--soft);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.tile,
+.card,
+figure,
+details {
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--ring);
+  padding: 8px 10px;
+  min-width: 0;
+}
+.tile b {
+  display: block;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.tile span,
+small,
+figcaption p {
+  font-size: 13px;
+}
+.checks td:nth-child(n + 3),
+.checks th:nth-child(n + 3) {
+  text-align: right;
+}
+.checks td:last-child {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.checks th,
+.checks td {
+  padding: 4px 8px 4px 0;
+}
+.checks table {
+  width: 100%;
+  font-size: 13px;
+}
+.checks thead th {
+  border-top: 0;
+}
+.checks small {
+  display: block;
+}
+.checks b {
+  white-space: nowrap;
+}
+.early b {
+  color: var(--soft);
+}
+.fine b {
+  color: var(--good);
+}
+.look b {
+  background: #fbb315;
+  color: #0b0b0b;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 8px;
+}
+figure {
+  margin: 0;
+}
+.plot {
+  position: relative;
+  touch-action: pan-y;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+}
+svg text {
+  font-size: 11px;
+  fill: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+svg .grid {
+  stroke: var(--grid);
+}
+svg .limit {
+  stroke: var(--soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+svg .cross {
+  stroke: var(--soft);
+  visibility: hidden;
+}
+polyline {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+circle {
+  fill: var(--c);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 14px;
+}
+i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c, var(--soft));
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.tip {
+  position: absolute;
+  /* Above the chart and not on it, where it would hide the lines. */
+  bottom: calc(100% - 4px);
+  pointer-events: none;
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px var(--ring),
+    0 4px 14px rgba(0, 0, 0, 0.18);
+  padding: 8px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+details {
+  margin-top: 12px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.wide {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+.facts {
+  margin-top: 10px;
+}
+.facts td {
+  overflow-wrap: anywhere;
+}
+.facts td:first-child {
+  min-width: 110px;
+}
+.charts + p,
+.verdict + p {
+  margin: 6px 0;
+}
+table {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th,
+td {
+  text-align: left;
+  padding: 5px 14px 5px 0;
+  border-top: 1px solid var(--grid);
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  color: var(--soft);
+  font-weight: 500;
+}
+footer {
+  margin-top: 28px;
+  font-size: 14px;
+}
+.c0 {
+  --c: var(--c0);
+}
+.c1 {
+  --c: var(--c1);
+}
+.c2 {
+  --c: var(--c2);
+}
+.c3 {
+  --c: var(--c3);
+}
+.c4 {
+  --c: var(--c4);
+}
+.c5 {
+  --c: var(--c5);
+}
+.c6 {
+  --c: var(--c6);
+}
+.c7 {
+  --c: var(--c7);
+}
+.faint {
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.verdict {
+  font-size: 16px;
+  margin: 8px 0;
+}
+.measure h3 {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.measure p {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+svg .zero {
+  stroke: var(--soft);
+}
+svg .range {
+  stroke: var(--c0);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+svg .at {
+  fill: var(--c0);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+details dt {
+  font-weight: 600;
+  margin-top: 12px;
+}
+details dd {
+  margin: 2px 0 0;
+  white-space: pre-line;
+}
+.measure svg text {
+  font-size: 13px;
+}
+</style></head><body><h1>a2a3p against practice-baseline</h1><p class="verdict">a2a3p is clearly better than practice-baseline, by 293 points.</p><p><small>a2a3p against practice-baseline, averages (lowest to highest seed). Lines: 95% ranges with other games and seeds, right of 0 is better.</small></p><p><small>practice-baseline: Only moves, 6x64, on 959 games of code-medium against itself. To try out the reports.</small></p><section class="charts"><div class="card measure"><h3>Rating (main measure)<b>+293</b></h3><p>−243 (−293 to −210) against −536 (−564 to −463)</p><svg viewBox="0 0 360 40" role="img" aria-label="Rating: the difference and its 95% ranges"><line class="zero" x1="266.0" x2="266.0" y1="2" y2="38"/><text x="0" y="14">games</text><text x="48" y="14">+269 to +316</text><line class="range" x1="328.3" x2="339.2" y1="10" y2="10"/><circle class="at" cx="333.9" cy="10" r="4"/><text x="0" y="34">seeds</text><text x="48" y="34">+239 to +337</text><line class="range" x1="321.3" x2="344.2" y1="30" y2="30"/><circle class="at" cx="333.9" cy="30" r="4"/></svg><small>Clearly better · p = 0.008</small></div></section><p><small>They had different data, so their losses do not compare. Only ratings do.</small></p><h2>Differences</h2><div class="wide"><table><thead><tr><th>Setting</th><th>a2a3p</th><th>practice-baseline</th></tr></thead><tbody><tr><td>Seeds</td><td>1, 2, 3, 4, 5</td><td>1, 2, 3, 4, 5</td></tr><tr><td>Data</td><td>2d99e236520b</td><td>60f5ad378c51</td></tr><tr><td>Benchmark</td><td>41071f97722b</td><td>41071f97722b</td></tr></tbody></table></div><details><summary>What the words mean</summary><dl><dt>Position</dt><dd>One moment in a game, as the side to move sees it, and the move that was played in it. Every average in a report is over positions, and each one counts the same.</dd><dt>Training games</dt><dd>The games that the network learns from.</dd><dt>New games</dt><dd>The games that it never learns from: about 1 in 20, chosen by a hash of their moves. All seeds and all networks have the same ones. They come from the same bots as the training games, so they do not show how it does in other kinds of positions.</dd><dt>Step</dt><dd>One change of the network, after looking at one batch of positions from the training games.</dd><dt>Epoch</dt><dd>Once through all positions of the training games, in a new order every time. So 1,000 steps with batches of 512 from 110,000 positions are 4.7 epochs.</dd><dt>After step N</dt><dd>The network as it is after that many steps, and as it would play then. It is measured with positions of the new games, always the same ones: all of them, or a sample if there are more than the setting says. And with as many of the training games. The comparison at the end is always with all new games.</dd><dt>While training</dt><dd>The same losses, but of the batches it was learning from, and averaged over all steps since the last measurement. So it is a little behind. The network also works differently in training: batch normalization uses the averages of the batch, and not those it has collected.</dd><dt>Policy loss</dt><dd>How surprised the network is by the move to learn. In one position it is −Σ t(m) · ln p(m), over all legal moves m. Here p(m) is the chance that the network gives the move, and t(m) is how often to play it. In all data so far, t is 1 for the move that was played and else 0, so the loss is −ln p(the move played). A search or a teacher could give several moves a share. 0 is perfect. A loss of 2.3 is as good as choosing among 10 moves by chance, and 1.6 among 5.</dd><dt>Any move</dt><dd>The policy loss of a player who gives every legal move the same chance: the average of ln(how many legal moves). Who is not below that has learned nothing.</dd><dt>Value loss</dt><dd>How surprised the network is by the end of the game. In one position it is −Σ r(x) · ln q(x), over win, draw and loss for the side to move. Here q(x) is the chance that the network gives it, and r(x) is 1 for what happened and else 0. Positions of games without a result are left out.</dd><dt>Always the same</dt><dd>The value loss of always giving the same three chances: how often positions of these games end in a win, draw and loss.</dd><dt>Total loss</dt><dd>What training makes smaller: policy loss + w · value loss, with w the &quot;value weight&quot; in the settings. With w = 0, the network only learns moves. Each of the two is an average over the positions of the batch that have something to learn for it. Weight decay is not part of the loss: at each step, AdamW also shrinks every weight by the learning rate times the &quot;weight decay&quot;, except for biases and normalization.</dd><dt>Finds the move</dt><dd>In how many of the positions the network&#x27;s first choice is the move that was played. A position can have several good moves, so nobody gets 100%.</dd><dt>Checks</dt><dd>Rules of thumb, the same for every run, all about losses:
+
+- Against “any move” and “always the same”: how much lower the loss on new games is than that of a player who knows nothing. If it is hardly lower, the network has learned nothing.
+- New against training games: how much higher the loss is on games it has never seen. A large gap means that it learns its games by heart.
+- Rise since its best: how much higher the loss on new games is now than at its best step. Averages over three measurements, as a single one can be low by chance. If it rises, training was too long for this much data.
+- Measured against while training: only shown if it is too high. Then the averages that batch normalization collected are off.</dd><dt>Rating</dt><dd>How strong it plays, from 400 games against bots of about its strength. 100 points more means 64% of the points in games against each other. Only differences mean something: code-beginner has 100 by definition, and it says nothing about the ratings of people. The network plays its first choice, without a search. More is in evaluation/README.md.</dd><dt>Main measure</dt><dd>The rating. It is the one that decides which of two is better, and that is fixed before anybody looks. With many measures, one of them always looks good by chance. The others help to understand why, and are never called &quot;clearly&quot; better.</dd><dt>95% range</dt><dd>Where the real value probably is. If it was wrong, we would see a result like ours in fewer than 5 of 100 tries. A difference is clear if its range does not contain 0.</dd><dt>With other games</dt><dd>The range from the choice of games. We draw as many games again from those we have, some more than once, and look how much the result changes, 10,000 times (bootstrap). Whole games, since the positions of one are much alike. For ratings it is openings, with both games of each. It is about exactly these networks, and not about how they were trained. It takes the ratings of the bots as exact, which they are not. That adds about ±1 point between two groups of five that met nearly the same bots, and up to ±17 between two single networks that met others. We got that from `practice-baseline` and one other group, with the ratings of the bots calculated again from openings drawn with repetition, 300 times.</dd><dt>With other seeds</dt><dd>The range from the luck in training. The seed decides the first weights and the order of the positions. It is about the way of training, and so it is the one that counts for choosing between two ideas. For two groups of runs, it comes from a permutation test: if both were the same, every way to split the runs into two groups would be equally likely. For one run against a group, it is a prediction interval: how far one more run of the group could be from their average (Student&#x27;s t). That asks for much more than comparing two groups, as one run can always be a lucky one. It takes four seeds on each side, or one run against at least three. With fewer, nobody can say. The same seed on both sides is not treated as a pair: with five pairs, an exact test that only changes signs could never be clear (p is at least 0.06). If all seeds of a group have the same number, their spread is unknown, and one run is not compared with it.</dd><dt>p</dt><dd>Twice the chance to see a difference at least as large in this direction, if both ways to train were the same. Below 0.05 counts as clear.</dd><dt>Wilcoxon</dt><dd>A second opinion about the new games, for one network against another: the p of the signed-rank test. It looks at how many of the games one network does better in, and not at how much better in a single extreme one.</dd><dt>Baseline</dt><dd>The runs that every other run is compared with: a simple network, trained with several seeds. Its settings and results are in training/baselines/ in the repository.</dd><dt>Data</dt><dd>Two runs had the same data if the digest is the same. It is the SHA-256 of everything in the dataset: positions, legal moves, moves to learn, results, and where each game is from. Losses with other data do not compare, since some games are harder to guess than others.</dd><dt>Benchmark</dt><dd>The bots and openings that ratings come from. The fingerprint is the start of the SHA-256 of its files. Ratings from another one do not compare.</dd></dl></details><footer>Made 2027-01-02 10:33 UTC.</footer><script>// Shows the numbers under the pointer in the charts of a training report (report.py).
+for (const plot of document.querySelectorAll('.plot')) {
+  const { steps, x, lines } = JSON.parse(plot.dataset.chart);
+  const svg = plot.querySelector('svg');
+  const cross = plot.querySelector('.cross');
+  const tip = plot.querySelector('.tip');
+
+  const show = ({ clientX }) => {
+    const box = svg.getBoundingClientRect();
+    const scale = box.width / svg.viewBox.baseVal.width;
+    const at = (clientX - box.left) / scale;
+    let i = 0;
+    x.forEach((place, j) => {
+      if (Math.abs(place - at) < Math.abs(x[i] - at)) i = j;
+    });
+    cross.setAttribute('x1', x[i]);
+    cross.setAttribute('x2', x[i]);
+    cross.style.visibility = 'visible';
+    const rows = lines.map(([name, color, ...values]) => {
+      const row = document.createElement('div');
+      const key = document.createElement('i');
+      const value = document.createElement('b');
+      key.className = color;
+      value.textContent = values[i];
+      row.append(key, value, ` ${name}`);
+      return row;
+    });
+    tip.replaceChildren(`Step ${steps[i].toLocaleString('en')}`, ...rows);
+    tip.hidden = false;
+    // Next to the line, on the side with more room.
+    const left = x[i] * scale;
+    const beside = left > box.width / 2 ? left - tip.offsetWidth - 10 : left + 10;
+    tip.style.left = `${Math.max(0, Math.min(box.width - tip.offsetWidth, beside))}px`;
+  };
+  plot.addEventListener('pointermove', show);
+  plot.addEventListener('pointerdown', show);
+  plot.addEventListener('pointerleave', () => {
+    tip.hidden = true;
+    cross.style.visibility = 'hidden';
+  });
+}
+</script></body></html>

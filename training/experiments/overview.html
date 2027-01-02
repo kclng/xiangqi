@@ -20,6 +20,8 @@
         --series-c2: #00b894;
         --series-b2: #f2a600;
         --series-a1: #ee7fac;
+        --series-a2a3p: #008a17;
+        --series-a2a3: #6a4ce2;
       }
       @media (prefers-color-scheme: dark) {
         :root:where(:not([data-theme='light'])) .viz-root {
@@ -37,6 +39,8 @@
           --series-c2: #00a888;
           --series-b2: #d28e05;
           --series-a1: #e24d8b;
+          --series-a2a3p: #0aac23;
+          --series-a2a3: #9887ef;
         }
       }
       :root[data-theme='dark'] .viz-root {
@@ -54,6 +58,8 @@
         --series-c2: #00a888;
         --series-b2: #d28e05;
         --series-a1: #e24d8b;
+        --series-a2a3p: #0aac23;
+        --series-a2a3: #9887ef;
       }
       body {
         margin: 0;
@@ -283,8 +289,10 @@
         <section class="card" aria-labelledby="ratings-title">
           <h2 id="ratings-title">Ratings</h2>
           <p class="note">
-            One dot for each seed, the line for the mean of five. A3 and A2 are clearly better than
-            the baseline; C2, B2 and A1 show no clear difference.
+            One dot for each seed, the line for the mean of five. Both arms of A2 and A3, A3 alone
+            and A2 alone are clearly better than the baseline; C2, B2 and A1 show no clear
+            difference. a2a3p is also clearly better than A3, and becomes resnet_v1r1. a2a3 is not
+            clearly different from either.
           </p>
           <svg id="ratings" role="img" aria-labelledby="ratings-title"></svg>
           <details>
@@ -297,7 +305,7 @@
           <h2 id="captures-title">Captures found in new games against weak players</h2>
           <p class="note">
             How often the network's top move is code-medium's capture, in the held-back games of
-            weak-1. Over all 30 networks this follows the rating much better than the loss does.
+            weak-1. Over all 40 networks this follows the rating much better than the loss does.
           </p>
           <svg id="captures" role="img" aria-labelledby="captures-title"></svg>
           <details>

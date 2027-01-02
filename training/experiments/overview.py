@@ -17,6 +17,18 @@ import numpy as np
 BASELINE = Path("training/baselines/practice-baseline.json")
 # In the order of their colors, which never change.
 ARMS = [
+    (
+        "a2a3p",
+        "A2+A3, teacher on practice-1",
+        "practice-1 with the teacher's scores + weak-1 as in A3",
+        False,
+    ),
+    (
+        "a2a3",
+        "A2+A3, teacher on both",
+        "both with the teacher's scores, won positions the move played",
+        False,
+    ),
     ("a3", "A3 weak opponents", "practice-1 + weak-1, code-medium's moves only", False),
     ("a2", "A2 teacher's scores", "½ the move played + ½ softmax(score/20)", False),
     ("c2", "C2 more updates", "batch 256 × 2,000 steps, same positions seen", True),
@@ -24,6 +36,8 @@ ARMS = [
     ("a1", "A1 four times the games", "practice-1 + practice-2", False),
 ]
 OWN_GAMES = {
+    "a2a3p": "its new games are those of practice-1 and weak-1, part with soft targets",
+    "a2a3": "its new games are those of practice-1 and weak-1, with soft targets",
     "a3": "its new games are those of practice-1 and weak-1",
     "a2": "measured against its own soft targets, so the loss is higher by their spread",
     "a1": "its new games are those of practice-1 and practice-2",
