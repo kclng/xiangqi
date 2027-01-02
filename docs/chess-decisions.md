@@ -23,3 +23,33 @@ plays.
    Xiangqi never has more than one. The real question for a promotion comes with PR 7.
 7. **The chess page needs its own `licenses.txt`:** its footer links to one.
 8. **The box says what became of the pawn** after a promotion: in the trial it said "Knight a7 → a8". For PR 7.
+
+## Review of the design, 2027-01-02
+
+Three agents reviewed the trial and the plan for what chess and Xiangqi share. Agreed by Kevin, 2027-01-02, and written into the plan:
+
+1. **The order of legal moves** is by the from square, then the to square, each by its name as text (file, then rank), then promotion
+   to queen, rook, bishop, knight. That is Xiangqi's ICCS order, and not the order of Xiangqi's links, which go by square number.
+   Chess links use the order of the legal moves.
+2. **PR 1 is smaller:** the generator of captures and the hash move to PR 3, the only one that needs them. Repetition compares exact
+   keys, as in Xiangqi.
+3. **A match between two levels stops early** once one bot has 65 points, or can no longer reach them.
+4. **Smaller points in the plan:** an opening is 8 plies, with the first four fields of the FEN as the key for repeats, and not
+   mirrored; `playMove` refuses every move at a counter of 100; the names to export are listed once.
+
+Also from the review, and agreed:
+
+5. **Rules and search are copied, not shared.** Importing from `engine/` would bring all of it into the chess build, and a common
+   package would serve only chess until after PR 9. `random.ts` and the checks of records are copied word for word. The parts of the
+   search that any game has go into a file of their own, marked "same text" in `chess/README.md`, so that one core can come later.
+6. **Ratings for chess** make `evaluation/` take the game as a setting, rather than copying it.
+
+Open points for PRs 5 and 6, from the same review:
+
+- One table per game for how a game ends (`ENDS: Record<GameReason, …>`), in place of `DRAWS`, `winText` and `CHINESE_ENDS`, so
+  that a missing reason fails the type check.
+- `captured` becomes shared code again, from `capturedBy` on each move, with the order of value as each game's data.
+- The graph of the analysis still says "Red" and "Black" (`Review.tsx:294`), and some comments say soldier.
+- The board and `targets` learn what a move captures, so that en passant shows as a capture (PR 7 has it already).
+- Chess's stubs for learning mode shrink to what the shared code uses; `RATINGS` has the same type in both games; `pieceName` is
+  shared.

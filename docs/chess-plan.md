@@ -28,16 +28,16 @@ Sizes are estimates of added and changed lines, with tests. All example position
 | PR    | What                                                                   | Lines | Risk             |
 | ----- | ---------------------------------------------------------------------- | ----: | ---------------- |
 | 0     | A trial, not a PR: do both games build, run and fit in the shared app? |     – | –                |
-| 1     | Chess rules: board, legal moves, FEN, perft                            | 2,300 | low              |
+| 1     | Chess rules: board, legal moves, FEN, perft                            | 2,000 | low              |
 | 2     | The game: endings, undo, records, `Nf3`                                | 1,800 | medium           |
-| 3     | Search and bots                                                        | 1,800 | medium           |
+| 3     | Search and bots, with a generator of captures and a hash               | 2,100 | medium           |
 | 4     | App: tests that pin down how Xiangqi looks and saves today             |   300 | none             |
 | 5     | App: saving, links, workers, analysis and hints by a neutral name      |   800 | **highest**      |
 | 6     | App: screens and words by a neutral name                               | 1,200 | **highest**      |
 | 7     | The chess page, hidden: playable against the bots                      | 1,300 | medium           |
 | 8     | Its analysis, the links between the games, `/chess/`                   |   700 | medium           |
 | 9     | Chess learning mode                                                    | 1,000 | low              |
-| later | Ratings for the chess bots                                             | 1,500 | needs free cores |
+| later | Ratings for the chess bots                                             |   700 | needs free cores |
 
 **In every PR up to 9:** no change in `engine/`, `training/`, `evaluation/`, Xiangqi's fixtures, `docs/contract.md`,
 `docs/decisions.md` and `docs/follow-ups.md`. Chess decisions and open points go into `docs/chess-decisions.md`. In PRs 1 to 4,
@@ -97,16 +97,18 @@ workers and analysis.
 `readGameRecord`, `toGameRecord`, `randomFor`, `randomMove`, `greedyMove` and `search`, as in `engine/`. New for chess:
 `formatUciMove` and `parseUciMove` (in place of ICCS), `Position.kingSquare` (in place of `generalSquare`), `moveName` (`Nf3`,
 from the position before), `capturedBy` (also en passant), `sameMove` and `compareMoves` (with the promotion). What the trial
-found for PRs 5 and 6 is in `docs/chess-decisions.md`, under "Proposed".
+found for PRs 5 and 6 is in `docs/chess-decisions.md`.
 
 ### 1. Rules
 
-- **`docs/chess-contract.md`** begins here, with squares, moves, FEN and the order of legal moves: by from, to, then promotion to
-  queen, rook, bishop, knight. The bots choose by that order, so it can never change.
-- **Inside,** because the search needs it: a move is from, to and promotion in 15 bits. One record for taking a move back has the
-  captured piece, counter, castling, en passant and key. The key is a number that changes with each move; if two are the same, the
-  positions are compared, so that repetition stays exact. A second generator only gives captures, en passant and promotions, and
-  every promotion there, also one that captures, only to a queen. The board counts its pieces by kind and side.
+- **`docs/chess-contract.md`** begins here, with squares, moves, FEN and the order of legal moves: by the from square, then the to
+  square, each by its name as text (file, then rank: `a1`, `a2` … `a8`, `b1` …, as Xiangqi's ICCS order), then promotion to queen,
+  rook, bishop, knight. The bots choose by that order, and links number the moves by it, so it can never change. A test pins it down.
+- **Inside,** because the search needs it: a move is from, to and promotion in 15 bits. Castling and en passant are read from the
+  board, so a packed move is the same as the public one. The board keeps its own stack of what taking a move back needs: the captured
+  piece, counter, castling and en passant. It counts its pieces by kind and side, in make and unmake.
+- **Repetition compares exact keys,** as in Xiangqi: board, side, castling and en passant if it can be played (PR 2). A hash, and a
+  second generator that only gives captures, en passant and promotions to a queen, come with PR 3, the only one that needs them.
 - **FEN, one strict form.** Six fields, castling in the order `KQkq`. Refused, each with a clear message:
   - not exactly one king for each side, or the side that is not to move is in check;
   - pawns on ranks 1 or 8; more than 8 pawns; more extra queens, rooks, bishops and knights than pawns are missing;
@@ -114,10 +116,13 @@ found for PRs 5 and 6 is in `docs/chess-decisions.md`, under "Proposed".
   - an en passant square where no fully legal capture exists, where the pawn cannot have come from, or with a counter other than 0;
   - a counter above 100.
 
+  As in Xiangqi, `playMove` refuses every move at a counter of 100, where the game is drawn, and a Black move at move 999,999, which
+  no FEN can hold. `legalMoves` still lists the moves there, so that mate and stalemate stay visible.
+
   The en passant square is written only if a fully legal capture exists, else `-`. With two pawns that could take, one is enough.
 
-- **Exports** the same names as `engine/` where they mean the same. `legalMoves(position, color)` also works for the side that is not
-  to move, as the app shows that: without en passant, and without taking the king.
+- **Exports** the names listed under the trial. `legalMoves(position, color)` also works for the side that is not to move, as the app
+  shows that: without en passant, without castling, and without taking the king.
 - **Proof:** perft to depth 4 for the start (20 / 400 / 8,902 / 197,281) and five other known positions, compared with a public source.
   Random games from all six against a slow second generator. After every move the FEN reads back as the same position, and taking
   the move back restores everything. By hand: castling out of, through and into check, with b1 attacked or occupied, and after a rook was
@@ -174,11 +179,16 @@ found for PRs 5 and 6 is in `docs/chess-decisions.md`, under "Proposed".
 
 ### 3. Search and bots
 
-- **Where a copy of Xiangqi's search would be wrong:**
+- **Where a copy of Xiangqi's search would be wrong** (`chess/README.md` takes this list over, with the rest of the map):
   - No legal move always loses (`alphabeta.ts:132`). In chess it can be a draw.
   - En passant and promotion look like quiet moves (`:149`, `:173`), and the table of good moves has no room for promotions (`:37`).
   - The bonus for variety and the move at the end forget the promotion (`search.ts:102`, `:123`).
   - Greedy only values what stands on the target square (`bots.ts:41`).
+  - With no depth finished, it plays Greedy's move (`search.ts:108`); the evaluation takes one sum (`evaluate.ts:150`).
+- **Written so that it can be shared later:** what is the same for any game (the deepening, stopping, the temperature, the line, the
+  order of moves) is in a file of its own, with the same names, order and comments as Xiangqi's, and `chess/README.md` marks it
+  "same text". Moves in the bonus and the line are the packed moves with their promotion. A shared core for both games comes, if at all,
+  after PR 9, in its own PR: Xiangqi's ratings stay if it plays exactly as before on fixed positions.
 - **Once only captures are searched,** a side that is not in check may also stand still: it nearly always has a quiet move that is no
   worse. It looks at captures, en passant and promotions to a queen. A side in check looks at every legal move, and so do all moves
   before that point, with all four promotions. What this misses, on purpose as in Xiangqi: a stalemate or a promotion to another
@@ -208,8 +218,11 @@ found for PRs 5 and 6 is in `docs/chess-decisions.md`, under "Proposed".
   - Mates in 1 to 3 moves, and stalemate traps for both sides: `k7/2K5/8/8/8/8/8/1Q6 w - - 0 1`, where b1b6 is stalemate and b1a1 mate.
   - **Each step between neighboring levels:** 50 openings, each played twice with sides swapped, a draw after 300 moves of both sides
     together, and at least 65 of 100 points. Equal bots get that about 1 time in 500. It shows that a bot is better, not by how much.
-  - **An opening** is 8 random legal moves, with seeds from 1 on. It is refused if the game is over, White is in check, a search to depth 4
-    sees more than half a pawn for either side, or it came before.
+  - **A match stops early** once one bot has 65 points, or can no longer reach them. The verdict is the same, and the step between
+    the two strongest bots, at depth 7, takes hours instead of days.
+  - **An opening** is 8 random legal plies, so White is to move, with seeds from 1 on. It is refused if the game is over, White is in
+    check, a search to depth 4 sees more than half a pawn for either side, or the first four fields of its FEN came before. Not mirrored,
+    as a mirror is wrong while castling is possible.
   - **Won endings:** 50 random legal starts each, half for each color, with the strong side to move. All of those are won, in at most
     10 moves with the queen and 16 with the rook. code-medium mates within 30 with king and queen, and code-hard within 40 with king and
     rook, all 50 times, against code-hard.
@@ -301,7 +314,8 @@ The bar, hints and reasons for chess. Until then, the chess page has no Learn bu
   to go to and 9 promotions to a smaller piece, close to what we have for Xiangqi, or the 73 kinds of move of AlphaZero. Both have
   another shape than Xiangqi's 90 by 90, and the choice can wait. A position can have 218 legal moves, and our format allows 128. The Python
   package must not be called `chess`, as a well-known library is.
-- **Ratings for the chess bots,** on a scale of their own, in a folder of their own.
+- **Ratings for the chess bots,** on a scale of their own, in a folder of their own. `evaluation/` is then made to take the game as a
+  setting (about 250 changed lines), instead of being copied (about 900). Its frozen tests show that Xiangqi's results stay the same.
 - Opening books, clocks, offering a draw, Chess960, importing games, chess programs by others.
 
 ## Risks
