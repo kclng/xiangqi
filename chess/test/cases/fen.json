@@ -1,0 +1,503 @@
+{
+  "schema": "chess-fixtures/fen",
+  "fixture_schema_version": 1,
+  "contract_version": 1,
+  "note": "An accepted input is canonical, so it is written back the same. `code` is the package's reason, a convenience: the contract fixes only accept or reject.",
+  "cases": [
+    {
+      "id": "initial",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "expect": "accept",
+      "note": "The start.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "kiwipete",
+      "input": "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+      "expect": "accept",
+      "note": "All four castling rights.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "some-castling",
+      "input": "r3k2r/8/8/8/8/8/8/R3K2R b Kq - 17 30",
+      "expect": "accept",
+      "note": "Castling rights in the order KQkq, with gaps.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-legal",
+      "input": "4k3/8/8/3pP3/4K3/8/8/8 w - d6 0 2",
+      "expect": "accept",
+      "note": "A capture en passant is legal, so the square is named.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-for-black",
+      "input": "4k3/8/8/8/3Pp3/8/8/4K3 b - d3 0 1",
+      "expect": "accept",
+      "note": "The same for Black.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "counter-100",
+      "input": "4k3/8/8/8/8/8/8/R3K3 w - - 100 80",
+      "expect": "accept",
+      "note": "The highest counter: the game is drawn, but the position stands.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "promoted-piece",
+      "input": "4k3/8/8/8/8/8/1PPPPPPP/QQRNBBNK w - - 0 40",
+      "expect": "accept",
+      "note": "One pawn missing and one extra queen: a pawn became it.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "unreachable-triple-check",
+      "input": "4r2k/8/8/8/1b6/3n4/8/4K3 w - - 0 1",
+      "expect": "accept",
+      "note": "No move can give check three times, but the list of §4.2 does not refuse it.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "unreachable-knights-check",
+      "input": "7k/8/8/8/8/3n1n2/8/4K3 w - - 0 1",
+      "expect": "accept",
+      "note": "Two knights cannot give check together: accepted all the same.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "unreachable-bishops",
+      "input": "4k3/8/8/8/8/8/PPPPPPPP/RB1QKB1R w KQ - 0 1",
+      "expect": "accept",
+      "note": "Both White bishops on light squares with all 8 pawns: not reachable, and accepted.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "unreachable-counter",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 99 1",
+      "expect": "accept",
+      "note": "A counter of 99 at move 1: accepted, as counters are only checked for their range.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "empty",
+      "input": "",
+      "expect": "reject",
+      "code": "empty",
+      "note": "Nothing.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "leading-space",
+      "input": " rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "expect": "reject",
+      "code": "whitespace",
+      "note": "A space before.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "double-space",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR  w KQkq - 0 1",
+      "expect": "reject",
+      "code": "whitespace",
+      "note": "Two spaces.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "tab",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR\tw KQkq - 0 1",
+      "expect": "reject",
+      "code": "whitespace",
+      "note": "A tab.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "four-fields",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+      "expect": "reject",
+      "code": "field_count",
+      "note": "Counters left out: nothing is filled in.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "seven-ranks",
+      "input": "rnbqkbnr/pppppppp/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "expect": "reject",
+      "code": "board",
+      "note": "Seven ranks.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "nine-files",
+      "input": "rnbqkbnr/pppppppp/9/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "expect": "reject",
+      "code": "piece",
+      "note": "9 is not a digit of the board.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "adjacent-digits",
+      "input": "rnbqkbnr/pppppppp/44/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "expect": "reject",
+      "code": "board",
+      "note": "44 for 8.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "short-rank",
+      "input": "rnbqkbnr/pppppppp/7/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "expect": "reject",
+      "code": "board",
+      "note": "Seven files.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "bad-letter",
+      "input": "rnbqkbnr/ppppxppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "expect": "reject",
+      "code": "piece",
+      "note": "x is no piece.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "side",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR r KQkq - 0 1",
+      "expect": "reject",
+      "code": "side",
+      "note": "r is no side.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "castling-order",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w QK - 0 1",
+      "expect": "reject",
+      "code": "castling_field",
+      "note": "Castling in the wrong order.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "castling-empty",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w  - 0 1",
+      "expect": "reject",
+      "code": "whitespace",
+      "note": "An empty castling field reads as two spaces.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "castling-twice",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KK - 0 1",
+      "expect": "reject",
+      "code": "castling_field",
+      "note": "K twice.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-field",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq e9 0 1",
+      "expect": "reject",
+      "code": "en_passant_field",
+      "note": "No such square.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "halfmove-leading-zero",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 01 1",
+      "expect": "reject",
+      "code": "counter",
+      "note": "A leading zero.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "halfmove-101",
+      "input": "4k3/8/8/8/8/8/8/R3K3 w - - 101 80",
+      "expect": "reject",
+      "code": "counter",
+      "note": "Above 100.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "fullmove-0",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 0",
+      "expect": "reject",
+      "code": "counter",
+      "note": "Moves start at 1.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "fullmove-7-digits",
+      "input": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1000000",
+      "expect": "reject",
+      "code": "counter",
+      "note": "At most 6 digits.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "two-white-kings",
+      "input": "4k3/8/8/8/8/8/8/3KK3 w - - 0 1",
+      "expect": "reject",
+      "code": "kings",
+      "note": "Two White kings.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "no-black-king",
+      "input": "8/8/8/8/8/8/8/4K3 w - - 0 1",
+      "expect": "reject",
+      "code": "kings",
+      "note": "No Black king.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "other-side-in-check",
+      "input": "4k3/8/8/8/8/8/8/4RK2 w - - 0 1",
+      "expect": "reject",
+      "code": "check",
+      "note": "Black is in check, but White is to move.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "pawn-on-rank-1",
+      "input": "4k3/8/8/8/8/8/8/P3K3 w - - 0 1",
+      "expect": "reject",
+      "code": "pawn_rank",
+      "note": "A pawn on rank 1.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "pawn-on-rank-8",
+      "input": "P3k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "expect": "reject",
+      "code": "pawn_rank",
+      "note": "A pawn on rank 8.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "nine-pawns",
+      "input": "4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1",
+      "expect": "reject",
+      "code": "piece_count",
+      "note": "Nine White pawns.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "too-many-promoted",
+      "input": "4k3/8/8/8/8/8/1PPPPPPP/QQNNNBBK w - - 0 40",
+      "expect": "reject",
+      "code": "piece_count",
+      "note": "Two extra pieces, one pawn missing.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "castling-without-rook",
+      "input": "4k3/8/8/8/8/8/8/4K3 w K - 0 1",
+      "expect": "reject",
+      "code": "castling",
+      "note": "K without a rook on h1.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "castling-after-king-moved",
+      "input": "r3k2r/8/8/8/8/8/8/R4K1R w Q - 0 1",
+      "expect": "reject",
+      "code": "castling",
+      "note": "Q without the king on e1.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-no-capture",
+      "input": "rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq e6 0 2",
+      "expect": "reject",
+      "code": "en_passant",
+      "note": "After e7e5 with no White pawn beside it: the square is not named.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-pinned",
+      "input": "4k3/8/8/K2pP2r/8/8/8/8 w - d6 0 2",
+      "expect": "reject",
+      "code": "en_passant",
+      "note": "The capture would open the rank to the rook.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-counter",
+      "input": "4k3/8/8/3pP3/4K3/8/8/8 w - d6 1 2",
+      "expect": "reject",
+      "code": "en_passant",
+      "note": "A pawn just moved, so the counter is 0.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-wrong-rank",
+      "input": "4k3/8/8/8/3pP3/8/8/4K3 w - d3 0 2",
+      "expect": "reject",
+      "code": "en_passant",
+      "note": "For White to move, the square is on rank 6.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-no-pawn",
+      "input": "4k3/8/8/4P3/8/8/8/4K3 w - d6 0 2",
+      "expect": "reject",
+      "code": "en_passant",
+      "note": "No Black pawn on d5.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-pawn-came-back",
+      "input": "4k3/3p4/8/3pP3/8/8/8/4K3 w - d6 0 2",
+      "expect": "reject",
+      "code": "en_passant",
+      "note": "d7 is not empty, so no pawn came from there.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    },
+    {
+      "id": "en-passant-square-taken",
+      "input": "4k3/8/3n4/3pP3/8/8/8/4K3 w - d6 0 2",
+      "expect": "reject",
+      "code": "en_passant",
+      "note": "A piece stands on d6, so no pawn can have passed over it.",
+      "provenance": {
+        "kind": "handcrafted",
+        "source": "written for this project"
+      }
+    }
+  ]
+}
