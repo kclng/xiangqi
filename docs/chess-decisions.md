@@ -5,7 +5,8 @@ change. Open points from review are here too. Xiangqi's decisions stay in `docs/
 
 ## The trial, 2027-01-01
 
-Proposed: what the trial found for PRs 5 and 6. None of it changes how Xiangqi looks or plays.
+Soft-ratified by Kevin, 2027-01-02: what the trial found for PRs 5 and 6. None of it changes how Xiangqi looks or
+plays.
 
 1. **The ratings move into each game's `#game`.** `bots.ts` stays where it is, and takes them from there, so `evaluation/` compares
    them as before. Chess has none yet, and the dialog then also leaves out "(rating: +100 wins 64%)".
