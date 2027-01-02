@@ -513,9 +513,11 @@ Proposed:
 1. **net-first is the first network bot** (Kevin): the network of `runs/steps-2000-1`, the best of four runs with 2,000
    steps (−371 as the benchmark plays it). It is 1 MB, in `models/` with `models/manifest.json` (spec §3.4). It sits between
    Random and Greedy in the dialog, with its rating, and a picture of its own. `net-` is the prefix of bots with a network.
-2. **Its license is MIT, as the code's.** The spec says "TBD — do not publish" until the data has been looked at. Its data
-   is `practice-1`: games of code-medium against itself, made by our own code, with nothing from anybody else. So it can be
-   published. Kevin agreed (2027-01-02). It is only for trying out; Milestone 4's data still needs its decision record.
+2. **It is published, with all rights reserved** (Kevin, 2027-01-02). The spec says "TBD — do not publish" until the data
+   has been looked at. Its data is `practice-1`: games of code-medium against itself, made by our own code, with nothing
+   from anybody else, so it can be published. The app has to download it to play, but it is not under the code's MIT
+   License: nobody may copy, change or share it without Kevin's permission (`NOTICE.md`). MIT was proposed first, and the
+   branch showed it so for a day before it was merged. Milestone 4's data still needs its decision record.
 3. **A little chance, so that its games differ:** a move by the network's chances at temperature 0.5. That costs it about 100
    points, as this network is unsure between many moves. Its rating in the app, −469, is measured with the chance, by
    `rate-app.ts`: 400 games against the benchmark's bots, from its openings. Without chance it had −371, at 0.25 −506,

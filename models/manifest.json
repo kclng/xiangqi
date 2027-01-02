@@ -30,7 +30,7 @@
         "training": "6x64, policy only, 2,000 steps of 512 positions, seed 1 (runs/steps-2000-1)",
         "commit": "f835b9d882f3"
       },
-      "license": "MIT",
+      "license": "All rights reserved. Copyright (c) 2027 Kevin.",
       "defaultSimulations": 0,
       "weaknesses": [
         "Does not look ahead: it plays the move that looks most like one of code-medium's.",
